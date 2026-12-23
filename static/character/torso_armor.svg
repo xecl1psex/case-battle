@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" width="200" height="400">
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a4a72"/><stop offset=".5" stop-color="#2c2c4a"/><stop offset="1" stop-color="#181830"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#00f2fe"/><stop offset="1" stop-color="#7b2ff7"/>
+    </linearGradient>
+    <filter id="gl" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <path d="M60 106 Q60 98 72 98 L128 98 Q140 98 140 106 L136 200 Q135 234 120 234 L80 234 Q65 234 64 200 Z"
+        fill="url(#plate)" stroke="#0c0c1a" stroke-width="2"/>
+  <!-- нагрудная плита -->
+  <path d="M70 108 L130 108 L126 168 L100 178 L74 168 Z" fill="#20203a" stroke="#0c0c1a" stroke-width="2"/>
+  <path d="M74 112 L126 112 L123 162 L100 171 L77 162 Z" fill="none" stroke="url(#rim)" stroke-width="1.4" opacity=".8"/>
+  <!-- болты -->
+  <g fill="#00f2fe" filter="url(#gl)">
+    <circle cx="78" cy="116" r="2.6"/><circle cx="122" cy="116" r="2.6"/>
+    <circle cx="80" cy="160" r="2.6"/><circle cx="120" cy="160" r="2.6"/>
+  </g>
+  <!-- энерголиния -->
+  <path d="M100 118 V166" stroke="#f107a3" stroke-width="2" opacity=".9" filter="url(#gl)"/>
+  <!-- сегменты пресса -->
+  <g fill="#262644" stroke="#0c0c1a" stroke-width="1.5">
+    <rect x="76" y="182" width="48" height="12" rx="4"/>
+    <rect x="78" y="198" width="44" height="12" rx="4"/>
+    <rect x="80" y="214" width="40" height="12" rx="4"/>
+  </g>
+  <path d="M80 188 h40 M82 204 h36 M84 220 h32" stroke="#00f2fe" stroke-width="1" opacity=".45"/>
+  <path d="M61 108 L65 198" stroke="#00f2fe" stroke-width="1.6" opacity=".5" fill="none"/>
+</svg>
