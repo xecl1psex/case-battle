@@ -156,7 +156,9 @@ def init_db():
         rarity TEXT,
         UNIQUE (battle_id, round, user_id)
     )''')
-
+    
+    c.execute("ALTER TABLE battles ADD COLUMN IF NOT EXISTS bots_enabled BOOLEAN DEFAULT TRUE")
+    
     conn.commit()
     conn.close()
 
