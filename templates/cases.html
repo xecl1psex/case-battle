@@ -1,34 +1,111 @@
-{% extends "base.html" %}
-
-{% block content %}
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-    <h2 style="font-size: 24px; font-weight: 700;">🎁 Выбери кейс</h2>
-    <div style="display: flex; gap: 10px;">
-        <input type="text" placeholder="Поиск..." style="background: rgba(20,35,50,0.6); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 6px 12px; color: #fff; font-size: 14px; width: 150px;">
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кейсы — CaseBattle</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .cases-container { max-width: 1400px; margin: 0 auto; padding: 32px 24px; }
+    .cases-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 32px; flex-wrap: wrap; gap: 16px;
+    }
+    .cases-header h1 {
+      font-size: 36px; font-weight: 800;
+      background: var(--gradient-primary);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .balance-display {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 12px; padding: 12px 24px; font-size: 18px; font-weight: 700;
+    }
+    .balance-display span { color: var(--accent-cyan); }
+    
+    .cases-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 24px;
+    }
+    .case-card {
+      background: var(--bg-card); border: 2px solid var(--border-color);
+      border-radius: 20px; padding: 24px; text-align: center;
+      transition: all 0.3s ease; cursor: pointer; text-decoration: none;
+      display: block; position: relative; overflow: hidden;
+    }
+    .case-card::before {
+      content: 'NEW'; position: absolute; top: 12px; right: 12px;
+      background: var(--gradient-accent); color: #fff;
+      font-size: 10px; font-weight: 800; padding: 4px 10px;
+      border-radius: 12px; letter-spacing: 0.05em;
+    }
+    .case-card:hover {
+      transform: translateY(-6px); border-color: var(--accent-cyan);
+      box-shadow: 0 12px 40px rgba(0, 242, 254, 0.25);
+    }
+    .case-card img {
+      width: 100%; height: 140px; object-fit: contain;
+      margin-bottom: 16px; filter: drop-shadow(0 4px 12px rgba(0, 242, 254, 0.2));
+      transition: transform 0.3s ease;
+    }
+    .case-card:hover img { transform: scale(1.08); }
+    .case-name { font-size: 16px; font-weight: 700; margin-bottom: 8px; color: var(--text-primary); }
+    .case-price { font-size: 18px; font-weight: 800; color: var(--accent-cyan); margin-bottom: 12px; }
+    .case-preview {
+      font-size: 12px; color: var(--text-secondary); line-height: 1.5;
+      min-height: 48px;
+    }
+    
+    @media (max-width: 768px) {
+      .cases-header h1 { font-size: 28px; }
+      .cases-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <a href="/">Главная</a>
+    <a href="/cases" class="active">Кейсы</a>
+    <a href="/upgrade">Апгрейд</a>
+    <a href="/contracts">Контракты</a>
+    <a href="/battle">Баттлы</a>
+    <a href="/leaderboard">Топ</a>
+    <a href="/achievements">Достижения</a>
+    <a href="/profile">Профиль</a>
+    <a href="/logout">Выйти</a>
+    <button id="sound-toggle" class="sound-btn" onclick="toggleSound()">🔊</button>
+  </nav>
+  
+  <div class="cases-container">
+    <div class="cases-header">
+      <h1>🎁 Выбери кейс</h1>
+      <div class="balance-display">Баланс: <span>{{ balance|thousands }}</span> ₽</div>
     </div>
-</div>
-
-<div class="case-grid">
-    {% for case_key in cases %}
-    {% set case = cases[case_key] %}
-    <a href="/case/{{ case_key }}" class="case-card">
-        <div style="position: relative;">
-            <img src="{{ case.image }}" alt="{{ case.name }}">
-            <div style="position: absolute; top: 8px; right: 8px; background: rgba(233,69,96,0.2); color: #e94560; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 12px; border: 1px solid rgba(233,69,96,0.3);">NEW</div>
+    
+    <div class="cases-grid">
+      {% for key, case in cases.items() %}
+      <a href="/case/{{ key }}" class="case-card">
+        <img src="{{ case.image }}" alt="{{ case.name }}">
+        <div class="case-name">{{ case.name }}</div>
+        <div class="case-price">{{ case.price|thousands }} ₽</div>
+        <div class="case-preview">
+          {% set items = case.drop_list[:4] %}
+          {% for item in items %}{{ item.name[:20] }}{% if not loop.last %}, {% endif %}{% endfor %}...
         </div>
-        <h3>{{ case.name }}</h3>
-        <p class="price">{{ case.price }} монет</p>
-        <div style="margin-top: 6px; font-size: 12px; color: #8899aa;">
-            {% set ns = namespace(counter=0) %}
-            {% for item in case.drop_list %}
-                {% if ns.counter < 3 %}
-                    <span>{{ item.name }}</span>{% if not loop.last and ns.counter < 2 %}, {% endif %}
-                    {% set ns.counter = ns.counter + 1 %}
-                {% endif %}
-            {% endfor %}
-            {% if case.drop_list|length > 3 %} и другие...{% endif %}
-        </div>
-    </a>
-    {% endfor %}
-</div>
-{% endblock %}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  
+  <script src="/static/js/sound.js" defer></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.getElementById('sound-toggle');
+      if (btn && window.sound) {
+        btn.textContent = window.sound.muted ? '🔇' : '🔊';
+        btn.classList.toggle('muted', window.sound.muted);
+      }
+    });
+  </script>
+</body>
+</html>
