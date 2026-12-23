@@ -1,445 +1,192 @@
-/* ===== РУЛЕТКА ОТКРЫТИЯ КЕЙСА (CS2-стиль) ===== */
+/* ===== РУЛЕТКА ОТКРЫТИЯ КЕЙСА ===== */
 
-/* === ОВЕРЛЕЙ === */
+/* ОВЕРЛЕЙ */
 .roulette-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  position: fixed; inset: 0;
   background: rgba(9, 9, 11, 0.95);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
   transition: opacity 0.3s ease;
 }
+.roulette-overlay.active { opacity: 1; pointer-events: all; }
 
-.roulette-overlay.active {
-  opacity: 1;
-  pointer-events: all;
-}
-
-/* === КОНТЕЙНЕР РУЛЕТКИ === */
+/* КОНТЕЙНЕР */
 .roulette-container {
-  width: 92%;
-  max-width: 1200px;
+  width: 92%; max-width: 1200px;
   background: var(--bg-card);
   border: 2px solid var(--border-glow);
-  border-radius: 24px;
-  padding: 40px;
-  box-shadow: 
-    0 0 60px rgba(0, 242, 254, 0.25),
-    0 20px 60px rgba(0, 0, 0, 0.6);
-  position: relative;
-  overflow: hidden;
+  border-radius: 24px; padding: 40px;
+  box-shadow: 0 0 60px rgba(0, 242, 254, 0.25), 0 20px 60px rgba(0,0,0,0.6);
+  position: relative; overflow: hidden;
 }
-
-/* Декоративная полоса сверху */
 .roulette-container::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
   background: var(--gradient-primary);
   box-shadow: 0 0 20px rgba(0, 242, 254, 0.6);
 }
 
-/* === ЗАГОЛОВОК === */
+/* ЗАГОЛОВОК */
 .roulette-title {
-  text-align: center;
-  font-size: 26px;
-  font-weight: 800;
-  margin-bottom: 32px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
+  text-align: center; font-size: 26px; font-weight: 800; margin-bottom: 32px;
+  text-transform: uppercase; letter-spacing: 0.12em;
   background: var(--gradient-primary);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  text-shadow: 0 0 30px rgba(0, 242, 254, 0.3);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }
 
-/* === ОКНО РУЛЕТКИ === */
+/* ОКНО */
 .roulette-window {
-  position: relative;
-  width: 100%;
-  height: 200px;
-  background: rgba(0, 0, 0, 0.6);
-  border-radius: 16px;
-  overflow: hidden;
-  margin-bottom: 32px;
+  position: relative; width: 100%; height: 200px;
+  background: rgba(0, 0, 0, 0.6); border-radius: 16px;
+  overflow: hidden; margin-bottom: 32px;
   border: 1px solid var(--border-color);
-  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.8);
+  box-shadow: inset 0 0 40px rgba(0,0,0,0.8);
 }
-
-/* Градиенты по краям окна (затемнение) */
-.roulette-window::before,
-.roulette-window::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 120px;
-  z-index: 5;
-  pointer-events: none;
+.roulette-window::before, .roulette-window::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 120px;
+  z-index: 5; pointer-events: none;
 }
-
 .roulette-window::before {
-  left: 0;
-  background: linear-gradient(90deg, rgba(9, 9, 11, 0.95) 0%, transparent 100%);
+  left: 0; background: linear-gradient(90deg, rgba(9,9,11,0.95) 0%, transparent 100%);
 }
-
 .roulette-window::after {
-  right: 0;
-  background: linear-gradient(270deg, rgba(9, 9, 11, 0.95) 0%, transparent 100%);
+  right: 0; background: linear-gradient(270deg, rgba(9,9,11,0.95) 0%, transparent 100%);
 }
 
-/* === ЛЕНТА ПРЕДМЕТОВ === */
+/* ЛЕНТА — transition: none ОБЯЗАТЕЛЕН (rAF крутит сам) */
 .roulette-reel {
-  display: flex;
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
+  display: flex; position: absolute; top: 0; left: 0; height: 100%;
+  transition: none;
   will-change: transform;
 }
 
-/* === КАРТОЧКА ПРЕДМЕТА В ЛЕНТЕ === */
+/* КАРТОЧКА В ЛЕНТЕ */
 .roulette-item {
-  min-width: 140px;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 10px;
-  border-right: 1px solid rgba(100, 100, 150, 0.15);
-  background: rgba(20, 20, 35, 0.6);
-  box-sizing: border-box;
-  transition: background 0.2s ease;
+  min-width: 140px; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 12px 10px; border-right: 1px solid rgba(100,100,150,0.15);
+  background: rgba(20,20,35,0.6); box-sizing: border-box;
 }
-
-.roulette-item img {
-  width: 80px;
-  height: 80px;
-  object-fit: contain;
-  margin-bottom: 8px;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
-}
-
+.roulette-item img { width: 80px; height: 80px; object-fit: contain; margin-bottom: 8px;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
 .roulette-item .item-name {
-  font-size: 10px;
-  font-weight: 600;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 120px;
-  color: var(--text-primary);
-  margin-bottom: 4px;
+  font-size: 10px; font-weight: 600; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  max-width: 120px; color: var(--text-primary); margin-bottom: 4px;
 }
+.roulette-item .item-price { font-size: 11px; color: var(--accent-cyan); font-weight: 700; }
 
-.roulette-item .item-price {
-  font-size: 11px;
-  color: var(--accent-cyan);
-  font-weight: 700;
-}
-
-/* Цветные полоски снизу по редкости */
-.roulette-item.rarity-common {
-  border-bottom: 3px solid var(--rarity-common);
-}
-.roulette-item.rarity-uncommon {
-  border-bottom: 3px solid var(--rarity-uncommon);
-}
-.roulette-item.rarity-rare {
-  border-bottom: 3px solid var(--rarity-rare);
-}
-.roulette-item.rarity-epic {
-  border-bottom: 3px solid var(--rarity-epic);
-  box-shadow: inset 0 -8px 16px rgba(168, 85, 247, 0.15);
-}
-.roulette-item.rarity-legendary {
-  border-bottom: 3px solid var(--rarity-legendary);
-  box-shadow: inset 0 -8px 16px rgba(245, 158, 11, 0.2);
-}
-.roulette-item.rarity-mythic {
-  border-bottom: 3px solid var(--rarity-mythic);
-  box-shadow: inset 0 -8px 20px rgba(239, 68, 68, 0.3);
-  animation: mythicPulse 1.5s ease-in-out infinite;
-}
+.roulette-item.rarity-common    { border-bottom: 3px solid var(--rarity-common); }
+.roulette-item.rarity-uncommon  { border-bottom: 3px solid var(--rarity-uncommon); }
+.roulette-item.rarity-rare      { border-bottom: 3px solid var(--rarity-rare); }
+.roulette-item.rarity-epic      { border-bottom: 3px solid var(--rarity-epic);
+                                  box-shadow: inset 0 -8px 16px rgba(168,85,247,0.15); }
+.roulette-item.rarity-legendary { border-bottom: 3px solid var(--rarity-legendary);
+                                  box-shadow: inset 0 -8px 16px rgba(245,158,11,0.2); }
+.roulette-item.rarity-mythic    { border-bottom: 3px solid var(--rarity-mythic);
+                                  box-shadow: inset 0 -8px 20px rgba(239,68,68,0.3);
+                                  animation: mythicPulse 1.5s ease-in-out infinite; }
 
 @keyframes mythicPulse {
-  0%, 100% { background: rgba(239, 68, 68, 0.05); }
-  50% { background: rgba(239, 68, 68, 0.15); }
+  0%,100% { background: rgba(239,68,68,0.05); }
+  50%     { background: rgba(239,68,68,0.15); }
 }
 
-/* === УКАЗАТЕЛЬ (ПОИНТЕР) === */
+/* УКАЗАТЕЛЬ */
 .roulette-pointer {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 4px;
-  height: 100%;
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 4px; height: 100%;
   background: linear-gradient(180deg, #f107a3 0%, #00f2fe 100%);
-  box-shadow: 
-    0 0 20px rgba(241, 7, 163, 0.8),
-    0 0 40px rgba(0, 242, 254, 0.4);
+  box-shadow: 0 0 20px rgba(241,7,163,0.8), 0 0 40px rgba(0,242,254,0.4);
   z-index: 10;
 }
-
-/* Треугольники сверху и снизу указателя */
-.roulette-pointer::before,
-.roulette-pointer::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 0;
-  height: 0;
-  border-left: 14px solid transparent;
-  border-right: 14px solid transparent;
-  filter: drop-shadow(0 0 8px rgba(241, 7, 163, 0.8));
+.roulette-pointer::before, .roulette-pointer::after {
+  content: ''; position: absolute; left: 50%; transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 14px solid transparent; border-right: 14px solid transparent;
+  filter: drop-shadow(0 0 8px rgba(241,7,163,0.8));
 }
+.roulette-pointer::before { top: 0; border-top: 18px solid #f107a3; }
+.roulette-pointer::after  { bottom: 0; border-bottom: 18px solid #00f2fe;
+                            filter: drop-shadow(0 0 8px rgba(0,242,254,0.8)); }
 
-.roulette-pointer::before {
-  top: 0;
-  border-top: 18px solid #f107a3;
-}
-
-.roulette-pointer::after {
-  bottom: 0;
-  border-bottom: 18px solid #00f2fe;
-  filter: drop-shadow(0 0 8px rgba(0, 242, 254, 0.8));
-}
-
-/* === БЛОК РЕЗУЛЬТАТА === */
+/* РЕЗУЛЬТАТ */
 .roulette-result {
-  text-align: center;
-  opacity: 0;
+  text-align: center; opacity: 0;
   transform: scale(0.8) translateY(20px);
   transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
   pointer-events: none;
 }
-
-.roulette-result.show {
-  opacity: 1;
-  transform: scale(1) translateY(0);
-  pointer-events: all;
-}
-
+.roulette-result.show { opacity: 1; transform: scale(1) translateY(0); pointer-events: all; }
 .roulette-result img {
-  width: 160px;
-  height: 160px;
-  object-fit: contain;
-  margin: 0 auto 20px;
-  filter: drop-shadow(0 0 40px rgba(0, 242, 254, 0.6));
+  width: 160px; height: 160px; object-fit: contain; margin: 0 auto 20px;
+  filter: drop-shadow(0 0 40px rgba(0,242,254,0.6));
   animation: resultFloat 2s ease-in-out infinite;
 }
-
-@keyframes resultFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
-}
-
+@keyframes resultFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
 .roulette-result .result-name {
-  font-size: 22px;
-  font-weight: 800;
-  margin-bottom: 10px;
-  color: var(--text-primary);
-  text-shadow: 0 0 20px rgba(0, 242, 254, 0.3);
+  font-size: 22px; font-weight: 800; margin-bottom: 10px; color: var(--text-primary);
+  text-shadow: 0 0 20px rgba(0,242,254,0.3);
 }
-
 .roulette-result .result-price {
-  font-size: 20px;
-  color: var(--accent-cyan);
-  font-weight: 700;
-  margin-bottom: 28px;
-  text-shadow: 0 0 15px rgba(0, 242, 254, 0.4);
+  font-size: 20px; color: var(--accent-cyan); font-weight: 700; margin-bottom: 28px;
+  text-shadow: 0 0 15px rgba(0,242,254,0.4);
 }
 
-/* === КНОПКИ ДЕЙСТВИЙ === */
-.roulette-actions {
-  display: flex;
-  gap: 16px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
+/* КНОПКИ */
+.roulette-actions { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
 .roulette-actions button {
-  padding: 14px 36px;
-  font-size: 14px;
-  font-weight: 700;
-  border-radius: 12px;
-  border: none;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-family: inherit;
+  padding: 14px 36px; font-size: 14px; font-weight: 700; border-radius: 12px;
+  border: none; cursor: pointer; transition: all 0.3s ease;
+  text-transform: uppercase; letter-spacing: 0.08em; font-family: inherit;
 }
+.btn-keep { background: var(--gradient-primary); color: #fff; box-shadow: var(--shadow-glow-cyan); }
+.btn-keep:hover { transform: translateY(-3px); box-shadow: 0 0 40px rgba(0,242,254,0.6); }
+.btn-sell-now { background: rgba(255,255,255,0.08); color: var(--text-primary);
+                border: 1px solid var(--border-color); }
+.btn-sell-now:hover { background: rgba(255,255,255,0.15); border-color: var(--border-glow);
+                      transform: translateY(-3px); }
 
-.btn-keep {
-  background: var(--gradient-primary);
-  color: #fff;
-  box-shadow: var(--shadow-glow-cyan);
-}
-
-.btn-keep:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 0 40px rgba(0, 242, 254, 0.6);
-}
-
-.btn-keep:active {
-  transform: translateY(-1px);
-}
-
-.btn-sell-now {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
-}
-
-.btn-sell-now:hover {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: var(--border-glow);
-  transform: translateY(-3px);
-}
-
-/* === АДАПТИВНОСТЬ === */
+/* АДАПТИВ */
 @media (max-width: 768px) {
-  .roulette-container {
-    width: 96%;
-    padding: 24px 16px;
-    border-radius: 16px;
+  .roulette-container { width: 96%; padding: 24px 16px; border-radius: 16px; }
+  .roulette-title { font-size: 18px; margin-bottom: 20px; letter-spacing: 0.08em; }
+  .roulette-window { height: 160px; margin-bottom: 24px; }
+  .roulette-window::before, .roulette-window::after { width: 60px; }
+  .roulette-item { min-width: 110px; padding: 8px 6px; }
+  .roulette-item img { width: 60px; height: 60px; }
+  .roulette-item .item-name { font-size: 9px; max-width: 95px; }
+  .roulette-item .item-price { font-size: 10px; }
+  .roulette-pointer::before, .roulette-pointer::after {
+    border-left-width: 10px; border-right-width: 10px;
   }
-  
-  .roulette-title {
-    font-size: 18px;
-    margin-bottom: 20px;
-    letter-spacing: 0.08em;
-  }
-  
-  .roulette-window {
-    height: 160px;
-    margin-bottom: 24px;
-  }
-  
-  .roulette-window::before,
-  .roulette-window::after {
-    width: 60px;
-  }
-  
-  .roulette-item {
-    min-width: 110px;
-    padding: 8px 6px;
-  }
-  
-  .roulette-item img {
-    width: 60px;
-    height: 60px;
-  }
-  
-  .roulette-item .item-name {
-    font-size: 9px;
-    max-width: 95px;
-  }
-  
-  .roulette-item .item-price {
-    font-size: 10px;
-  }
-  
-  .roulette-pointer::before,
-  .roulette-pointer::after {
-    border-left-width: 10px;
-    border-right-width: 10px;
-  }
-  
-  .roulette-pointer::before {
-    border-top-width: 14px;
-  }
-  
-  .roulette-pointer::after {
-    border-bottom-width: 14px;
-  }
-  
-  .roulette-result img {
-    width: 120px;
-    height: 120px;
-  }
-  
-  .roulette-result .result-name {
-    font-size: 16px;
-  }
-  
-  .roulette-result .result-price {
-    font-size: 16px;
-    margin-bottom: 20px;
-  }
-  
-  .roulette-actions button {
-    padding: 12px 24px;
-    font-size: 12px;
-  }
+  .roulette-pointer::before { border-top-width: 14px; }
+  .roulette-pointer::after  { border-bottom-width: 14px; }
+  .roulette-result img { width: 120px; height: 120px; }
+  .roulette-result .result-name { font-size: 16px; }
+  .roulette-result .result-price { font-size: 16px; margin-bottom: 20px; }
+  .roulette-actions button { padding: 12px 24px; font-size: 12px; }
 }
 
 @media (max-width: 480px) {
-  .roulette-container {
-    padding: 16px 12px;
-  }
-  
-  .roulette-window {
-    height: 140px;
-  }
-  
-  .roulette-item {
-    min-width: 90px;
-  }
-  
-  .roulette-item img {
-    width: 50px;
-    height: 50px;
-  }
-  
-  .roulette-actions {
-    flex-direction: column;
-  }
-  
-  .roulette-actions button {
-    width: 100%;
-  }
+  .roulette-container { padding: 16px 12px; }
+  .roulette-window { height: 140px; }
+  .roulette-item { min-width: 90px; }
+  .roulette-item img { width: 50px; height: 50px; }
+  .roulette-actions { flex-direction: column; }
+  .roulette-actions button { width: 100%; }
 }
 
-/* === АНИМАЦИЯ ПОЯВЛЕНИЯ КОНТЕЙНЕРА === */
+/* АНИМАЦИЯ ПОЯВЛЕНИЯ КОНТЕЙНЕРА */
 @keyframes containerSlideIn {
-  from {
-    opacity: 0;
-    transform: scale(0.9) translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
+  from { opacity: 0; transform: scale(0.9) translateY(30px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
 }
-
 .roulette-overlay.active .roulette-container {
   animation: containerSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/* === СКРОЛЛБАР (если нужен) === */
-.roulette-window::-webkit-scrollbar {
-  display: none;
-}
-
-.roulette-window {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
+.roulette-window::-webkit-scrollbar { display: none; }
+.roulette-window { -ms-overflow-style: none; scrollbar-width: none; }
