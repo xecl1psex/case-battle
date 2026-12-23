@@ -269,6 +269,29 @@
       if (openCount === 1) { openSingle(); } else { openMulti(); }
     }
 
+    /* ===== ПРОКРУТКА НА requestAnimationFrame ===== */
+    function spinReel(reel, targetPx, durationMs, onDone) {
+      const startTime = performance.now();
+      let lastIndex = -1;
+      function easeOutQuart(t) { return 1 - Math.pow(1 - t, 4); }
+      function frame(now) {
+        const t = Math.min((now - startTime) / durationMs, 1);
+        const x = targetPx * easeOutQuart(t);
+        reel.style.transform = 'translateX(-' + x + 'px)';
+        const idx = Math.floor(x / 140);
+        if (idx !== lastIndex) {
+          lastIndex = idx;
+          if (window.sound) window.sound.tick();
+        }
+        if (t < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          onDone();
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
     /* ===== ОДИНОЧНОЕ ОТКРЫТИЕ: РУЛЕТКА ===== */
     async function openSingle() {
       isOpening = true;
@@ -280,7 +303,7 @@
 
       result.classList.remove('show');
       reel.style.transition = 'none';
-      reel.style.transform = 'translateX(0)';
+      reel.style.transform = 'translateX(0px)';
       overlay.classList.add('active');
 
       try {
@@ -301,7 +324,6 @@
 
         currentWonItemId = data.item_id;
         reel.innerHTML = '';
-        const itemWidth = 140;
         data.reel.forEach(function(item) {
           const div = document.createElement('div');
           div.className = 'roulette-item rarity-' + item.rarity;
@@ -313,39 +335,26 @@
 
         if (window.sound) window.sound.open();
 
+        const itemWidth = 140;
+        const win = document.querySelector('.roulette-window');
+        const windowWidth = win ? win.offsetWidth : 900;
+        const centerOffset = windowWidth / 2 - itemWidth / 2;
+        const randomOffset = (Math.random() - 0.5) * 60;
+        const targetPx = (45 * itemWidth) - centerOffset + randomOffset;
+
         setTimeout(function() {
-          const targetPosition = 45 * itemWidth;
-          const windowWidth = document.querySelector('.roulette-window').offsetWidth;
-          const centerOffset = windowWidth / 2 - itemWidth / 2;
-          const randomOffset = (Math.random() - 0.5) * 60;
-
-          reel.style.transition = 'transform 6s cubic-bezier(0.15, 0.85, 0.35, 1.0)';
-          reel.style.transform = 'translateX(-' + (targetPosition - centerOffset + randomOffset) + 'px)';
-
-          let tickIndex = 0;
-          function scheduleNextTick() {
-            if (tickIndex >= 60) return;
-            const progress = tickIndex / 60;
-            const eased = 1 - Math.pow(1 - progress, 3);
-            const interval = 30 + eased * 200;
+          spinReel(reel, targetPx, 6000, function() {
             setTimeout(function() {
-              if (window.sound) window.sound.tick();
-              tickIndex++;
-              scheduleNextTick();
-            }, interval);
-          }
-          scheduleNextTick();
-
-          setTimeout(function() {
-            document.getElementById('result-image').src = data.item.image;
-            document.getElementById('result-name').textContent = data.item.name;
-            document.getElementById('result-price').textContent = fmt(data.item.price) + ' ₽';
-            result.classList.add('show');
-            if (window.sound) window.sound.win(data.item.rarity);
-            const bal = document.getElementById('bal');
-            if (bal) bal.textContent = fmt(data.balance) + ' ₽';
-          }, 6100);
-        }, 100);
+              document.getElementById('result-image').src = data.item.image;
+              document.getElementById('result-name').textContent = data.item.name;
+              document.getElementById('result-price').textContent = fmt(data.item.price) + ' ₽';
+              result.classList.add('show');
+              if (window.sound) window.sound.win(data.item.rarity);
+              const bal = document.getElementById('bal');
+              if (bal) bal.textContent = fmt(data.balance) + ' ₽';
+            }, 250);
+          });
+        }, 150);
       } catch (e) {
         alert('Ошибка соединения');
         overlay.classList.remove('active');
