@@ -1,31 +1,158 @@
-{% extends "base.html" %}
-
-{% block content %}
-<div class="hero">
-    <h1>🔥 Мой личный КейсБатл</h1>
-    <p>Крути кейсы, делай апгрейды, заключай контракты — все деньги остаются у тебя!</p>
-</div>
-
-<div class="menu-grid">
-    <a href="/cases" class="menu-card">
-        <div class="menu-icon">🎁</div>
-        <h3>Кейсы</h3>
-        <p>Открой и получи скины</p>
-    </a>
-    <a href="/upgrade" class="menu-card">
-        <div class="menu-icon">⬆</div>
-        <h3>Апгрейд</h3>
-        <p>Улучши свой скин</p>
-    </a>
-    <a href="/contracts" class="menu-card">
-        <div class="menu-icon">🔄</div>
-        <h3>Контракты</h3>
-        <p>Обменяй скины на лучшие</p>
-    </a>
-    <a href="/profile" class="menu-card">
-        <div class="menu-icon">👤</div>
-        <h3>Профиль</h3>
-        <p>Статистика и инвентарь</p>
-    </a>
-</div>
-{% endblock %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CaseBattle — Главная</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .home-container { max-width: 1400px; margin: 0 auto; padding: 40px 24px; }
+    .hero {
+      text-align: center; padding: 60px 20px; margin-bottom: 40px;
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 24px; position: relative; overflow: hidden;
+    }
+    .hero::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(0, 242, 254, 0.15) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .hero h1 {
+      font-size: 48px; font-weight: 800; margin-bottom: 16px;
+      background: linear-gradient(135deg, #00f2fe 0%, #f107a3 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero p { font-size: 18px; color: var(--text-secondary); margin-bottom: 32px; }
+    .hero-stats { display: flex; gap: 32px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+    .hero-stat { text-align: center; }
+    .hero-stat .val { font-size: 28px; font-weight: 800; color: var(--accent-cyan); }
+    .hero-stat .lbl { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    
+    .features {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px; margin-bottom: 40px;
+    }
+    .feature-card {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 20px; padding: 32px; text-align: center;
+      transition: all 0.3s ease; cursor: pointer; text-decoration: none;
+      display: block;
+    }
+    .feature-card:hover {
+      transform: translateY(-6px); border-color: var(--accent-cyan);
+      box-shadow: 0 12px 40px rgba(0, 242, 254, 0.2);
+    }
+    .feature-icon { font-size: 48px; margin-bottom: 16px; }
+    .feature-title { font-size: 20px; font-weight: 700; margin-bottom: 8px; color: var(--text-primary); }
+    .feature-desc { font-size: 14px; color: var(--text-secondary); line-height: 1.5; }
+    
+    .feed-section { margin-top: 40px; }
+    .feed-section h2 {
+      font-size: 24px; font-weight: 700; margin-bottom: 20px;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-cyan);
+    }
+    
+    @media (max-width: 768px) {
+      .hero h1 { font-size: 32px; }
+      .hero p { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <a href="/" class="active">Главная</a>
+    <a href="/cases">Кейсы</a>
+    <a href="/upgrade">Апгрейд</a>
+    <a href="/contracts">Контракты</a>
+    <a href="/battle">Баттлы</a>
+    <a href="/leaderboard">Топ</a>
+    <a href="/achievements">Достижения</a>
+    <a href="/profile">Профиль</a>
+    <a href="/logout">Выйти</a>
+    <button id="sound-toggle" class="sound-btn" onclick="toggleSound()">🔊</button>
+  </nav>
+  
+  <div class="home-container">
+    <div class="hero">
+      <h1>🔥 CaseBattle</h1>
+      <p>Открывай кейсы, апгрейди скины, сражайся в баттлах</p>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="val">{{ balance|thousands }}</div>
+          <div class="lbl">Твой баланс</div>
+        </div>
+        <div class="hero-stat">
+          <div class="val">{{ online_users|length }}</div>
+          <div class="lbl">Онлайн</div>
+        </div>
+        <div class="hero-stat">
+          <div class="val">25</div>
+          <div class="lbl">Кейсов</div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="features">
+      <a href="/cases" class="feature-card">
+        <div class="feature-icon">🎁</div>
+        <div class="feature-title">Кейсы</div>
+        <div class="feature-desc">25 кейсов от 10 до 1 000 000 ₽. Открывай и получай скины!</div>
+      </a>
+      <a href="/upgrade" class="feature-card">
+        <div class="feature-icon">⬆️</div>
+        <div class="feature-title">Апгрейд</div>
+        <div class="feature-desc">Улучши свои скины с шансом до 95%. Рискни всем!</div>
+      </a>
+      <a href="/contracts" class="feature-card">
+        <div class="feature-icon">🔄</div>
+        <div class="feature-title">Контракты</div>
+        <div class="feature-desc">Обменяй несколько скинов на один более ценный</div>
+      </a>
+      <a href="/battle" class="feature-card">
+        <div class="feature-icon">⚔️</div>
+        <div class="feature-title">Баттлы</div>
+        <div class="feature-desc">Сражайся с друзьями в PvP-режиме. Кто круче?</div>
+      </a>
+      <a href="/achievements" class="feature-card">
+        <div class="feature-icon">🏆</div>
+        <div class="feature-title">Достижения</div>
+        <div class="feature-desc">30 ачивок с наградами. Собери все!</div>
+      </a>
+      <a href="/profile" class="feature-card">
+        <div class="feature-icon">🎮</div>
+        <div class="feature-title">Профиль</div>
+        <div class="feature-desc">Экипируй персонажа, смотри статистику</div>
+      </a>
+    </div>
+    
+    <div class="feed-section">
+      <h2>🔥 Последние дропы</h2>
+      <div class="drop-feed" id="drop-feed">
+        <div style="padding: 20px; text-align: center; color: var(--text-muted);">Загрузка...</div>
+      </div>
+    </div>
+  </div>
+  
+  <script src="/static/js/sound.js" defer></script>
+  <script>
+    async function loadFeed() {
+      try {
+        const r = await fetch('/api/drop_feed_json');
+        const d = await r.json();
+        if (d.success) document.getElementById('drop-feed').innerHTML = d.html;
+      } catch (e) {}
+    }
+    loadFeed();
+    setInterval(loadFeed, 5000);
+    
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.getElementById('sound-toggle');
+      if (btn && window.sound) {
+        btn.textContent = window.sound.muted ? '🔇' : '🔊';
+        btn.classList.toggle('muted', window.sound.muted);
+      }
+    });
+  </script>
+</body>
+</html>
