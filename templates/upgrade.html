@@ -49,15 +49,33 @@
     .my-item .price { font-size: 11px; color: var(--accent-cyan); font-weight: 700; }
 
     .upgrade-center { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 500px; }
-    .wheel-circle {
-      width: 280px; height: 280px; border-radius: 50%;
-      border: 8px solid var(--border-color);
-      display: flex; align-items: center; justify-content: center;
-      margin-bottom: 20px; transition: all 0.4s ease;
+
+    /* ===== КОЛЕСО ===== */
+    .wheel-wrap { position: relative; width: 300px; height: 300px; margin-bottom: 20px; }
+    .wheel-svg { width: 100%; height: 100%; display: block; }
+    .wheel-bg { fill: none; stroke: #23233c; stroke-width: 14; }
+    .wheel-success {
+      fill: none; stroke: #10b981; stroke-width: 14; stroke-linecap: butt;
+      filter: drop-shadow(0 0 8px rgba(16,185,129,0.6));
+      transition: stroke-dasharray 0.4s ease;
     }
-    .wheel-circle.success { border-color: var(--success); box-shadow: 0 0 40px rgba(16,185,129,0.4); }
-    .wheel-circle.fail { border-color: var(--danger); box-shadow: 0 0 40px rgba(239,68,68,0.4); }
-    .wheel-percent { font-size: 48px; font-weight: 800; color: var(--text-primary); }
+    .wheel-pointer { position: absolute; inset: 0; pointer-events: none; }
+    .ptr {
+      position: absolute; top: -4px; left: 50%; transform: translateX(-50%);
+      width: 0; height: 0;
+      border-left: 11px solid transparent; border-right: 11px solid transparent;
+      border-top: 20px solid #f107a3;
+      filter: drop-shadow(0 0 10px rgba(241,7,163,0.9));
+    }
+    .wheel-center {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 44px; font-weight: 800; color: var(--text-primary);
+    }
+    .wheel-wrap.win-glow { filter: drop-shadow(0 0 34px rgba(16,185,129,0.55)); }
+    .wheel-wrap.lose-glow { filter: drop-shadow(0 0 34px rgba(239,68,68,0.55)); }
+    .wheel-wrap.win-glow .wheel-center { color: var(--success); }
+    .wheel-wrap.lose-glow .wheel-center { color: var(--danger); }
+
     .wheel-stats { display: flex; gap: 32px; margin-bottom: 20px; }
     .wheel-stat { text-align: center; }
     .wheel-stat .val { font-size: 20px; font-weight: 700; }
@@ -147,11 +165,17 @@
         </div>
       </div>
 
-      <!-- ЦЕНТР -->
+      <!-- ЦЕНТР: КОЛЕСО -->
       <div class="upgrade-panel upgrade-center">
-        <div class="wheel-circle" id="wheel">
-          <div class="wheel-percent" id="chance">0%</div>
+        <div class="wheel-wrap" id="wheelWrap">
+          <svg class="wheel-svg" viewBox="0 0 300 300">
+            <circle class="wheel-bg" cx="150" cy="150" r="130"></circle>
+            <circle class="wheel-success" id="wheelArc" cx="150" cy="150" r="130" transform="rotate(-90 150 150)"></circle>
+          </svg>
+          <div class="wheel-pointer" id="wheelPointer"><div class="ptr"></div></div>
+          <div class="wheel-center" id="wheelCenter">0%</div>
         </div>
+
         <div class="wheel-stats">
           <div class="wheel-stat"><div class="val success" id="success-chance">0%</div><div class="lbl">Успех</div></div>
           <div class="wheel-stat"><div class="val fail" id="fail-chance">100%</div><div class="lbl">Неудача</div></div>
@@ -196,12 +220,63 @@
     let selectedItems = [];
     let selectedTarget = null;
     let activeMulti = null;
+    let isSpinning = false;
+
+    const WHEEL_C = 2 * Math.PI * 130;   // длина окружности кольца
 
     function fmt(n) { return Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' '); }
     function sourceSum() { return selectedItems.reduce((s, i) => s + i.price, 0); }
 
+    /* ===== КОЛЕСО: ЗОНА УСПЕХА ===== */
+    function setWheelArc(chance) {
+      const arc = document.getElementById('wheelArc');
+      const len = WHEEL_C * Math.min(chance, 100) / 100;
+      arc.style.strokeDasharray = len + ' ' + WHEEL_C;
+    }
+
+    /* ===== АЗАРТНАЯ ПРОКРУТКА ===== */
+    function spinWheel(chance, isWin, onDone) {
+      const pointer = document.getElementById('wheelPointer');
+      const zoneDeg = chance * 3.6;                 // зелёная дуга в градусах (от верха по часовой)
+      const spins = 4 + Math.floor(Math.random() * 2);  // 4–5 полных оборотов
+      let finalAngle;
+      if (isWin) {
+        const m = Math.min(zoneDeg * 0.15, 6);
+        finalAngle = m + Math.random() * Math.max(zoneDeg - m * 2, 1);
+      } else {
+        const start = zoneDeg;
+        const span = 360 - zoneDeg;
+        const m = Math.min(span * 0.08, 6);
+        finalAngle = start + m + Math.random() * Math.max(span - m * 2, 1);
+      }
+      const total = spins * 360 + finalAngle;
+      const dur = 4600;
+      const t0 = performance.now();
+      let lastTick = -1;
+
+      function ease(t) { return 1 - Math.pow(1 - t, 4); }
+
+      function frame(now) {
+        const t = Math.min((now - t0) / dur, 1);
+        const a = total * ease(t);
+        pointer.style.transform = 'rotate(' + a + 'deg)';
+        const tickIdx = Math.floor(a / 9);
+        if (tickIdx !== lastTick) {
+          lastTick = tickIdx;
+          if (window.sound) window.sound.tick();
+        }
+        if (t < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          onDone();
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
     /* ===== ВЫБОР ИСТОЧНИКОВ ===== */
     function toggleSelect(el) {
+      if (isSpinning) return;
       el.classList.toggle('selected');
       const id = parseInt(el.dataset.id);
       const price = parseFloat(el.dataset.price);
@@ -211,19 +286,14 @@
         selectedItems = selectedItems.filter(i => i.id !== id);
       }
       if (window.sound) window.sound.click();
-      // если множитель активен — переподбираем цель под новую ставку
-      if (activeMulti !== null && selectedItems.length > 0) {
-        autoPickTarget(activeMulti);
-      }
+      if (activeMulti !== null && selectedItems.length > 0) autoPickTarget(activeMulti);
       updateChance();
     }
 
-    /* ===== КНОПКИ ×N: АВТОПОДБОР ЦЕЛИ ===== */
+    /* ===== ×N: АВТОПОДБОР ЦЕЛИ ===== */
     function setMulti(n, el) {
-      if (selectedItems.length === 0) {
-        alert('Сначала выбери предметы слева');
-        return;
-      }
+      if (isSpinning) return;
+      if (selectedItems.length === 0) { alert('Сначала выбери предметы слева'); return; }
       activeMulti = n;
       document.querySelectorAll('.multi-btn').forEach(b => b.classList.remove('active'));
       el.classList.add('active');
@@ -236,26 +306,25 @@
       const S = sourceSum();
       if (S <= 0) return;
       const goal = S * n;
-      let best = null;
-      let bestDiff = Infinity;
+      let best = null, bestDiff = Infinity;
       document.querySelectorAll('.target-item').forEach(el => {
         const p = parseFloat(el.dataset.price);
-        if (p <= S) return;                 // цель обязана быть дороже ставки
+        if (p <= S) return;
         const diff = Math.abs(p - goal);
         if (diff < bestDiff) { bestDiff = diff; best = el; }
       });
       if (best) selectTarget(best, true);
     }
 
-    /* ===== ВЫБОР ЦЕЛИ ===== */
+    /* ===== ЦЕЛЬ ===== */
     function selectTarget(el, silent) {
+      if (isSpinning) return;
       document.querySelectorAll('.target-item').forEach(t => t.classList.remove('selected'));
       el.classList.add('selected');
       selectedTarget = { name: el.dataset.name, price: parseFloat(el.dataset.price) };
       if (silent) {
         el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       } else {
-        // ручной выбор сбрасывает множитель
         activeMulti = null;
         document.querySelectorAll('.multi-btn').forEach(b => b.classList.remove('active'));
         if (window.sound) window.sound.click();
@@ -267,15 +336,20 @@
     function updateChance() {
       const S = sourceSum();
       const btn = document.getElementById('upgradeBtn');
+      const wrap = document.getElementById('wheelWrap');
+      wrap.classList.remove('win-glow', 'lose-glow');
+      document.getElementById('wheelPointer').style.transform = 'rotate(0deg)';
       if (selectedTarget && S > 0 && selectedTarget.price > S) {
         const chance = Math.min((S / selectedTarget.price) * 100, 95);
-        document.getElementById('chance').textContent = chance.toFixed(2) + '%';
+        setWheelArc(chance);
+        document.getElementById('wheelCenter').textContent = chance.toFixed(2) + '%';
         document.getElementById('success-chance').textContent = chance.toFixed(2) + '%';
         document.getElementById('fail-chance').textContent = (100 - chance).toFixed(2) + '%';
         btn.disabled = false;
         btn.textContent = '↑ ' + fmt(S) + ' ₽ → ' + fmt(selectedTarget.price) + ' ₽';
       } else {
-        document.getElementById('chance').textContent = '0%';
+        setWheelArc(0);
+        document.getElementById('wheelCenter').textContent = '0%';
         document.getElementById('success-chance').textContent = '0%';
         document.getElementById('fail-chance').textContent = '100%';
         btn.disabled = true;
@@ -294,13 +368,12 @@
       });
     }
 
-    /* ===== АПГРЕЙД ===== */
+    /* ===== АПГРЕЙД С ПРОКРУТКОЙ ===== */
     async function doUpgrade() {
-      if (selectedItems.length === 0 || !selectedTarget) return;
+      if (isSpinning || selectedItems.length === 0 || !selectedTarget) return;
+      isSpinning = true;
       const btn = document.getElementById('upgradeBtn');
-      const wheel = document.getElementById('wheel');
       btn.disabled = true;
-      wheel.classList.remove('success', 'fail');
 
       const r = await fetch('/api/upgrade', {
         method: 'POST',
@@ -316,20 +389,30 @@
       if (!d.success) {
         alert(d.message);
         btn.disabled = false;
+        isSpinning = false;
         if (window.sound) window.sound.error();
         return;
       }
 
-      if (d.is_win) {
-        wheel.classList.add('success');
-        document.getElementById('chance').textContent = '✔';
-        if (window.sound) window.sound.win('epic');
-      } else {
-        wheel.classList.add('fail');
-        document.getElementById('chance').textContent = '✘';
-        if (window.sound) window.sound.battleLose();
-      }
-      setTimeout(() => location.reload(), 1800);
+      // Колесо уже знает шанс; крутим и сажаем указатель в нужную зону
+      setWheelArc(d.chance);
+      document.getElementById('wheelCenter').textContent = d.chance.toFixed(2) + '%';
+      if (window.sound) window.sound.open();
+
+      spinWheel(d.chance, d.is_win, function() {
+        const wrap = document.getElementById('wheelWrap');
+        const center = document.getElementById('wheelCenter');
+        if (d.is_win) {
+          wrap.classList.add('win-glow');
+          center.textContent = '✔';
+          if (window.sound) window.sound.win('epic');
+        } else {
+          wrap.classList.add('lose-glow');
+          center.textContent = '✘';
+          if (window.sound) window.sound.battleLose();
+        }
+        setTimeout(function() { location.reload(); }, 1800);
+      });
     }
 
     document.addEventListener('DOMContentLoaded', function() {
@@ -338,6 +421,7 @@
         btn.textContent = window.sound.muted ? '🔇' : '🔊';
         btn.classList.toggle('muted', window.sound.muted);
       }
+      setWheelArc(0);
     });
   </script>
 </body>
