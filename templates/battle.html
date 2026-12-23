@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Баттлы — CaseBattle</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .battle-container { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+    .battle-header { text-align: center; margin-bottom: 32px; }
+    .battle-header h1 {
+      font-size: 36px; font-weight: 800;
+      background: var(--gradient-accent);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .battle-header p { color: var(--text-secondary); margin-top: 8px; }
+
+    /* ЛОББИ */
+    .lobby-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .lobby-card {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 20px; padding: 28px;
+    }
+    .lobby-card h2 {
+      font-size: 18px; font-weight: 700; margin-bottom: 20px;
+      color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary);
+      margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .field select, .field input {
+      width: 100%; padding: 12px 14px; background: rgba(0,0,0,0.35);
+      border: 1px solid var(--border-color); border-radius: 10px;
+      color: var(--text-primary); font-size: 14px; font-family: inherit;
+    }
+    .field select:focus, .field input:focus { outline: none; border-color: var(--accent-cyan); box-shadow: var(--shadow-glow-cyan); }
+    .lobby-btn {
+      width: 100%; padding: 14px; border: none; border-radius: 12px;
+      font-size: 15px; font-weight: 800; cursor: pointer;
+      text-transform: uppercase; letter-spacing: 0.08em; transition: all 0.3s ease;
+      background: var(--gradient-primary); color: #fff; box-shadow: var(--shadow-glow-cyan);
+    }
+    .lobby-btn:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(0,242,254,0.5); }
+    .join-input { text-transform: uppercase; letter-spacing: 0.3em; text-align: center; font-size: 20px !important; font-weight: 800; }
+
+    /* КОМНАТА */
+    .room-card {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 20px; padding: 28px;
+    }
+    .room-top {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 16px; margin-bottom: 24px;
+      padding-bottom: 20px; border-bottom: 1px solid var(--border-color);
+    }
+    .room-code {
+      font-size: 32px; font-weight: 800; letter-spacing: 0.2em;
+      color: var(--accent-cyan); text-shadow: 0 0 20px rgba(0,242,254,0.4);
+    }
+    .room-meta { display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; color: var(--text-secondary); }
+    .room-meta b { color: var(--text-primary); }
+    .status-badge {
+      padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.08em;
+    }
+    .status-waiting { background: rgba(245,158,11,0.15); color: var(--warning); border: 1px solid rgba(245,158,11,0.4); }
+    .status-active { background: rgba(16,185,129,0.15); color: var(--success); border: 1px solid rgba(16,185,129,0.4); animation: glowPulse 1.5s infinite; }
+    .status-finished { background: rgba(148,163,184,0.15); color: var(--text-secondary); border: 1px solid rgba(148,163,184,0.4); }
+    @keyframes glowPulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+    .players-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .player-slot {
+      background: rgba(0,0,0,0.35); border: 2px solid var(--border-color);
+      border-radius: 14px; padding: 18px; text-align: center; position: relative;
+      min-height: 150px; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+    }
+    .player-slot.me { border-color: var(--accent-cyan); box-shadow: 0 0 16px rgba(0,242,254,0.25); }
+    .player-slot.winner { border-color: var(--warning); box-shadow: 0 0 24px rgba(245,158,11,0.4); }
+    .player-slot.empty { border-style: dashed; opacity: 0.4; }
+    .p-name { font-weight: 700; font-size: 15px; }
+    .p-tag { font-size: 10px; color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 0.1em; }
+    .p-ready { font-size: 11px; font-weight: 700; padding: 3px 12px; border-radius: 10px; display: inline-block; }
+    .p-ready.yes { background: rgba(16,185,129,0.2); color: var(--success); }
+    .p-ready.no { background: rgba(148,163,184,0.15); color: var(--text-muted); }
+    .p-drop img { width: 64px; height: 64px; object-fit: contain; margin: 4px auto; display: block; }
+    .p-drop .dp { font-size: 13px; font-weight: 700; color: var(--accent-cyan); }
+    .p-score { font-size: 13px; color: var(--text-secondary); }
+    .p-score b { color: var(--text-primary); }
+
+    .room-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .room-actions button {
+      padding: 14px 32px; border: none; border-radius: 12px;
+      font-size: 14px; font-weight: 800; cursor: pointer;
+      text-transform: uppercase; letter-spacing: 0.08em; transition: all 0.3s ease;
+    }
+    .btn-ready { background: var(--gradient-primary); color: #fff; box-shadow: var(--shadow-glow-cyan); }
+    .btn-ready:hover { transform: translateY(-2px); }
+    .btn-unready { background: rgba(255,255,255,0.08); color: var(--text-primary); border: 1px solid var(--border-color) !important; }
+    .btn-start { background: var(--gradient-accent); color: #fff; box-shadow: var(--shadow-glow-magenta); }
+    .btn-start:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(241,7,163,0.5); }
+    .btn-open { background: var(--gradient-gold); color: #fff; font-size: 18px !important; padding: 18px 48px !important; animation: glowPulse 1.2s infinite; }
+    .btn-leave { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.4) !important; }
+
+    .winner-banner {
+      text-align: center; padding: 24px; margin-bottom: 24px;
+      background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(241,7,163,0.15));
+      border: 1px solid rgba(245,158,11,0.4); border-radius: 16px;
+      font-size: 24px; font-weight: 800; color: var(--warning);
+    }
+
+    @media (max-width: 768px) {
+      .lobby-grid { grid-template-columns: 1fr; }
+      .room-code { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <a href="/">Главная</a>
+    <a href="/cases">Кейсы</a>
+    <a href="/upgrade">Апгрейд</a>
+    <a href="/contracts">Контракты</a>
+    <a href="/battle" class="active">Баттлы</a>
+    <a href="/leaderboard">Топ</a>
+    <a href="/achievements">Достижения</a>
+    <a href="/profile">Профиль</a>
+    <a href="/logout">Выйти</a>
+    <button id="sound-toggle" class="sound-btn" onclick="toggleSound()">🔊</button>
+  </nav>
+
+  <div class="battle-container">
+    <div class="battle-header">
+      <h1>⚔️ Баттлы</h1>
+      <p>Создай комнату, позови друзей кодом — кто выбьет дороже, тот забрал раунд</p>
+    </div>
+
+    <!-- ЛОББИ -->
+    <div class="lobby-grid" id="lobby">
+      <div class="lobby-card">
+        <h2>➕ Создать комнату</h2>
+        <div class="field">
+          <label>Кейс</label>
+          <select id="caseSel">
+            {% for k, c in cases.items() %}
+            <option value="{{ k }}">{{ c.name }} — {{ c.price|thousands }} ₽</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label>Раундов</label>
+          <select id="roundsSel">
+            <option value="1">1</option>
+            <option value="3" selected>3</option>
+            <option value="5">5</option>
+            <option value="7">7</option>
+            <option value="10">10</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Игроков</label>
+          <select id="maxSel">
+            <option value="2" selected>2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+          </select>
+        </div>
+        <button class="lobby-btn" onclick="createRoom()">Создать комнату</button>
+      </div>
+
+      <div class="lobby-card">
+        <h2>🔑 Войти по коду</h2>
+        <div class="field">
+          <label>Код комнаты</label>
+          <input id="codeInput" class="join-input" maxlength="4" placeholder="НАПР. K7XQ">
+        </div>
+        <button class="lobby-btn" onclick="joinRoom()">Войти в баттл</button>
+      </div>
+    </div>
+
+    <!-- КОМНАТА -->
+    <div class="room-card" id="room" style="display:none">
+      <div class="room-top">
+        <div>
+          <div class="room-code" id="rCode">----</div>
+          <div class="room-meta">
+            <span>Кейс: <b id="rCase"></b></span>
+            <span>Взнос: <b id="rFee"></b></span>
+            <span id="rRound"></span>
+          </div>
+        </div>
+        <span class="status-badge" id="rStatus"></span>
+      </div>
+
+      <div id="winnerBox"></div>
+      <div class="players-grid" id="players"></div>
+      <div class="room-actions" id="actions"></div>
+    </div>
+  </div>
+
+  <script src="/static/js/sound.js"></script>
+  <script>
+    const MY_ID = {{ session['user_id'] }};
+    let roomCode = null;
+    let pollTimer = null;
+    let iAmReady = false;
+
+    function fmt(n) { return Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' '); }
+    function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+    async function api(url, body) {
+      const r = await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {}) });
+      return r.json();
+    }
+
+    function showLobby() {
+      roomCode = null;
+      clearInterval(pollTimer);
+      document.getElementById('lobby').style.display = 'grid';
+      document.getElementById('room').style.display = 'none';
+    }
+    function showRoom() {
+      document.getElementById('lobby').style.display = 'none';
+      document.getElementById('room').style.display = 'block';
+    }
+
+    async function createRoom() {
+      const d = await api('/api/battle/create', {
+        case_type: document.getElementById('caseSel').value,
+        rounds: +document.getElementById('roundsSel').value,
+        max_players: +document.getElementById('maxSel').value
+      });
+      if (d.success) {
+        roomCode = d.code;
+        showRoom();
+        startPoll();
+        if (window.sound) window.sound.click();
+      } else { alert(d.message); }
+    }
+
+    async function joinRoom() {
+      const code = document.getElementById('codeInput').value.trim().toUpperCase();
+      if (!code) { alert('Введи код комнаты'); return; }
+      const d = await api('/api/battle/join', { code: code });
+      if (d.success) {
+        roomCode = code;
+        showRoom();
+        startPoll();
+        if (window.sound) window.sound.click();
+      } else { alert(d.message); if (window.sound) window.sound.error(); }
+    }
+
+    async function leaveRoom() {
+      await api('/api/battle/leave', { code: roomCode });
+      showLobby();
+    }
+
+    async function toggleReady() {
+      const d = await api('/api/battle/ready', { code: roomCode, ready: !iAmReady });
+      if (!d.success) alert(d.message);
+      if (window.sound) window.sound.click();
+    }
+
+    async function startBattle() {
+      const d = await api('/api/battle/start', { code: roomCode });
+      if (d.success) { if (window.sound) window.sound.battleStart(); }
+      else { alert(d.message); if (window.sound) window.sound.error(); }
+    }
+
+    async function openMyCase() {
+      const d = await api('/api/battle/open', { code: roomCode });
+      if (d.success) { if (window.sound) window.sound.open(); }
+      else { alert(d.message); if (window.sound) window.sound.error(); }
+    }
+
+    function startPoll() {
+      clearInterval(pollTimer);
+      poll();
+      pollTimer = setInterval(poll, 1500);
+    }
+
+    async function poll() {
+      if (!roomCode) return;
+      try {
+        const r = await fetch('/api/battle/state/' + roomCode);
+        if (!r.ok) { showLobby(); return; }
+        const s = await r.json();
+        if (!s.success) { showLobby(); return; }
+        renderRoom(s);
+      } catch (e) {}
+    }
+
+    function renderRoom(s) {
+      const b = s.battle;
+      document.getElementById('rCode').textContent = '#' + b.code;
+      document.getElementById('rCase').textContent = s.case.name + ' (' + fmt(s.case.price) + ' ₽)';
+      document.getElementById('rFee').textContent = fmt(s.entry_fee) + ' ₽';
+      document.getElementById('rRound').innerHTML = b.status === 'active'
+        ? 'Раунд: <b>' + b.current_round + ' / ' + b.rounds + '</b>' : '';
+
+      const st = document.getElementById('rStatus');
+      st.className = 'status-badge status-' + b.status;
+      st.textContent = b.status === 'waiting' ? 'Ожидание' : (b.status === 'active' ? 'Идёт!' : 'Завершён');
+
+      const me = s.players.find(p => p.user_id === MY_ID);
+      iAmReady = me ? me.ready : false;
+
+      /* Игроки */
+      let html = '';
+      s.players.forEach(p => {
+        const drop = b.status === 'active'
+          ? s.drops.find(d => d.round === b.current_round && d.user_id === p.user_id)
+          : null;
+        const isWinner = b.status === 'finished' &&
+          p.score === Math.max.apply(null, s.players.map(x => x.score));
+        html += '<div class="player-slot' + (p.user_id === MY_ID ? ' me' : '') + (isWinner ? ' winner' : '') + '">';
+        html += '<div class="p-name">' + esc(p.name) + '</div>';
+        if (p.user_id === MY_ID) html += '<div class="p-tag">ты</div>';
+        if (b.status === 'waiting') {
+          html += '<div><span class="p-ready ' + (p.ready ? 'yes">готов' : 'no">ждёт') + '</span></div>';
+        }
+        if (drop) {
+          html += '<div class="p-drop"><img src="' + drop.image + '" alt=""><div class="dp">' + fmt(drop.price) + ' ₽</div></div>';
+        }
+        if (b.status !== 'waiting') {
+          html += '<div class="p-score">Σ <b>' + fmt(p.score) + '</b> · 🏆 ' + p.wins + '</div>';
+        }
+        html += '</div>';
+      });
+      for (let i = s.players.length; i < b.max_players; i++) {
+        html += '<div class="player-slot empty"><div class="p-name" style="color:var(--text-muted)">Слот свободен</div></div>';
+      }
+      document.getElementById('players').innerHTML = html;
+
+      /* Победитель */
+      const wb = document.getElementById('winnerBox');
+      if (b.status === 'finished' && s.players.length) {
+        const w = s.players.reduce((a, p) => p.score > a.score ? p : a, s.players[0]);
+        wb.innerHTML = '<div class="winner-banner">🏆 ' + esc(w.name) + ' побеждает с суммой ' + fmt(w.score) + ' ₽!</div>';
+        if (!wb.dataset.shown) {
+          wb.dataset.shown = '1';
+          if (window.sound) { (w.user_id === MY_ID) ? window.sound.battleWin() : window.sound.battleLose(); }
+        }
+      } else {
+        wb.innerHTML = '';
+        wb.dataset.shown = '';
+      }
+
+      /* Кнопки */
+      let acts = '';
+      if (!me) {
+        acts = '<button class="btn-leave" onclick="showLobby()">Выйти</button>';
+      } else if (b.status === 'waiting') {
+        acts += iAmReady
+          ? '<button class="btn-unready" onclick="toggleReady()">Отменить готовность</button>'
+          : '<button class="btn-ready" onclick="toggleReady()">Готов ✔</button>';
+        if (b.creator_id === MY_ID) acts += '<button class="btn-start" onclick="startBattle()">▶ Начать баттл</button>';
+        acts += '<button class="btn-leave" onclick="leaveRoom()">Выйти</button>';
+      } else if (b.status === 'active') {
+        const myDrop = s.drops.find(d => d.round === b.current_round && d.user_id === MY_ID);
+        if (!myDrop) acts += '<button class="btn-open" onclick="openMyCase()">🎰 Открыть кейс!</button>';
+        else acts += '<div style="color:var(--text-secondary);font-size:14px">Ждём остальных...</div>';
+      } else {
+        acts += '<button class="btn-ready" onclick="showLobby()">В лобби</button>';
+      }
+      document.getElementById('actions').innerHTML = acts;
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      const btn = document.getElementById('sound-toggle');
+      if (btn && window.sound) {
+        btn.textContent = window.sound.muted ? '🔇' : '🔊';
+        btn.classList.toggle('muted', window.sound.muted);
+      }
+    });
+  </script>
+</body>
+</html>
