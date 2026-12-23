@@ -1,366 +1,350 @@
-{% extends "base.html" %}
-
-{% block content %}
-<div class="card" style="max-width: 900px; margin: 0 auto;">
-    <div style="text-align: center;">
-        <img src="{{ case.image }}" alt="{{ case.name }}" id="case-image" style="max-width: 160px; margin-bottom: 15px; border-radius: 12px; border: 2px solid #e94560; transition: transform 0.3s;">
-        <h2>{{ case.name }}</h2>
-        <p style="font-size: 18px; color: #e94560;">Цена: {{ case.price }} монет</p>
-        
-        <div style="display: flex; gap: 8px; justify-content: center; margin-bottom: 15px; flex-wrap: wrap;">
-            <span style="color: #aaa; line-height: 36px; font-size: 14px;">Количество:</span>
-            <button class="btn" style="font-size: 13px; padding: 6px 14px;" onclick="setBatchSize(1)">x1</button>
-            <button class="btn" style="font-size: 13px; padding: 6px 14px; background: #3a7aff;" onclick="setBatchSize(3)">x3</button>
-            <button class="btn" style="font-size: 13px; padding: 6px 14px; background: #b03aff;" onclick="setBatchSize(5)">x5</button>
-            <button class="btn" style="font-size: 13px; padding: 6px 14px; background: #ff8c00;" onclick="setBatchSize(10)">x10</button>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ case.name }} — CaseBattle</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link rel="stylesheet" href="/static/css/roulette.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .case-page { max-width: 1400px; margin: 0 auto; padding: 32px 24px; }
+    
+    .case-header {
+      display: grid; grid-template-columns: 300px 1fr;
+      gap: 32px; margin-bottom: 40px;
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 20px; padding: 32px; align-items: center;
+    }
+    .case-image {
+      width: 100%; height: 250px; object-fit: contain;
+      filter: drop-shadow(0 0 30px rgba(0, 242, 254, 0.3));
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .case-info h1 {
+      font-size: 36px; font-weight: 800; margin-bottom: 12px;
+      background: var(--gradient-primary);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .case-price {
+      font-size: 28px; font-weight: 700; color: var(--accent-cyan);
+      margin-bottom: 20px;
+    }
+    .case-price span { font-size: 16px; color: var(--text-secondary); }
+    .open-btn {
+      background: var(--gradient-primary); border: none;
+      color: #fff; font-size: 18px; font-weight: 800;
+      padding: 16px 48px; border-radius: 12px; cursor: pointer;
+      text-transform: uppercase; letter-spacing: 0.1em;
+      box-shadow: var(--shadow-glow-cyan); transition: all 0.3s ease;
+    }
+    .open-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 0 40px rgba(0, 242, 254, 0.6);
+    }
+    .open-btn:disabled {
+      opacity: 0.5; cursor: not-allowed; transform: none;
+    }
+    .balance-info {
+      margin-top: 16px; font-size: 14px; color: var(--text-secondary);
+    }
+    .balance-info b { color: var(--accent-cyan); }
+    
+    .items-section { margin-top: 40px; }
+    .items-section h2 {
+      font-size: 22px; font-weight: 700; margin-bottom: 20px;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-cyan);
+    }
+    .items-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 16px;
+    }
+    .drop-item {
+      background: var(--bg-card); border: 2px solid var(--border-color);
+      border-radius: 12px; padding: 16px; text-align: center;
+      transition: all 0.3s ease;
+    }
+    .drop-item:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+    .drop-item.rarity-common { border-color: var(--rarity-common); }
+    .drop-item.rarity-uncommon { border-color: var(--rarity-uncommon); }
+    .drop-item.rarity-rare { border-color: var(--rarity-rare); }
+    .drop-item.rarity-epic { border-color: var(--rarity-epic); }
+    .drop-item.rarity-legendary { border-color: var(--rarity-legendary); box-shadow: 0 0 15px rgba(245, 158, 11, 0.2); }
+    .drop-item.rarity-mythic { border-color: var(--rarity-mythic); box-shadow: 0 0 20px rgba(239, 68, 68, 0.4); }
+    
+    .drop-item img { width: 100%; height: 90px; object-fit: contain; margin-bottom: 10px; }
+    .drop-item .name {
+      font-size: 12px; font-weight: 600; margin-bottom: 6px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .drop-item .price { color: var(--accent-cyan); font-size: 13px; font-weight: 700; }
+    .drop-item .chance {
+      margin-top: 8px; font-size: 11px; color: var(--text-muted);
+      background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 6px;
+      display: inline-block;
+    }
+    
+    .feed-section { margin-top: 40px; }
+    .feed-section h2 {
+      font-size: 22px; font-weight: 700; margin-bottom: 20px;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-cyan);
+    }
+    .drop-feed {
+      display: flex; gap: 12px; overflow-x: auto; padding: 16px;
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 12px;
+    }
+    .feed-item {
+      min-width: 140px; background: rgba(0,0,0,0.3);
+      border-radius: 10px; padding: 12px; text-align: center;
+      border: 1px solid var(--border-color);
+    }
+    .feed-item img { width: 70px; height: 70px; object-fit: contain; margin-bottom: 8px; }
+    .feed-item .name { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .feed-item .case-name { font-size: 10px; color: var(--text-muted); margin-top: 4px; }
+    
+    @media (max-width: 768px) {
+      .case-header { grid-template-columns: 1fr; text-align: center; }
+      .case-image { height: 180px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <a href="/">Главная</a>
+    <a href="/cases" class="active">Кейсы</a>
+    <a href="/upgrade">Апгрейд</a>
+    <a href="/contracts">Контракты</a>
+    <a href="/battle">Баттлы</a>
+    <a href="/leaderboard">Топ</a>
+    <a href="/achievements">Достижения</a>
+    <a href="/profile">Профиль</a>
+    <a href="/logout">Выйти</a>
+  </nav>
+  
+  <div class="case-page">
+    <!-- ШАПКА КЕЙСА -->
+    <div class="case-header">
+      <img src="{{ case.image }}" alt="{{ case.name }}" class="case-image">
+      <div class="case-info">
+        <h1>{{ case.name }}</h1>
+        <div class="case-price">
+          {{ case.price|thousands }} ₽
+          <span>· {{ case.drop_list|length }} предметов</span>
         </div>
-        <p style="font-size: 13px; color: #888; margin-bottom: 10px;">Выбрано: <strong id="batch-count-display">1</strong> лента</p>
-
-        <button class="btn" onclick="openCase('{{ case_type }}')" id="open-btn" style="font-size: 18px; padding: 12px 32px;">
-            🎲 Открыть кейс
+        <button class="open-btn" id="openBtn" onclick="openCase('{{ case_type }}')">
+          🎰 Открыть за {{ case.price|thousands }} ₽
         </button>
-        <div id="result" style="margin-top: 20px; min-height: 80px;">
-            <p style="color: #888; font-size: 14px;">Нажми "Открыть кейс", чтобы начать</p>
+        <div class="balance-info">
+          Твой баланс: <b>{{ balance|thousands }} ₽</b>
         </div>
+      </div>
     </div>
     
-    <h3 style="margin-top: 30px; font-size: 20px;">Что можно выбить (шансы):</h3>
-    <div class="item-grid">
+    <!-- ПРЕДМЕТЫ КЕЙСА -->
+    <div class="items-section">
+      <h2>📦 Содержимое кейса</h2>
+      <div class="items-grid">
         {% for item in case.drop_list %}
-        <div class="item-card" style="position: relative; padding: 12px;">
-            <img src="{{ item.image }}" alt="{{ item.name }}" style="border-radius: 8px; width: 80px; height: 80px; object-fit: contain;">
-            <div class="name" style="font-size: 13px;">{{ item.name }}</div>
-            <div class="price" style="font-size: 12px; color: {{ RARITY_COLORS[item.rarity] }};">{{ item.price }} монет</div>
-            <div class="rarity" style="background: {{ RARITY_COLORS[item.rarity] }}; color: #fff; font-size: 10px; padding: 2px 6px;">{{ RARITY_NAMES[item.rarity] }}</div>
-            <div style="position: absolute; top: -8px; right: -8px; background: #e94560; color: #fff; font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 12px; border: 2px solid #1a1a2e; box-shadow: 0 0 10px rgba(233,69,96,0.5);">
-                {{ "%.2f"|format(item.chance) }}%
-            </div>
+        <div class="drop-item rarity-{{ item.rarity }}">
+          <img src="{{ item.image }}" alt="{{ item.name }}">
+          <div class="name" title="{{ item.name }}">{{ item.name }}</div>
+          <div class="price">{{ item.price|thousands }} ₽</div>
+          <div class="chance">{{ item.chance }}%</div>
         </div>
         {% endfor %}
+      </div>
     </div>
-</div>
-
-<script>
-let batchSize = 1;
-let casePrice = {{ case.price }};
-let currentDropItemIds = []; 
-
-function setBatchSize(size) {
-    batchSize = size;
-    document.getElementById('batch-count-display').innerText = size;
-}
-
-async function openCase(caseType) {
-    const resultDiv = document.getElementById('result');
-    const btn = document.getElementById('open-btn');
     
-    btn.disabled = true;
-    btn.innerText = '⏳ Загрузка...';
-    resultDiv.innerHTML = '<div style="font-size: 14px; color: #888;">⚡ Сервер решает судьбу...</div>';
-    
-    const requests = [];
-    for (let i = 0; i < batchSize; i++) {
-        requests.push(fetch('/api/open_case', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ case_type: caseType })
-        }));
-    }
-    
-    const responses = await Promise.all(requests);
-    const dataArray = [];
-    for (const res of responses) {
-        const data = await res.json();
-        if (data.success) {
-            dataArray.push(data);
-        } else {
-            dataArray.push({ success: false, message: data.message });
-        }
-    }
-    
-    const successfulItems = dataArray.filter(d => d.success);
-    
-    if (successfulItems.length === 0) {
-        resultDiv.innerHTML = `<div style="color: #e94560; font-size: 16px;">❌ Недостаточно средств!</div>`;
-        btn.disabled = false;
-        btn.innerText = '🎲 Открыть кейс';
-        return;
-    }
-
-    currentDropItemIds = [];
-
-    resultDiv.innerHTML = ''; 
-    resultDiv.innerHTML = `<div style="overflow: hidden; width: 100%; margin: 15px 0;"><div class="loader-ring"></div></div>`;
-    
-    let html = `<div style="overflow: hidden; width: 100%; margin: 15px 0;">`;
-    
-    for (let batchIndex = 0; batchIndex < successfulItems.length; batchIndex++) {
-        const data = successfulItems[batchIndex];
-        const winItem = data.item;
-        currentDropItemIds.push(data.item_id);
-        
-        const allItems = {{ case.drop_list | tojson }};
-        let slotItems = [];
-        
-        for (let i = 0; i < 3; i++) {
-            let shuffled = [...allItems];
-            for (let j = shuffled.length - 1; j > 0; j--) {
-                const k = Math.floor(Math.random() * (j + 1));
-                [shuffled[j], shuffled[k]] = [shuffled[k], shuffled[j]];
-            }
-            slotItems = slotItems.concat(shuffled);
-        }
-        
-        slotItems.push(winItem);
-        for (let i = 0; i < 4; i++) {
-            slotItems.push({...winItem, name: "..."});
-        }
-
-        html += `
-            <div style="position: relative; height: 120px; margin-bottom: 15px; border-radius: 12px; background: #0f0f1a; border: 1px solid #0f3460; overflow: hidden;">
-                <div class="slot-machine-${batchIndex}" style="display: flex; gap: 8px; position: absolute; left: 0; top: 10px; transition: none;">
-        `;
-        
-        slotItems.forEach((item) => {
-            html += `
-                <div style="flex-shrink: 0; width: 80px; height: 80px; background: #1a1a2e; border: 1px solid #0f3460; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-direction: column; padding: 4px;">
-                    <img src="${item.image}" style="width: 40px; height: 40px; object-fit: contain;">
-                    <span style="font-size: 7px; color: #aaa; margin-top: 3px; text-align: center; line-height: 1;">${item.name}</span>
-                </div>
-            `;
-        });
-        
-        html += `
-                </div>
-                <div style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 10;">
-                    <div style="width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 20px solid #e94560; filter: drop-shadow(0 0 10px #e94560);"></div>
-                </div>
-            </div>
-        `;
-    }
-    
-    html += '</div>';
-    
-    resultDiv.innerHTML = html;
-    
-    // ★ ФИКС: Заставляем браузер перерисовать элементы перед запуском анимации ★
-    document.querySelectorAll('.slot-machine-0, .slot-machine-1, .slot-machine-2, .slot-machine-3, .slot-machine-4').forEach(el => {
-        if(el) el.offsetHeight; 
-    });
-
-    await new Promise(r => setTimeout(r, 50)); 
-    
-    window.playSpin();
-
-    const animationPromises = [];
-    for (let i = 0; i < successfulItems.length; i++) {
-        const data = successfulItems[i];
-        const winItem = data.item;
-        const allItems = {{ case.drop_list | tojson }};
-        
-        const slotMachine = document.querySelector(`.slot-machine-${i}`);
-        const containerWidth = slotMachine.parentElement.offsetWidth;
-        const itemWidth = 88;
-        const poolLength = allItems.length;
-        const winIndex = 3 * poolLength;
-        
-        const stopPosition = -(winIndex * itemWidth) + (containerWidth / 2) - (itemWidth / 2);
-        
-        slotMachine.style.transition = 'none';
-        slotMachine.style.left = '0px';
-        
-        setTimeout(() => {
-            const randomSpeed = 2.5 + Math.random() * 2.0;
-            slotMachine.style.transition = `left ${randomSpeed}s cubic-bezier(0.25, 0.1, 0.1, 1.05)`;
-            slotMachine.style.left = stopPosition + 'px';
-        }, 50);
-        
-        animationPromises.push(new Promise(r => setTimeout(r, 3500)));
-    }
-    
-    await Promise.all(animationPromises);
-    
-    if (successfulItems.length > 0) {
-        window.playSuccess();
-    }
-
-    let totalBatchValue = 0;
-    for (let i = 0; i < successfulItems.length; i++) {
-        totalBatchValue += successfulItems[i].item.price;
-    }
-    const totalSpent = successfulItems.length * casePrice;
-    const roiPercent = ((totalBatchValue / totalSpent) * 100).toFixed(1);
-    const isBatchProfitable = totalBatchValue >= totalSpent;
-
-    const sortedItems = successfulItems.sort((a, b) => b.item.price - a.item.price);
-
-    let resultHtml = `
-        <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
-            <div style="display: flex; justify-content: center; gap: 20px; padding: 12px; background: rgba(12,18,28,0.6); border-radius: 12px; border: 1px solid rgba(255,255,255,0.04); font-size: 14px; flex-wrap: wrap;">
-                <div>Потрачено: <strong style="color: #e94560;">${totalSpent}</strong> монет</div>
-                <div>Выиграно: <strong style="color: ${isBatchProfitable ? '#4e9a06' : '#8899aa'};">${totalBatchValue}</strong> монет</div>
-                <div>Окупаемость: <strong style="color: ${isBatchProfitable ? '#4e9a06' : '#e94560'};">${roiPercent}%</strong></div>
-            </div>
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px;">
-    `;
-    
-    for (let i = 0; i < sortedItems.length; i++) {
-        const data = sortedItems[i];
-        const winItem = data.item;
-        const itemId = data.item_id;
-        
-        const isItemProfitable = winItem.price >= casePrice;
-        const rarityColor = winItem.rarity === 'legendary' ? '#ff8c00' : 
-                           winItem.rarity === 'epic' ? '#b03aff' :
-                           winItem.rarity === 'rare' ? '#3a7aff' : '#4e9a06';
-        
-        const bgGradient = isItemProfitable ? 
-            'background: linear-gradient(135deg, #2a2a1a, #1a1a2e); border: 1px solid #ffd700; box-shadow: 0 0 20px rgba(255,215,0,0.2);' : 
-            'background: #1a1a2e; border: 1px solid #444;';
-        
-        const icon = isItemProfitable ? '🔥' : '😕';
-        const statusText = isItemProfitable ? 'Окупилось!' : 'Не окупилось';
-        const delay = i * 0.1;
-
-        resultHtml += `
-            <div class="result-item" style="animation-delay: ${delay}s; padding: 12px; border-radius: 12px; ${bgGradient}; text-align: center; display: flex; flex-direction: column; align-items: center;">
-                <div style="font-size: 18px; margin-bottom: 4px;">${icon}</div>
-                <div style="font-size: 12px; font-weight: bold; color: ${isItemProfitable ? '#ffd700' : '#888'};">${statusText}</div>
-                <img src="${winItem.image}" style="width: 50px; height: 50px; object-fit: contain; margin: 6px 0;">
-                <div style="font-size: 13px; font-weight: bold; margin-bottom: 2px;">${winItem.name}</div>
-                <div style="font-size: 12px; color: ${rarityColor};">${winItem.price} монет</div>
-                <div style="font-size: 10px; color: #aaa; margin-bottom: 8px;">${winItem.type || ''} | ${winItem.rarity}</div>
-                
-                <div style="display: flex; gap: 6px; width: 100%;">
-                    <button class="btn" style="font-size: 11px; padding: 4px 10px; background: #4e9a06; flex: 1;" onclick="sellItemAndReload(${itemId})">
-                        💰 Продать
-                    </button>
-                    <button class="btn" style="font-size: 11px; padding: 4px 10px; background: #f39c12; flex: 1;" onclick="keepItem()">
-                        📦 Оставить
-                    </button>
-                </div>
-            </div>
-        `;
-    }
-    
-    resultHtml += `
-            </div>
+    <!-- ДРОП-ЛЕНТА -->
+    <div class="feed-section">
+      <h2>🔥 Последние дропы</h2>
+      <div class="drop-feed" id="drop-feed">
+        <div style="padding: 20px; text-align: center; color: var(--text-muted);">Загрузка...</div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- МОДАЛКА РУЛЕТКИ -->
+  <div id="roulette-overlay" class="roulette-overlay">
+    <div class="roulette-container">
+      <div class="roulette-title">Открытие кейса</div>
+      
+      <div class="roulette-window">
+        <div class="roulette-pointer"></div>
+        <div class="roulette-reel" id="roulette-reel"></div>
+      </div>
+      
+      <div class="roulette-result" id="roulette-result">
+        <img id="result-image" src="" alt="">
+        <div class="result-name" id="result-name"></div>
+        <div class="result-price" id="result-price"></div>
+        <div class="roulette-actions">
+          <button class="btn-keep" onclick="closeRoulette()">Забрать</button>
+          <button class="btn-sell-now" onclick="sellWonItem()">Продать</button>
         </div>
-    `;
+      </div>
+    </div>
+  </div>
+  
+  <script src="/static/js/sound.js" defer></script>
+  <script>
+    let currentWonItemId = null;
+    let isOpening = false;
     
-    resultHtml += `
-        <div style="display: flex; gap: 15px; justify-content: center; margin-top: 20px; flex-wrap: wrap;">
-            <button class="btn" style="font-size: 18px; padding: 12px 30px; background: #e94560;" onclick="openCase('{{ case_type }}')">
-                🔄 Открыть ещё раз
-            </button>
-        </div>
-    `;
-    
-    if (currentDropItemIds.length > 1) {
-        let totalDropValue = 0;
-        for (let i = 0; i < successfulItems.length; i++) {
-            totalDropValue += successfulItems[i].item.price;
-        }
-        
-        resultHtml += `
-            <div style="text-align: center; margin-top: 15px;">
-                <button class="btn btn-gold" style="font-size: 16px; padding: 10px 30px;" onclick="confirmSellAllDrop(${currentDropItemIds.length}, ${totalDropValue})">
-                    💰 Продать весь дроп (${currentDropItemIds.length} предметов)
-                </button>
-            </div>
-        `;
+    // Загрузка дроп-ленты
+    async function loadFeed() {
+      try {
+        const r = await fetch('/api/drop_feed_json');
+        const d = await r.json();
+        if (d.success) document.getElementById('drop-feed').innerHTML = d.html;
+      } catch (e) {}
     }
+    loadFeed();
+    setInterval(loadFeed, 5000);
     
-    resultDiv.innerHTML = resultHtml;
-    
-    if (successfulItems.length > 0) {
-        const lastItem = successfulItems[successfulItems.length - 1];
-        document.getElementById('balance-display').innerText = lastItem.balance;
-    }
-    
-    btn.disabled = false;
-    btn.innerText = '🎲 Открыть кейс';
-}
-
-async function sellItemAndReload(itemId) {
-    if (!itemId) return;
-    const response = await fetch('/api/sell_item', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ item_id: itemId })
-    });
-    const data = await response.json();
-    if (data.success) {
-        window.playCoin();
-        document.getElementById('balance-display').innerText = data.balance;
-        alert(`✅ Скин продан за ${data.price} монет!`);
-        location.reload();
-    } else {
-        alert('❌ Ошибка при продаже');
-    }
-}
-
-function confirmSellAllDrop(count, totalValue) {
-    const modal = document.getElementById('depositModal');
-    const content = modal.querySelector('.modal-content');
-    
-    content.innerHTML = `
-        <h2 style="color: #f39c12;">⚠️ Подтверждение</h2>
-        <p style="color: #aaa; font-size: 16px; margin: 10px 0;">
-            Ты уверен, что хочешь продать <strong>ВСЕ ${count}</strong> скинов за <strong style="color: #ffd700;">${totalValue} монет</strong>?
-        </p>
-        <div style="display: flex; gap: 10px; justify-content: center; margin-top: 20px;">
-            <button class="btn btn-gold" onclick="executeSellAllDrop()" style="flex: 1;">✅ Да, продать!</button>
-            <button class="btn" style="background: #555; flex: 1;" onclick="closeDepositModal()">❌ Отмена</button>
-        </div>
-    `;
-    
-    modal.style.display = 'flex';
-}
-
-async function executeSellAllDrop() {
-    if (currentDropItemIds.length === 0) return;
-    
-    document.getElementById('depositModal').style.display = 'none';
-    
-    let totalEarned = 0;
-    for (const id of currentDropItemIds) {
-        const response = await fetch('/api/sell_item', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ item_id: id })
+    async function openCase(caseType) {
+      if (isOpening) return;
+      if (window.sound) window.sound.init();
+      
+      isOpening = true;
+      const btn = document.getElementById('openBtn');
+      btn.disabled = true;
+      
+      const overlay = document.getElementById('roulette-overlay');
+      const reel = document.getElementById('roulette-reel');
+      const result = document.getElementById('roulette-result');
+      
+      result.classList.remove('show');
+      reel.style.transition = 'none';
+      reel.style.transform = 'translateX(0)';
+      overlay.classList.add('active');
+      
+      try {
+        const response = await fetch('/api/open_case', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({case_type: caseType})
         });
         const data = await response.json();
-        if (data.success) {
-            totalEarned += data.price;
+        
+        if (!data.success) {
+          alert(data.message);
+          overlay.classList.remove('active');
+          isOpening = false;
+          btn.disabled = false;
+          return;
         }
+        
+        currentWonItemId = data.item_id;
+        
+        // Заполняем ленту
+        reel.innerHTML = '';
+        const itemWidth = 140;
+        data.reel.forEach((item, index) => {
+          const div = document.createElement('div');
+          div.className = `roulette-item rarity-${item.rarity}`;
+          div.innerHTML = `
+            <img src="${item.image}" alt="${item.name}">
+            <div class="item-name">${item.name}</div>
+            <div class="item-price">${Math.round(item.price).toLocaleString('ru-RU').replace(/,/g, ' ')} ₽</div>
+          `;
+          reel.appendChild(div);
+        });
+        
+        // Звук открытия
+        if (window.sound) window.sound.open();
+        
+        // Запуск анимации
+        setTimeout(() => {
+          const targetPosition = 45 * itemWidth;
+          const windowWidth = document.querySelector('.roulette-window').offsetWidth;
+          const centerOffset = windowWidth / 2 - itemWidth / 2;
+          const randomOffset = (Math.random() - 0.5) * 60; // лёгкий разброс
+          
+          reel.style.transition = 'transform 6s cubic-bezier(0.15, 0.85, 0.35, 1.0)';
+          reel.style.transform = `translateX(-${targetPosition - centerOffset + randomOffset}px)`;
+          
+          // Тики рулетки с замедлением
+          const totalTicks = 60;
+          let tickIndex = 0;
+          function scheduleNextTick() {
+            if (tickIndex >= totalTicks) return;
+            const progress = tickIndex / totalTicks;
+            const easedProgress = 1 - Math.pow(1 - progress, 3);
+            const interval = 30 + (easedProgress * 200);
+            setTimeout(() => {
+              if (window.sound) window.sound.tick();
+              tickIndex++;
+              scheduleNextTick();
+            }, interval);
+          }
+          scheduleNextTick();
+          
+          // Результат
+          setTimeout(() => {
+            document.getElementById('result-image').src = data.item.image;
+            document.getElementById('result-name').textContent = data.item.name;
+            document.getElementById('result-price').textContent = 
+              Math.round(data.item.price).toLocaleString('ru-RU').replace(/,/g, ' ') + ' ₽';
+            result.classList.add('show');
+            
+            if (window.sound) window.sound.win(data.item.rarity);
+            
+            // Обновляем баланс в шапке
+            const balInfo = document.querySelector('.balance-info b');
+            if (balInfo) balInfo.textContent = Math.round(data.balance).toLocaleString('ru-RU').replace(/,/g, ' ') + ' ₽';
+          }, 6000);
+        }, 100);
+        
+      } catch (e) {
+        alert('Ошибка соединения');
+        overlay.classList.remove('active');
+      } finally {
+        isOpening = false;
+        btn.disabled = false;
+      }
     }
     
-    window.playCoin();
-    alert(`✅ Все скины проданы! Ты заработал ${totalEarned} монет!`);
-    location.reload();
-}
-
-function keepItem() {
-    alert('✅ Скин оставлен в инвентаре.');
-}
-
-</script>
-
-<style>
-@keyframes glow {
-    0% { box-shadow: 0 0 20px rgba(255, 255, 255, 0.1); }
-    100% { box-shadow: 0 0 40px rgba(255, 255, 255, 0.4); }
-}
-
-.result-item {
-    opacity: 0;
-    animation: slideUp 0.4s ease forwards;
-}
-
-@keyframes slideUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-</style>
-{% endblock %}
+    function closeRoulette() {
+      document.getElementById('roulette-overlay').classList.remove('active');
+      location.reload();
+    }
+    
+    async function sellWonItem() {
+      if (!currentWonItemId) return;
+      const r = await fetch('/api/sell_item', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({item_id: currentWonItemId})
+      });
+      const d = await r.json();
+      if (d.success) {
+        if (window.sound) window.sound.sell();
+        alert(`Продано за ${Math.round(d.price).toLocaleString('ru-RU').replace(/,/g, ' ')} ₽`);
+        closeRoulette();
+      } else {
+        alert(d.message);
+      }
+    }
+    
+    // Закрытие по Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const overlay = document.getElementById('roulette-overlay');
+        if (overlay.classList.contains('active') && !document.getElementById('roulette-result').classList.contains('show')) {
+          overlay.classList.remove('active');
+          isOpening = false;
+        }
+      }
+    });
+  </script>
+</body>
+</html>
