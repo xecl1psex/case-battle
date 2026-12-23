@@ -22,11 +22,8 @@
       border-radius: 12px; padding: 12px 24px; font-size: 18px; font-weight: 700;
     }
     .balance-display span { color: var(--accent-cyan); }
-    
-    .upgrade-layout {
-      display: grid; grid-template-columns: 1fr 1.2fr 1fr;
-      gap: 24px; margin-bottom: 32px;
-    }
+
+    .upgrade-layout { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 24px; }
     .upgrade-panel {
       background: var(--bg-card); border: 1px solid var(--border-color);
       border-radius: 20px; padding: 24px;
@@ -35,7 +32,7 @@
       font-size: 18px; font-weight: 700; margin-bottom: 16px;
       color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 0.05em;
     }
-    
+
     .my-items-grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
       gap: 12px; max-height: 500px; overflow-y: auto;
@@ -46,36 +43,29 @@
       cursor: pointer; transition: all 0.3s ease;
     }
     .my-item:hover { border-color: var(--accent-cyan); transform: translateY(-2px); }
-    .my-item.selected { border-color: var(--accent-cyan); box-shadow: 0 0 16px rgba(0, 242, 254, 0.4); }
+    .my-item.selected { border-color: var(--accent-cyan); box-shadow: 0 0 16px rgba(0,242,254,0.4); }
     .my-item img { width: 100%; height: 60px; object-fit: contain; margin-bottom: 6px; }
     .my-item .name { font-size: 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .my-item .price { font-size: 11px; color: var(--accent-cyan); font-weight: 700; }
-    
-    .upgrade-center {
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      min-height: 500px;
-    }
+
+    .upgrade-center { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 500px; }
     .wheel-circle {
       width: 280px; height: 280px; border-radius: 50%;
-      border: 8px solid var(--border-color); position: relative;
+      border: 8px solid var(--border-color);
       display: flex; align-items: center; justify-content: center;
-      margin-bottom: 24px;
+      margin-bottom: 20px; transition: all 0.4s ease;
     }
-    .wheel-circle.success { border-color: var(--success); box-shadow: 0 0 40px rgba(16, 185, 129, 0.4); }
-    .wheel-circle.fail { border-color: var(--danger); box-shadow: 0 0 40px rgba(239, 68, 68, 0.4); }
-    .wheel-percent {
-      font-size: 48px; font-weight: 800; color: var(--text-primary);
-    }
-    .wheel-stats {
-      display: flex; gap: 32px; margin-bottom: 24px;
-    }
+    .wheel-circle.success { border-color: var(--success); box-shadow: 0 0 40px rgba(16,185,129,0.4); }
+    .wheel-circle.fail { border-color: var(--danger); box-shadow: 0 0 40px rgba(239,68,68,0.4); }
+    .wheel-percent { font-size: 48px; font-weight: 800; color: var(--text-primary); }
+    .wheel-stats { display: flex; gap: 32px; margin-bottom: 20px; }
     .wheel-stat { text-align: center; }
     .wheel-stat .val { font-size: 20px; font-weight: 700; }
     .wheel-stat .val.success { color: var(--success); }
     .wheel-stat .val.fail { color: var(--danger); }
     .wheel-stat .lbl { font-size: 12px; color: var(--text-muted); }
-    
-    .multi-selector { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; justify-content: center; }
+
+    .multi-selector { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; justify-content: center; }
     .multi-btn {
       padding: 8px 18px; border-radius: 10px; cursor: pointer;
       background: rgba(0,0,0,0.35); border: 1px solid var(--border-color);
@@ -87,28 +77,25 @@
       background: var(--gradient-accent); color: #fff;
       border-color: transparent; box-shadow: var(--shadow-glow-magenta);
     }
-    
+    .multi-hint { font-size: 11px; color: var(--text-muted); margin-bottom: 16px; text-align: center; }
+
     .upgrade-btn {
       background: var(--gradient-accent); border: none; color: #fff;
-      font-size: 16px; font-weight: 800; padding: 16px 48px;
+      font-size: 15px; font-weight: 800; padding: 16px 40px;
       border-radius: 12px; cursor: pointer; text-transform: uppercase;
-      letter-spacing: 0.08em; box-shadow: var(--shadow-glow-magenta);
-      transition: all 0.3s ease;
+      letter-spacing: 0.06em; box-shadow: var(--shadow-glow-magenta);
+      transition: all 0.3s ease; max-width: 100%;
     }
-    .upgrade-btn:hover { transform: translateY(-3px); box-shadow: 0 0 40px rgba(241, 7, 163, 0.5); }
+    .upgrade-btn:hover { transform: translateY(-3px); box-shadow: 0 0 40px rgba(241,7,163,0.5); }
     .upgrade-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-    
-    .target-filters {
-      display: flex; gap: 12px; margin-bottom: 16px;
-    }
+
+    .target-filters { display: flex; gap: 12px; margin-bottom: 16px; }
     .target-filters input {
       flex: 1; padding: 8px 12px; background: rgba(0,0,0,0.3);
       border: 1px solid var(--border-color); border-radius: 8px;
       color: var(--text-primary); font-size: 13px;
     }
-    .target-filters input:focus {
-      outline: none; border-color: var(--accent-cyan);
-    }
+    .target-filters input:focus { outline: none; border-color: var(--accent-cyan); }
     .target-items { max-height: 450px; overflow-y: auto; }
     .target-item {
       background: rgba(0,0,0,0.3); border: 2px solid var(--border-color);
@@ -116,15 +103,13 @@
       cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; gap: 12px;
     }
     .target-item:hover { border-color: var(--accent-magenta); }
-    .target-item.selected { border-color: var(--accent-magenta); box-shadow: 0 0 16px rgba(241, 7, 163, 0.4); }
+    .target-item.selected { border-color: var(--accent-magenta); box-shadow: 0 0 16px rgba(241,7,163,0.4); }
     .target-item img { width: 60px; height: 60px; object-fit: contain; }
-    .target-item .info { flex: 1; }
-    .target-item .name { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .target-item .info { flex: 1; min-width: 0; }
+    .target-item .name { font-size: 12px; font-weight: 600; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .target-item .price { font-size: 13px; color: var(--accent-cyan); font-weight: 700; }
-    
-    @media (max-width: 1200px) {
-      .upgrade-layout { grid-template-columns: 1fr; }
-    }
+
+    @media (max-width: 1200px) { .upgrade-layout { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -140,20 +125,20 @@
     <a href="/logout">Выйти</a>
     <button id="sound-toggle" class="sound-btn" onclick="toggleSound()">🔊</button>
   </nav>
-  
+
   <div class="upgrade-container">
     <div class="upgrade-header">
       <h1>⬆️ Апгрейд</h1>
       <div class="balance-display">Баланс: <span>{{ balance|thousands }}</span> ₽</div>
     </div>
-    
+
     <div class="upgrade-layout">
       <!-- МОИ ПРЕДМЕТЫ -->
       <div class="upgrade-panel">
         <h2>🎒 Мои предметы</h2>
         <div class="my-items-grid" id="my-items">
           {% for item in inventory %}
-          <div class="my-item rarity-{{ item.rarity }}" data-id="{{ item.id }}" data-price="{{ item.price }}" onclick="toggleSelect(this)">
+          <div class="my-item" data-id="{{ item.id }}" data-price="{{ item.price }}" onclick="toggleSelect(this)">
             <img src="{{ item.image }}" alt="{{ item.name }}">
             <div class="name">{{ item.name[:20] }}</div>
             <div class="price">{{ item.price|thousands }} ₽</div>
@@ -161,8 +146,8 @@
           {% endfor %}
         </div>
       </div>
-      
-      <!-- ЦЕНТР: КОЛЕСО + МНОЖИТЕЛЬ -->
+
+      <!-- ЦЕНТР -->
       <div class="upgrade-panel upgrade-center">
         <div class="wheel-circle" id="wheel">
           <div class="wheel-percent" id="chance">0%</div>
@@ -171,31 +156,32 @@
           <div class="wheel-stat"><div class="val success" id="success-chance">0%</div><div class="lbl">Успех</div></div>
           <div class="wheel-stat"><div class="val fail" id="fail-chance">100%</div><div class="lbl">Неудача</div></div>
         </div>
-        
+
         <div class="multi-selector">
-          <button class="multi-btn active" onclick="setMulti(1, this)">×1</button>
+          <button class="multi-btn" onclick="setMulti(1, this)">×1</button>
           <button class="multi-btn" onclick="setMulti(2, this)">×2</button>
           <button class="multi-btn" onclick="setMulti(3, this)">×3</button>
           <button class="multi-btn" onclick="setMulti(5, this)">×5</button>
           <button class="multi-btn" onclick="setMulti(10, this)">×10</button>
         </div>
-        
-        <button class="upgrade-btn" id="upgradeBtn" onclick="doUpgrade()" disabled>↑ Попытаться улучшить</button>
+        <div class="multi-hint">×N — цель в N раз дороже ставки: шанс ≈ 100/N%</div>
+
+        <button class="upgrade-btn" id="upgradeBtn" onclick="doUpgrade()" disabled>↑ Выбери предметы и цель</button>
       </div>
-      
-      <!-- ЦЕЛЬ С ФИЛЬТРАМИ -->
+
+      <!-- ЦЕЛЬ -->
       <div class="upgrade-panel">
         <h2>🎯 Выберите цель</h2>
         <div class="target-filters">
-          <input type="number" id="price-from" placeholder="От" min="0" oninput="filterTargets()">
-          <input type="number" id="price-to" placeholder="До" min="0" oninput="filterTargets()">
+          <input type="number" id="price-from" placeholder="Цена от" min="0" oninput="filterTargets()">
+          <input type="number" id="price-to" placeholder="Цена до" min="0" oninput="filterTargets()">
         </div>
         <div class="target-items" id="target-items">
           {% for item in all_skins %}
-          <div class="target-item" data-name="{{ item.name }}" data-price="{{ item.price }}" onclick="selectTarget(this)">
+          <div class="target-item" data-name="{{ item.name }}" data-price="{{ item.price }}" onclick="selectTarget(this, false)">
             <img src="{{ item.image }}" alt="{{ item.name }}">
             <div class="info">
-              <div class="name">{{ item.name[:30] }}</div>
+              <div class="name">{{ item.name }}</div>
               <div class="price">{{ item.price|thousands }} ₽</div>
             </div>
           </div>
@@ -204,109 +190,149 @@
       </div>
     </div>
   </div>
-  
+
   <script src="/static/js/sound.js"></script>
   <script>
     let selectedItems = [];
     let selectedTarget = null;
-    let upgradeMulti = 1;
-    
+    let activeMulti = null;
+
+    function fmt(n) { return Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' '); }
+    function sourceSum() { return selectedItems.reduce((s, i) => s + i.price, 0); }
+
+    /* ===== ВЫБОР ИСТОЧНИКОВ ===== */
     function toggleSelect(el) {
       el.classList.toggle('selected');
       const id = parseInt(el.dataset.id);
       const price = parseFloat(el.dataset.price);
       if (el.classList.contains('selected')) {
-        selectedItems.push({id, price});
+        selectedItems.push({ id: id, price: price });
       } else {
         selectedItems = selectedItems.filter(i => i.id !== id);
       }
+      if (window.sound) window.sound.click();
+      // если множитель активен — переподбираем цель под новую ставку
+      if (activeMulti !== null && selectedItems.length > 0) {
+        autoPickTarget(activeMulti);
+      }
       updateChance();
     }
-    
-    function selectTarget(el) {
-      document.querySelectorAll('.target-item').forEach(t => t.classList.remove('selected'));
-      el.classList.add('selected');
-      selectedTarget = { name: el.dataset.name, price: parseFloat(el.dataset.price) };
-      updateChance();
-    }
-    
+
+    /* ===== КНОПКИ ×N: АВТОПОДБОР ЦЕЛИ ===== */
     function setMulti(n, el) {
-      upgradeMulti = n;
+      if (selectedItems.length === 0) {
+        alert('Сначала выбери предметы слева');
+        return;
+      }
+      activeMulti = n;
       document.querySelectorAll('.multi-btn').forEach(b => b.classList.remove('active'));
       el.classList.add('active');
+      autoPickTarget(n);
       updateChance();
       if (window.sound) window.sound.click();
     }
-    
+
+    function autoPickTarget(n) {
+      const S = sourceSum();
+      if (S <= 0) return;
+      const goal = S * n;
+      let best = null;
+      let bestDiff = Infinity;
+      document.querySelectorAll('.target-item').forEach(el => {
+        const p = parseFloat(el.dataset.price);
+        if (p <= S) return;                 // цель обязана быть дороже ставки
+        const diff = Math.abs(p - goal);
+        if (diff < bestDiff) { bestDiff = diff; best = el; }
+      });
+      if (best) selectTarget(best, true);
+    }
+
+    /* ===== ВЫБОР ЦЕЛИ ===== */
+    function selectTarget(el, silent) {
+      document.querySelectorAll('.target-item').forEach(t => t.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedTarget = { name: el.dataset.name, price: parseFloat(el.dataset.price) };
+      if (silent) {
+        el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      } else {
+        // ручной выбор сбрасывает множитель
+        activeMulti = null;
+        document.querySelectorAll('.multi-btn').forEach(b => b.classList.remove('active'));
+        if (window.sound) window.sound.click();
+      }
+      updateChance();
+    }
+
+    /* ===== ШАНС ===== */
     function updateChance() {
-      const totalSource = selectedItems.reduce((s, i) => s + i.price, 0) * upgradeMulti;
-      if (selectedTarget && totalSource > 0 && selectedTarget.price > totalSource) {
-        const chance = Math.min((totalSource / selectedTarget.price) * 100, 95);
+      const S = sourceSum();
+      const btn = document.getElementById('upgradeBtn');
+      if (selectedTarget && S > 0 && selectedTarget.price > S) {
+        const chance = Math.min((S / selectedTarget.price) * 100, 95);
         document.getElementById('chance').textContent = chance.toFixed(2) + '%';
         document.getElementById('success-chance').textContent = chance.toFixed(2) + '%';
         document.getElementById('fail-chance').textContent = (100 - chance).toFixed(2) + '%';
-        document.getElementById('upgradeBtn').disabled = false;
-        document.getElementById('upgradeBtn').textContent = '↑ Попытаться улучшить (×' + upgradeMulti + ')';
+        btn.disabled = false;
+        btn.textContent = '↑ ' + fmt(S) + ' ₽ → ' + fmt(selectedTarget.price) + ' ₽';
       } else {
         document.getElementById('chance').textContent = '0%';
         document.getElementById('success-chance').textContent = '0%';
         document.getElementById('fail-chance').textContent = '100%';
-        document.getElementById('upgradeBtn').disabled = true;
-        document.getElementById('upgradeBtn').textContent = '↑ Попытаться улучшить';
+        btn.disabled = true;
+        btn.textContent = selectedItems.length === 0 ? '↑ Выбери предметы слева' : '↑ Выбери цель дороже ставки';
       }
     }
-    
+
+    /* ===== ФИЛЬТР ЦЕН ===== */
     function filterTargets() {
       const from = parseFloat(document.getElementById('price-from').value) || 0;
-      const to = parseFloat(document.getElementById('price-to').value) || Infinity;
+      const toRaw = parseFloat(document.getElementById('price-to').value);
+      const to = isNaN(toRaw) ? Infinity : toRaw;
       document.querySelectorAll('.target-item').forEach(item => {
-        const price = parseFloat(item.dataset.price);
-        item.style.display = (price >= from && price <= to) ? 'flex' : 'none';
+        const p = parseFloat(item.dataset.price);
+        item.style.display = (p >= from && p <= to) ? 'flex' : 'none';
       });
     }
-    
+
+    /* ===== АПГРЕЙД ===== */
     async function doUpgrade() {
       if (selectedItems.length === 0 || !selectedTarget) return;
       const btn = document.getElementById('upgradeBtn');
-      btn.disabled = true;
-      
-      const results = [];
-      for (let i = 0; i < upgradeMulti; i++) {
-        const r = await fetch('/api/upgrade', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({
-            source_item_ids: selectedItems.map(item => item.id),
-            target_item_name: selectedTarget.name,
-            target_item_price: selectedTarget.price
-          })
-        });
-        const d = await r.json();
-        results.push(d);
-        
-        if (i < upgradeMulti - 1) {
-          await new Promise(resolve => setTimeout(resolve, 500));
-        }
-      }
-      
       const wheel = document.getElementById('wheel');
-      const wins = results.filter(r => r.is_win).length;
-      const losses = results.filter(r => !r.is_win).length;
-      
-      if (wins > 0) {
+      btn.disabled = true;
+      wheel.classList.remove('success', 'fail');
+
+      const r = await fetch('/api/upgrade', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          source_item_ids: selectedItems.map(i => i.id),
+          target_item_name: selectedTarget.name,
+          target_item_price: selectedTarget.price
+        })
+      });
+      const d = await r.json();
+
+      if (!d.success) {
+        alert(d.message);
+        btn.disabled = false;
+        if (window.sound) window.sound.error();
+        return;
+      }
+
+      if (d.is_win) {
         wheel.classList.add('success');
-        if (window.sound) window.sound.win('rare');
-        alert('✅ Успех: ' + wins + ' из ' + upgradeMulti + '\n' + results[0].message);
+        document.getElementById('chance').textContent = '✔';
+        if (window.sound) window.sound.win('epic');
       } else {
         wheel.classList.add('fail');
+        document.getElementById('chance').textContent = '✘';
         if (window.sound) window.sound.battleLose();
-        alert('💥 Все ' + upgradeMulti + ' попыток провалились');
       }
-      
-      setTimeout(() => location.reload(), 2000);
+      setTimeout(() => location.reload(), 1800);
     }
-    
-    document.addEventListener('DOMContentLoaded', () => {
+
+    document.addEventListener('DOMContentLoaded', function() {
       const btn = document.getElementById('sound-toggle');
       if (btn && window.sound) {
         btn.textContent = window.sound.muted ? '🔇' : '🔊';
