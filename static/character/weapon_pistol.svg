@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" width="200" height="400">
+  <defs>
+    <linearGradient id="gun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3c3c5e"/><stop offset="1" stop-color="#16162a"/>
+    </linearGradient>
+    <filter id="gl" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <!-- затвор -->
+  <rect x="134" y="226" width="52" height="13" rx="3" fill="url(#gun)" stroke="#0a0a16" stroke-width="1.6"/>
+  <rect x="186" y="229" width="6" height="7" rx="1.5" fill="#101020"/>
+  <path d="M138 229 h44" stroke="#00f2fe" stroke-width="1.6" opacity=".9" filter="url(#gl)"/>
+  <path d="M176 226 v13 M180 226 v13" stroke="#0a0a16" stroke-width="1.4"/>
+  <!-- рамка и спуск -->
+  <path d="M140 239 h34 v6 h-20 q-2 8 -10 8 h-4 z" fill="#20203a" stroke="#0a0a16" stroke-width="1.5"/>
+  <path d="M156 245 q0 6 -6 6" fill="none" stroke="#0a0a16" stroke-width="2"/>
+  <!-- рукоять -->
+  <path d="M143 239 L155 239 L152 266 L142 264 Z" fill="#14142a" stroke="#0a0a16" stroke-width="1.6"/>
+  <path d="M145 246 h8 M144 252 h8 M144 258 h8" stroke="#00f2fe" stroke-width="1" opacity=".5"/>
+  <!-- прицел -->
+  <circle cx="140" cy="223" r="2.2" fill="#f107a3" filter="url(#gl)"/>
+  <rect x="134" y="238" width="52" height="2" fill="#00f2fe" opacity=".25" filter="url(#gl)"/>
+</svg>
