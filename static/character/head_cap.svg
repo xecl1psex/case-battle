@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" width="200" height="400">
+  <defs>
+    <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a3a8e"/><stop offset="1" stop-color="#2a1c4a"/>
+    </linearGradient>
+    <filter id="gl" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <!-- купола -->
+  <path d="M76 58 Q76 32 100 32 Q124 32 124 58 L124 60 L76 60 Z" fill="url(#cap)" stroke="#140f26" stroke-width="2"/>
+  <path d="M100 32 V60 M88 35 Q86 46 86 60 M112 35 Q114 46 114 60" stroke="#140f26" stroke-width="1.4" opacity=".9"/>
+  <!-- козырёк -->
+  <path d="M74 58 Q100 66 126 58 L130 63 Q100 72 70 63 Z" fill="#1c1436" stroke="#140f26" stroke-width="1.6"/>
+  <path d="M74 60 Q100 68 126 60" stroke="#00f2fe" stroke-width="1.2" opacity=".7" fill="none" filter="url(#gl)"/>
+  <!-- монограмма -->
+  <circle cx="100" cy="47" r="8.5" fill="#140f26" stroke="#00f2fe" stroke-width="1.2"/>
+  <text x="100" y="51" font-family="Inter,Arial,sans-serif" font-size="9" font-weight="800" fill="#00f2fe" text-anchor="middle" filter="url(#gl)">CB</text>
+  <circle cx="100" cy="31" r="2.4" fill="#f107a3" filter="url(#gl)"/>
+</svg>
