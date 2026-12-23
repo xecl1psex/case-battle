@@ -950,3 +950,93 @@ def get_battle_state(battle_id):
     return {"battle": {"code": b[0], "case_type": b[1], "rounds": b[2], "max_players": b[3],
                        "status": b[4], "current_round": b[5], "creator_id": b[6]},
             "players": players, "drops": drops}
+
+# ===== БОТЫ =====
+BOT_NAMES = ["РобоКоля", "LuckyBot", "CaseMaster_3000", "ЖелезнаяРука", "NightHunter_AI",
+             "КриптоКидала", "СтальнойНерв", "ФантомBot", "ТурбоТапок", "БешеныйДилер"]
+
+def get_battle_meta(battle_id):
+    conn = get_connection(); c = conn.cursor()
+    c.execute("""SELECT status, current_round, round_started_at, bots_enabled, max_players, created_at, case_type
+                 FROM battles WHERE id=%s""", (battle_id,))
+    r = c.fetchone(); conn.close()
+    if not r: return None
+    return {"status": r[0], "current_round": r[1], "round_started_at": r[2],
+            "bots_enabled": r[3], "max_players": r[4], "created_at": r[5], "case_type": r[6]}
+
+def add_bot(battle_id):
+    conn = get_connection(); c = conn.cursor()
+    try:
+        c.execute("SELECT max_players, status FROM battles WHERE id=%s", (battle_id,))
+        r = c.fetchone()
+        if not r or r[1] != 'waiting':
+            return None
+        c.execute("SELECT COUNT(*) FROM battle_players WHERE battle_id=%s", (battle_id,))
+        if c.fetchone()[0] >= r[0]:
+            return None
+        c.execute("SELECT COUNT(*) FROM battle_players WHERE battle_id=%s AND user_id < 0", (battle_id,))
+        bot_count = c.fetchone()[0]
+        bot_id = -(battle_id * 100 + bot_count + 1)
+        name = "🤖 " + BOT_NAMES[bot_count % len(BOT_NAMES)]
+        c.execute("""INSERT INTO battle_players (battle_id, user_id, display_name, ready, joined_at)
+                     VALUES (%s,%s,%s,TRUE,%s)""", (battle_id, bot_id, name, time.time()))
+        conn.commit()
+        return {"user_id": bot_id, "name": name}
+    except psycopg2.IntegrityError:
+        conn.rollback()
+        return None
+    finally:
+        conn.close()
+
+def get_bots_without_drop(battle_id, rnd):
+    conn = get_connection(); c = conn.cursor()
+    c.execute("""SELECT bp.user_id, bp.display_name FROM battle_players bp
+                 LEFT JOIN battle_drops bd ON bd.battle_id = bp.battle_id AND bd.round = %s AND bd.user_id = bp.user_id
+                 WHERE bp.battle_id = %s AND bp.user_id < 0 AND bd.id IS NULL""", (rnd, battle_id))
+    rows = c.fetchall(); conn.close()
+    return rows
+
+def create_battle(creator_id, display_name, case_type, rounds, max_players, bots_enabled=True):
+    conn = get_connection(); c = conn.cursor()
+    try:
+        while True:
+            code = ''.join(secrets.choice(BATTLE_CODE_ALPHABET) for _ in range(4))
+            try:
+                c.execute("""INSERT INTO battles (code, creator_id, case_type, rounds, max_players, bots_enabled, created_at)
+                             VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING id""",
+                          (code, creator_id, case_type, rounds, max_players, bots_enabled, time.time()))
+                bid = c.fetchone()[0]
+                c.execute("""INSERT INTO battle_players (battle_id, user_id, display_name, ready, joined_at)
+                             VALUES (%s,%s,%s,TRUE,%s)""", (bid, creator_id, display_name, time.time()))
+                conn.commit()
+                return {"id": bid, "code": code}
+            except psycopg2.IntegrityError:
+                conn.rollback()
+    finally:
+        conn.close()
+
+def start_battle(battle_id, entry_fee):
+    conn = get_connection(); c = conn.cursor()
+    try:
+        c.execute("SELECT user_id FROM battle_players WHERE battle_id=%s", (battle_id,))
+        uids = [r[0] for r in c.fetchall()]
+        if len(uids) < 2:
+            return {"success": False, "message": "Нужно минимум 2 игрока"}
+        humans = [u for u in uids if u > 0]   # боты (id < 0) взнос не платят
+        if humans:
+            c.execute("SELECT id FROM users WHERE id = ANY(%s) FOR UPDATE", (humans,))
+        c.execute("""UPDATE battles SET status='active', current_round=1, round_started_at=%s
+                     WHERE id=%s AND status='waiting'""", (time.time(), battle_id))
+        if c.rowcount != 1:
+            conn.rollback()
+            return {"success": False, "message": "Баттл уже начат"}
+        for uid in humans:
+            c.execute("UPDATE users SET balance = balance - %s WHERE id=%s AND balance >= %s",
+                      (entry_fee, uid, entry_fee))
+            if c.rowcount != 1:
+                conn.rollback()
+                return {"success": False, "message": "Не у всех хватает баланса на вход"}
+        conn.commit()
+        return {"success": True, "players": uids}
+    finally:
+        conn.close()
