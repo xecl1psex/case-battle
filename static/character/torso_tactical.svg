@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" width="200" height="400">
+  <defs>
+    <linearGradient id="vest" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a4a62"/><stop offset="1" stop-color="#1c2436"/>
+    </linearGradient>
+    <filter id="gl" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <path d="M60 106 Q60 98 72 98 L128 98 Q140 98 140 106 L136 200 Q135 234 120 234 L80 234 Q65 234 64 200 Z"
+        fill="url(#vest)" stroke="#0d1420" stroke-width="2"/>
+  <!-- лямки -->
+  <path d="M74 98 L80 132 M126 98 L120 132" stroke="#0d1420" stroke-width="6" stroke-linecap="round"/>
+  <path d="M74 98 L80 132 M126 98 L120 132" stroke="#00f2fe" stroke-width="1.2" opacity=".5"/>
+  <!-- MOLLE-стропы -->
+  <path d="M70 146 H130 M70 172 H130 M70 198 H130" stroke="#0d1420" stroke-width="3" opacity=".9"/>
+  <!-- подсумки -->
+  <g stroke="#0a1018" stroke-width="1.5">
+    <rect x="70" y="150" width="26" height="20" rx="3" fill="#243248"/>
+    <rect x="104" y="150" width="26" height="20" rx="3" fill="#243248"/>
+    <rect x="70" y="202" width="26" height="22" rx="3" fill="#243248"/>
+    <rect x="104" y="202" width="26" height="22" rx="3" fill="#243248"/>
+  </g>
+  <path d="M74 156 h18 M108 156 h18 M74 208 h18 M108 208 h18" stroke="#00f2fe" stroke-width="1" opacity=".55"/>
+  <!-- молния -->
+  <path d="M100 102 V230" stroke="#00f2fe" stroke-width="1.6" opacity=".75" filter="url(#gl)"/>
+  <!-- нашивки -->
+  <rect x="72" y="112" width="22" height="9" rx="2" fill="#00f2fe" opacity=".85" filter="url(#gl)"/>
+  <rect x="106" y="112" width="22" height="9" rx="2" fill="#f107a3" opacity=".85" filter="url(#gl)"/>
+  <path d="M61 108 L65 198" stroke="#00f2fe" stroke-width="1.4" opacity=".4" fill="none"/>
+</svg>
