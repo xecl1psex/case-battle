@@ -22,14 +22,12 @@ import database
 
 app = Flask(__name__)
 
-# ★ SECRET_KEY: падение на проде без ключа ★
 secret_key = os.environ.get('SECRET_KEY')
 if not secret_key and os.environ.get('RENDER', '').lower() == 'true':
     print("❌ CRITICAL: SECRET_KEY не задан на продакшене!", file=sys.stderr)
     sys.exit(1)
 app.secret_key = secret_key or 'dev_fallback_key_only_for_local'
 
-# ★ Форматирование чисел ★
 def format_thousands(value):
     try:
         return f"{int(value):,}".replace(',', ' ')
@@ -37,7 +35,6 @@ def format_thousands(value):
         return str(value)
 app.jinja_env.filters['thousands'] = format_thousands
 
-# ★ Запрет кеширования ★
 @app.after_request
 def add_no_cache_headers(response):
     response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
@@ -45,7 +42,7 @@ def add_no_cache_headers(response):
     response.headers['Expires'] = '0'
     return response
 
-# ★ Инициализация БД ★
+# ★ ИНИЦИАЛИЗАЦИЯ БД + МИГРАЦИИ ★
 database.init_db()
 database.init_equipped_table()
 database.init_achievements_db()
@@ -53,12 +50,13 @@ try:
     conn = database.get_connection()
     c = conn.cursor()
     c.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS consecutive_upgrade_wins INTEGER DEFAULT 0")
+    c.execute("ALTER TABLE battles ADD COLUMN IF NOT EXISTS bots_enabled BOOLEAN DEFAULT TRUE")
+    c.execute("UPDATE battles SET bots_enabled = TRUE WHERE bots_enabled IS NULL")
     conn.commit()
     conn.close()
 except Exception:
     pass
 
-# ★ Rate-limit ★
 def check_rate_limit(user_id, action, max_requests=30, window_seconds=60):
     key = f"rate_{action}_{user_id}"
     now = time.time()
@@ -70,7 +68,6 @@ def check_rate_limit(user_id, action, max_requests=30, window_seconds=60):
     session[key].append(now)
     return True
 
-# ★ Онлайн-статус + daily login ★
 @app.before_request
 def update_online_status():
     if 'user_id' in session:
@@ -89,7 +86,7 @@ def update_online_status():
         except Exception:
             pass
 
-# ===== ИКОНКИ (новые неоновые) =====
+# ===== ИКОНКИ =====
 def get_icon(weapon_type, color_hex, rarity="common"):
     accent = color_hex
     glow_on = rarity in ("epic", "legendary", "mythic")
@@ -214,7 +211,6 @@ def get_icon(weapon_type, color_hex, rarity="common"):
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90" width="120" height="90">{defs}{body}{spark}</svg>'''
     return f"data:image/svg+xml;charset=utf-8,{urllib.parse.quote(svg)}"
 
-# ===== ЦВЕТА И НАЗВАНИЯ =====
 RARITY_NAMES = {
     "common": "Обычный", "uncommon": "Необычный", "rare": "Редкий",
     "epic": "Эпический", "legendary": "Легендарный", "mythic": "Мифический"
@@ -223,7 +219,6 @@ RARITY_COLORS = {
     "common": "#8a8a8a", "uncommon": "#1a8a1a", "rare": "#3a7aff",
     "epic": "#b03aff", "legendary": "#ff8c00", "mythic": "#ff0000"
 }
-
 SLOT_MAP = {
     "Пистолет": "weapon", "Пистолет-пулемёт": "weapon", "Дробовик": "weapon",
     "Винтовка": "weapon", "Штурмовая винтовка": "weapon", "Снайперская": "weapon",
@@ -281,28 +276,21 @@ for t in WEAPON_TYPES:
             continue
         if t in ["Торс", "Ноги", "Голова"] and r in ["mythic"]:
             continue
-        
         min_price_override = 200 if t in ["Нож", "Перчатки"] else 0
         available = [p for p in rarity_price_ranges[r] if p >= min_price_override]
         if not available:
             available = [p for p in prices if p >= min_price_override]
-        
         count = 12 if r in ["common", "uncommon"] else 15
         for _ in range(count):
             price = random.choice(available)
-            adj = random.choice(ADJECTIVES)
-            noun = random.choice(NOUNS)
-            name = f"{t} «{adj} {noun}»"
-            color = RARITY_COLORS[r]
-            image = get_icon(t, color, r)
+            name = f"{t} «{random.choice(ADJECTIVES)} {random.choice(NOUNS)}»"
             ALL_ITEMS.append({
                 "name": name, "type": t, "price": price, "rarity": r,
-                "image": image, "slot": SLOT_MAP.get(t)
+                "image": get_icon(t, RARITY_COLORS[r], r), "slot": SLOT_MAP.get(t)
             })
 
 ALL_ITEMS.sort(key=lambda x: x['price'])
 
-# ★ Миграция: перерисовать иконки у существующих предметов ★
 def refresh_inventory_icons():
     lookup = {}
     for it in ALL_ITEMS:
@@ -313,19 +301,17 @@ def refresh_inventory_icons():
         c.execute("SELECT id, name, price, rarity FROM inventory")
         rows = c.fetchall()
         for rid, name, price, rarity in rows:
-            clean = name.replace(' (Апгрейд)', '')
-            img = lookup.get((clean, float(price), rarity))
+            img = lookup.get((name.replace(' (Апгрейд)', ''), float(price), rarity))
             if img:
                 c.execute("UPDATE inventory SET image = %s WHERE id = %s", (img, rid))
         conn.commit()
         conn.close()
-        print(f"✅ Обновлены иконки у {len(rows)} предметов")
     except Exception as e:
         print("⚠️ icon refresh skipped:", e)
 
 refresh_inventory_icons()
 
-# ===== ГЕНЕРАЦИЯ ДРОП-ЛИСТА =====
+# ===== ДРОП-ЛИСТЫ И КЕЙСЫ =====
 def generate_case_drop(case_price, items_count=50):
     if case_price <= 20:
         min_multiplier, abs_min_price, max_multiplier, cheap_threshold, trash_ratio = 0.05, 0.0, 5, 0.8, 0.70
@@ -348,21 +334,18 @@ def generate_case_drop(case_price, items_count=50):
     else:
         min_multiplier, abs_min_price, max_multiplier, cheap_threshold, trash_ratio = 0.25, 0.0, 30, 0.3, 0.08
         jackpot_range = (500000, 10000000)
-    
+
     min_price = max(case_price * min_multiplier, abs_min_price)
     max_price = case_price * max_multiplier
-    
     jackpot_candidates = [item for item in ALL_ITEMS if jackpot_range[0] <= item['price'] <= jackpot_range[1]]
     random.shuffle(jackpot_candidates)
     jackpots = jackpot_candidates[:3]
     normal_count = items_count - len(jackpots)
-    
     valid_items = [item for item in ALL_ITEMS if min_price <= item['price'] <= max_price and item not in jackpots]
     if len(valid_items) < normal_count:
         valid_items = [item for item in ALL_ITEMS if min_price <= item['price'] <= case_price * (max_multiplier + 5) and item not in jackpots]
     if len(valid_items) < normal_count:
         valid_items = [item for item in ALL_ITEMS if item not in jackpots]
-    
     cheap_items = [item for item in valid_items if item['price'] <= case_price * cheap_threshold]
     random.shuffle(cheap_items)
     normal_pool = cheap_items[:min(int(normal_count * trash_ratio), len(cheap_items))]
@@ -373,10 +356,8 @@ def generate_case_drop(case_price, items_count=50):
         normal_pool.extend(other_items[:remaining])
     while len(normal_pool) < normal_count:
         normal_pool.append(random.choice(ALL_ITEMS))
-    
     selected = jackpots + normal_pool
     random.shuffle(selected)
-    
     weights = [1000 / ((item['price'] + 1) ** 0.45) * random.uniform(0.9, 1.1) for item in selected]
     total_weight = sum(weights)
     chances = [round((w / total_weight) * 100, 2) for w in weights]
@@ -384,7 +365,6 @@ def generate_case_drop(case_price, items_count=50):
     if diff != 0:
         chances[-1] = round(chances[-1] + diff, 2)
     chances = [float(f"{c:.2f}") for c in chances]
-    
     drop_list = [{
         "name": item["name"], "type": item["type"], "price": item["price"],
         "chance": chances[i], "rarity": item["rarity"], "image": item["image"]
@@ -392,7 +372,6 @@ def generate_case_drop(case_price, items_count=50):
     drop_list.sort(key=lambda x: x["chance"], reverse=True)
     return drop_list
 
-# ===== КЕЙСЫ =====
 CASES = {
     "entry": {"name": "Входной билет", "price": 10, "image": get_icon("Пистолет", "#8a8a8a"), "drop_list": generate_case_drop(10, 50)},
     "starter": {"name": "Новичок", "price": 15, "image": get_icon("Пистолет", "#8a8a8a"), "drop_list": generate_case_drop(15, 50)},
@@ -421,7 +400,6 @@ CASES = {
     "omega": {"name": "Омега-кейс", "price": 1000000, "image": get_icon("Штурмовая винтовка", "#ff0000"), "drop_list": generate_case_drop(1000000, 50)}
 }
 
-# ===== BATTLE =====
 AUTO_OPEN_AFTER = 45
 
 def roll_case_drop(case_type):
@@ -433,6 +411,26 @@ def roll_case_drop(case_type):
         if roll <= cum:
             return it
     return case['drop_list'][-1]
+
+# ===== БОТЫ =====
+def bot_tick(battle_id):
+    """Боты открывают кейс в активном раунде через 2-7 секунд."""
+    try:
+        meta = database.get_battle_meta(battle_id)
+    except Exception:
+        return
+    if not meta or meta['status'] != 'active':
+        return
+    rnd = meta['current_round']
+    now = time.time()
+    for bid, bname in database.get_bots_without_drop(battle_id, rnd):
+        offset = 2 + (abs(bid) % 5) * 1.2
+        if now - (meta['round_started_at'] or 0) < offset:
+            continue
+        item = roll_case_drop(meta['case_type'])
+        if database.record_battle_drop(battle_id, rnd, bid, item):
+            database.add_drop_feed(bid, bname, item['name'], item['price'],
+                                   item.get('image', ''), CASES[meta['case_type']]['name'])
 
 # ===== СТРАНИЦЫ =====
 @app.route('/')
@@ -601,11 +599,11 @@ def open_case():
         return jsonify({"success": False, "message": "Пользователь не найден"})
     if user_data['balance'] < case['price']:
         return jsonify({"success": False, "message": "Недостаточно средств"})
-    
+
     new_balance = user_data['balance'] - case['price']
     database.update_balance(user_id, -case['price'])
     database.add_transaction(user_id, 'case_spend', -case['price'], new_balance, f"Открытие кейса: {case['name']}")
-    
+
     roll = random.uniform(0, 100)
     cum = 0
     won_item = None
@@ -614,21 +612,70 @@ def open_case():
         if roll <= cum:
             won_item = item
             break
-    
+
     reel_items = []
     for i in range(60):
         reel_items.append(won_item if i == 45 else random.choice(case['drop_list']))
-    
+
     new_item_id = database.add_item(user_id, won_item['name'], won_item['price'], won_item['rarity'], won_item.get('image', ''))
     database.update_stats(user_id, spent=case['price'], won=won_item['price'], cases=1, spent_cases=case['price'], won_cases=won_item['price'])
     database.add_transaction(user_id, 'case_win', won_item['price'], new_balance, f"Выбит скин: {won_item['name']}")
     database.add_drop_feed(user_id, user_data['display_name'], won_item['name'], won_item['price'], won_item.get('image', ''), case['name'])
-    
     database.run_achievement_checks(user_id, 'case_opened', {'rarity': won_item['rarity'], 'item_price': won_item['price'], 'case_price': case['price']})
     database.run_achievement_checks(user_id, 'inventory_check', {'count': len(database.get_inventory(user_id))})
-    
+
     return jsonify({"success": True, "item": won_item, "item_id": new_item_id,
                     "balance": database.get_user_data(user_id)['balance'], "reel": reel_items})
+
+@app.route('/api/open_case_multi', methods=['POST'])
+def open_case_multi():
+    if 'user_id' not in session:
+        return jsonify({"success": False, "message": "Не авторизован"})
+    user_id = session['user_id']
+    if not check_rate_limit(user_id, 'open_case', max_requests=30, window_seconds=60):
+        return jsonify({"success": False, "message": "Слишком много запросов. Подождите минуту."})
+    data = request.json
+    case_type = data.get('case_type')
+    count = int(data.get('count', 1))
+    if count < 1 or count > 10:
+        return jsonify({"success": False, "message": "От 1 до 10 кейсов за раз"})
+    case = CASES.get(case_type)
+    if not case:
+        return jsonify({"success": False, "message": "Кейс не найден"})
+    total_cost = case['price'] * count
+    user_data = database.get_user_data(user_id)
+    if not user_data:
+        return jsonify({"success": False, "message": "Пользователь не найден"})
+    if user_data['balance'] < total_cost:
+        return jsonify({"success": False, "message": "Недостаточно средств"})
+
+    new_balance = user_data['balance'] - total_cost
+    database.update_balance(user_id, -total_cost)
+    database.add_transaction(user_id, 'case_spend', -total_cost, new_balance, f"Открытие ×{count}: {case['name']}")
+
+    results = []
+    total_won = 0
+    for i in range(count):
+        roll = random.uniform(0, 100)
+        cum = 0
+        won_item = None
+        for item in case['drop_list']:
+            cum += item['chance']
+            if roll <= cum:
+                won_item = item
+                break
+        item_id = database.add_item(user_id, won_item['name'], won_item['price'], won_item['rarity'], won_item.get('image', ''))
+        database.update_stats(user_id, spent=case['price'], won=won_item['price'], cases=1, spent_cases=case['price'], won_cases=won_item['price'])
+        database.add_drop_feed(user_id, user_data['display_name'], won_item['name'], won_item['price'], won_item.get('image', ''), case['name'])
+        database.run_achievement_checks(user_id, 'case_opened', {'rarity': won_item['rarity'], 'item_price': won_item['price'], 'case_price': case['price']})
+        results.append({"id": item_id, "name": won_item['name'], "price": won_item['price'],
+                        "rarity": won_item['rarity'], "image": won_item['image']})
+        total_won += won_item['price']
+
+    database.add_transaction(user_id, 'case_win', total_won, new_balance, f"Дроп ×{count}: {total_won}")
+    database.run_achievement_checks(user_id, 'inventory_check', {'count': len(database.get_inventory(user_id))})
+    return jsonify({"success": True, "items": results, "total_won": total_won,
+                    "total_cost": total_cost, "balance": database.get_user_data(user_id)['balance']})
 
 # ===== API: АПГРЕЙД =====
 @app.route('/api/upgrade', methods=['POST'])
@@ -698,6 +745,21 @@ def sell_item():
     database.run_achievement_checks(user_id, 'item_sold', {'price': price})
     return jsonify({"success": True, "price": price, "balance": user_data['balance']})
 
+@app.route('/api/sell_items', methods=['POST'])
+def sell_items():
+    if 'user_id' not in session:
+        return jsonify({"success": False, "message": "Не авторизован"})
+    user_id = session['user_id']
+    ids = request.json.get('item_ids', [])
+    total = 0
+    for iid in ids:
+        price = database.sell_item(user_id, iid)
+        if price:
+            total += price
+            database.run_achievement_checks(user_id, 'item_sold', {'price': price})
+    return jsonify({"success": True, "total": total, "sold": len(ids),
+                    "balance": database.get_user_data(user_id)['balance']})
+
 @app.route('/api/sell_all', methods=['POST'])
 def sell_all():
     if 'user_id' not in session:
@@ -708,7 +770,7 @@ def sell_all():
         total += database.sell_item(user_id, item['id'])
     return jsonify({"success": True, "total": total, "balance": database.get_user_data(user_id)['balance']})
 
-# ===== API: ПОПОЛНЕНИЕ / БАЛАНС =====
+# ===== API: БАЛАНС / КОНТРАКТЫ / ПРОЧЕЕ =====
 @app.route('/api/deposit', methods=['POST'])
 def deposit():
     if 'user_id' not in session:
@@ -731,7 +793,6 @@ def get_balance_api():
     user_data = database.get_user_data(session['user_id'])
     return jsonify({"balance": user_data['balance'] if user_data else 0})
 
-# ===== API: КОНТРАКТЫ =====
 @app.route('/api/contract', methods=['POST'])
 def contract():
     if 'user_id' not in session:
@@ -771,7 +832,6 @@ def contract():
                     "item": closest_item, "balance": database.get_user_data(user_id)['balance'],
                     "inventory": database.get_inventory(user_id)})
 
-# ===== API: ПРОЧЕЕ =====
 @app.route('/api/transactions', methods=['GET'])
 def get_transactions():
     if 'user_id' not in session:
@@ -800,7 +860,7 @@ def drop_feed_json():
         for idx, event in enumerate(feed):
             bg = bg_colors[idx % len(bg_colors)]
             html += f'''<div class="feed-item" style="background: {bg};">
-                <img src="{event['image'] if event['image'] else 'data:image/svg+xml;charset=utf-8,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 100 100%22%3E%3Crect width%3D%22100%22 height%3D%22100%22 fill%3D%22%23333%22%2F%3E%3Ctext x%3D%2250%22 y%3D%2250%22 fill%3D%22%23fff%22 font-size%3D%2230%22 text-anchor%3D%22middle%22 dominant-baseline%3D%22middle%22%3E%3F%3C%2Ftext%3E%3C%2Fsvg%3E'}" class="item-icon">
+                <img src="{event['image'] if event['image'] else ''}" class="item-icon">
                 <div class="item-info"><span class="name">{event['item']}</span><span class="case-name">из {event['case']}</span></div>
             </div>'''
     else:
@@ -843,7 +903,7 @@ def api_get_equipped():
         return jsonify({"equipped": {}})
     return jsonify({"equipped": database.get_equipped_items_full(session['user_id'])})
 
-# ===== API: БАТТЛЫ =====
+# ===== API: БАТТЛЫ + БОТЫ =====
 @app.route('/api/battle/create', methods=['POST'])
 def battle_create():
     if 'user_id' not in session:
@@ -856,8 +916,30 @@ def battle_create():
     if case_type not in CASES or not (1 <= rounds <= 10) or not (2 <= max_players <= 5):
         return jsonify({"success": False, "message": "Некорректные настройки"})
     ud = database.get_user_data(uid)
-    res = database.create_battle(uid, ud['display_name'], case_type, rounds, max_players)
+    bots = bool(data.get('bots', True))
+    try:
+        res = database.create_battle(uid, ud['display_name'], case_type, rounds, max_players, bots)
+    except TypeError:
+        res = database.create_battle(uid, ud['display_name'], case_type, rounds, max_players)
+    # Боты заходят СРАЗУ при создании комнаты
+    if bots:
+        for _ in range(max_players - 1):
+            database.add_bot(res['id'])
     return jsonify({"success": True, "code": res['code']})
+
+@app.route('/api/battle/add_bot', methods=['POST'])
+def battle_add_bot():
+    if 'user_id' not in session:
+        return jsonify({"success": False, "message": "Не авторизован"})
+    b = database.get_battle_by_code((request.json.get('code') or '').upper())
+    if not b:
+        return jsonify({"success": False, "message": "Комната не найдена"})
+    if b['creator_id'] != session['user_id']:
+        return jsonify({"success": False, "message": "Добавлять ботов может только создатель"})
+    bot = database.add_bot(b['id'])
+    if not bot:
+        return jsonify({"success": False, "message": "Нет свободных слотов или баттл уже начат"})
+    return jsonify({"success": True, "bot": bot})
 
 @app.route('/api/battle/join', methods=['POST'])
 def battle_join():
@@ -911,6 +993,8 @@ def battle_start():
     res = database.start_battle(b['id'], entry)
     if res['success']:
         for uid in res['players']:
+            if uid < 0:
+                continue
             ud = database.get_user_data(uid)
             database.add_transaction(uid, 'battle_entry', -entry, ud['balance'], f"Вход в баттл #{b['code']}")
     return jsonify(res)
@@ -936,6 +1020,7 @@ def battle_state(code):
     b = database.get_battle_by_code(code.upper())
     if not b:
         return jsonify({"success": False, "message": "Не найдено"}), 404
+    bot_tick(b['id'])
     if b['status'] == 'active':
         rnd = b['current_round']
         missing = database.get_players_without_drop(b['id'], rnd)
@@ -951,75 +1036,6 @@ def battle_state(code):
     st['entry_fee'] = c['price'] * b['rounds']
     st['success'] = True
     return jsonify(st)
-    
-# ===== API: МУЛЬТИ-ОТКРЫТИЕ КЕЙСОВ =====
-@app.route('/api/open_case_multi', methods=['POST'])
-def open_case_multi():
-    if 'user_id' not in session:
-        return jsonify({"success": False, "message": "Не авторизован"})
-    user_id = session['user_id']
-    if not check_rate_limit(user_id, 'open_case', max_requests=30, window_seconds=60):
-        return jsonify({"success": False, "message": "Слишком много запросов. Подождите минуту."})
-    data = request.json
-    case_type = data.get('case_type')
-    count = int(data.get('count', 1))
-    if count < 1 or count > 10:
-        return jsonify({"success": False, "message": "От 1 до 10 кейсов за раз"})
-    case = CASES.get(case_type)
-    if not case:
-        return jsonify({"success": False, "message": "Кейс не найден"})
-    
-    total_cost = case['price'] * count
-    user_data = database.get_user_data(user_id)
-    if not user_data:
-        return jsonify({"success": False, "message": "Пользователь не найден"})
-    if user_data['balance'] < total_cost:
-        return jsonify({"success": False, "message": "Недостаточно средств"})
-    
-    new_balance = user_data['balance'] - total_cost
-    database.update_balance(user_id, -total_cost)
-    database.add_transaction(user_id, 'case_spend', -total_cost, new_balance, f"Открытие ×{count}: {case['name']}")
-    
-    results = []
-    total_won = 0
-    for i in range(count):
-        roll = random.uniform(0, 100)
-        cum = 0
-        won_item = None
-        for item in case['drop_list']:
-            cum += item['chance']
-            if roll <= cum:
-                won_item = item
-                break
-        item_id = database.add_item(user_id, won_item['name'], won_item['price'], won_item['rarity'], won_item.get('image', ''))
-        database.update_stats(user_id, spent=case['price'], won=won_item['price'], cases=1, spent_cases=case['price'], won_cases=won_item['price'])
-        database.add_drop_feed(user_id, user_data['display_name'], won_item['name'], won_item['price'], won_item.get('image', ''), case['name'])
-        database.run_achievement_checks(user_id, 'case_opened', {'rarity': won_item['rarity'], 'item_price': won_item['price'], 'case_price': case['price']})
-        results.append({"id": item_id, "name": won_item['name'], "price": won_item['price'],
-                        "rarity": won_item['rarity'], "image": won_item['image']})
-        total_won += won_item['price']
-    
-    database.add_transaction(user_id, 'case_win', total_won, new_balance, f"Дроп ×{count}: {total_won}")
-    database.run_achievement_checks(user_id, 'inventory_check', {'count': len(database.get_inventory(user_id))})
-    
-    return jsonify({"success": True, "items": results, "total_won": total_won,
-                    "total_cost": total_cost, "balance": database.get_user_data(user_id)['balance']})
 
-# ===== API: ПРОДАЖА НЕСКОЛЬКИХ ПРЕДМЕТОВ =====
-@app.route('/api/sell_items', methods=['POST'])
-def sell_items():
-    if 'user_id' not in session:
-        return jsonify({"success": False, "message": "Не авторизован"})
-    user_id = session['user_id']
-    ids = request.json.get('item_ids', [])
-    total = 0
-    for iid in ids:
-        price = database.sell_item(user_id, iid)
-        if price:
-            total += price
-            database.run_achievement_checks(user_id, 'item_sold', {'price': price})
-    return jsonify({"success": True, "total": total, "sold": len(ids),
-                    "balance": database.get_user_data(user_id)['balance']})
-    
 if __name__ == '__main__':
     app.run(debug=True)
