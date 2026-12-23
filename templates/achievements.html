@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Достижения — CaseBattle</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .ach-container { max-width: 1400px; margin: 0 auto; padding: 32px 24px; }
+    
+    .ach-header { text-align: center; margin-bottom: 48px; }
+    .ach-header h1 {
+      font-size: 42px; font-weight: 800; margin-bottom: 16px;
+      background: linear-gradient(135deg, #f59e0b 0%, #f107a3 50%, #00f2fe 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .ach-header .subtitle {
+      font-size: 16px; color: var(--text-secondary); margin-bottom: 24px;
+    }
+    
+    .ach-summary {
+      display: flex; gap: 24px; justify-content: center; flex-wrap: wrap;
+      margin-top: 24px;
+    }
+    .ach-stat {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 16px; padding: 20px 32px; text-align: center;
+      min-width: 180px; transition: all 0.3s ease;
+    }
+    .ach-stat:hover {
+      border-color: var(--border-glow);
+      box-shadow: var(--shadow-glow-cyan);
+      transform: translateY(-2px);
+    }
+    .ach-stat .val {
+      font-size: 32px; font-weight: 800; color: var(--accent-cyan);
+      background: var(--gradient-primary);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .ach-stat .lbl {
+      font-size: 12px; color: var(--text-secondary);
+      text-transform: uppercase; letter-spacing: 0.08em; margin-top: 6px;
+    }
+    
+    .ach-category { margin-bottom: 48px; }
+    .ach-category h2 {
+      font-size: 24px; font-weight: 700; margin-bottom: 24px;
+      padding-bottom: 12px; border-bottom: 2px solid var(--border-color);
+      color: var(--text-primary);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .ach-category h2 .cat-icon { font-size: 28px; }
+    
+    .ach-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    
+    .ach-card {
+      background: var(--bg-card); border: 2px solid var(--border-color);
+      border-radius: 16px; padding: 24px; position: relative;
+      transition: all 0.3s ease; overflow: hidden;
+    }
+    .ach-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: var(--gradient-primary); opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .ach-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    }
+    .ach-card:hover::before { opacity: 1; }
+    
+    .ach-card.unlocked {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 24px rgba(0, 242, 254, 0.2);
+    }
+    .ach-card.unlocked::before { opacity: 1; }
+    .ach-card.unlocked::after {
+      content: '✓'; position: absolute; top: 16px; right: 20px;
+      color: var(--accent-cyan); font-size: 24px; font-weight: 800;
+      text-shadow: 0 0 10px rgba(0, 242, 254, 0.5);
+    }
+    
+    .ach-card.locked { opacity: 0.55; filter: grayscale(0.6); }
+    .ach-card.locked::after {
+      content: '🔒'; position: absolute; top: 16px; right: 20px;
+      font-size: 20px;
+    }
+    
+    .ach-icon { font-size: 48px; margin-bottom: 16px; display: block; }
+    .ach-name {
+      font-size: 18px; font-weight: 700; margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+    .ach-desc {
+      font-size: 13px; color: var(--text-secondary);
+      margin-bottom: 16px; min-height: 40px; line-height: 1.5;
+    }
+    
+    .ach-progress {
+      background: rgba(0, 0, 0, 0.4); border-radius: 8px; height: 10px;
+      overflow: hidden; margin-bottom: 12px; position: relative;
+    }
+    .ach-progress-bar {
+      height: 100%; background: var(--gradient-primary);
+      transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
+    .ach-progress-bar::after {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      animation: shimmer 2s infinite;
+    }
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    
+    .ach-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--text-muted);
+    }
+    .ach-progress-text { font-weight: 600; }
+    .ach-reward {
+      background: rgba(245, 158, 11, 0.15); color: #fbbf24;
+      padding: 4px 12px; border-radius: 12px; font-weight: 700;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      display: flex; align-items: center; gap: 4px;
+    }
+    .ach-reward::before { content: '🪙'; }
+    
+    .ach-completed-badge {
+      display: inline-block; margin-top: 8px;
+      background: rgba(0, 242, 254, 0.15); color: var(--accent-cyan);
+      padding: 3px 10px; border-radius: 8px; font-size: 10px;
+      font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    
+    @media (max-width: 768px) {
+      .ach-header h1 { font-size: 28px; }
+      .ach-grid { grid-template-columns: 1fr; }
+      .ach-stat { min-width: 140px; padding: 16px 20px; }
+      .ach-stat .val { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <a href="/">Главная</a>
+    <a href="/cases">Кейсы</a>
+    <a href="/upgrade">Апгрейд</a>
+    <a href="/contracts">Контракты</a>
+    <a href="/battle">Баттлы</a>
+    <a href="/leaderboard">Топ</a>
+    <a href="/achievements" class="active">Достижения</a>
+    <a href="/profile">Профиль</a>
+    <a href="/logout">Выйти</a>
+    <button id="sound-toggle" class="sound-btn" onclick="toggleSound()" title="Вкл/Выкл звук">🔊</button>
+  </nav>
+  
+  <div class="ach-container">
+    <div class="ach-header">
+      <h1>🏆 Достижения</h1>
+      <div class="subtitle">Выполняй задания — получай награды и славу</div>
+      
+      <div class="ach-summary">
+        <div class="ach-stat">
+          <div class="val">{{ summary.unlocked }} / {{ summary.total }}</div>
+          <div class="lbl">Получено</div>
+        </div>
+        <div class="ach-stat">
+          <div class="val">{{ (summary.unlocked / summary.total * 100)|int }}%</div>
+          <div class="lbl">Прогресс</div>
+        </div>
+        <div class="ach-stat">
+          <div class="val">{{ summary.reward|thousands }}</div>
+          <div class="lbl">Наград получено 🪙</div>
+        </div>
+      </div>
+    </div>
+    
+    {% for cat, items in categories.items() %}
+    <div class="ach-category">
+      <h2><span class="cat-icon">{{ category_names[cat].split(' ')[0] }}</span> {{ category_names[cat].split(' ', 1)[1] }}</h2>
+      <div class="ach-grid">
+        {% for a in items %}
+        <div class="ach-card {{ 'unlocked' if a.unlocked else 'locked' }}">
+          <span class="ach-icon">{{ a.icon }}</span>
+          <div class="ach-name">{{ a.name }}</div>
+          <div class="ach-desc">{{ a.description }}</div>
+          
+          <div class="ach-progress">
+            <div class="ach-progress-bar" style="width: {{ [a.progress / a.requirement * 100, 100]|min }}%"></div>
+          </div>
+          
+          <div class="ach-footer">
+            <span class="ach-progress-text">
+              {{ a.progress|thousands }} / {{ a.requirement|thousands }}
+            </span>
+            {% if a.reward > 0 %}
+              <span class="ach-reward">{{ a.reward|thousands }}</span>
+            {% endif %}
+          </div>
+          
+          {% if a.unlocked %}
+            <div class="ach-completed-badge">Получено</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  
+  <script src="/static/js/sound.js" defer></script>
+  <script>
+    // Анимация прогресс-баров при загрузке
+    document.addEventListener('DOMContentLoaded', () => {
+      const bars = document.querySelectorAll('.ach-progress-bar');
+      bars.forEach(bar => {
+        const width = bar.style.width;
+        bar.style.width = '0%';
+        setTimeout(() => { bar.style.width = width; }, 100);
+      });
+      
+      // Инициализация кнопки звука
+      const btn = document.getElementById('sound-toggle');
+      if (btn && window.sound) {
+        btn.textContent = window.sound.muted ? '🔇' : '🔊';
+        btn.classList.toggle('muted', window.sound.muted);
+      }
+    });
+    
+    function toggleSound() {
+      if (!window.sound) return;
+      const btn = document.getElementById('sound-toggle');
+      window.sound.setMuted(!window.sound.muted);
+      btn.textContent = window.sound.muted ? '🔇' : '🔊';
+      btn.classList.toggle('muted', window.sound.muted);
+      if (!window.sound.muted) window.sound.click();
+    }
+    
+    // Клик по карточке — звук
+    document.addEventListener('click', (e) => {
+      const card = e.target.closest('.ach-card');
+      if (card && window.sound && !window.sound.muted) {
+        if (card.classList.contains('unlocked')) {
+          window.sound.win('common');
+        } else {
+          window.sound.click();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
