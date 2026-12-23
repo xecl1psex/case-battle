@@ -242,7 +242,6 @@
     epic: '#a855f7', legendary: '#f59e0b', mythic: '#ef4444'
   };
 
-  // Порядок важен: длинные префиксы проверяются раньше коротких
   const OVERLAY_BY_PREFIX = [
     ['Штурмовая винтовка', 'weapon_rifle'],
     ['Пистолет-пулемёт', 'weapon_smg'],
@@ -258,108 +257,57 @@
     for (const [prefix, file] of OVERLAY_BY_PREFIX) {
       if (item.name.startsWith(prefix)) return '/static/character/' + file + '.svg';
     }
-    return item.image; // Торс/Ноги/Голова уже хранят путь к оверлею
+    return item.image;
   }
 
   async function loadEquipped() {
     const r = await fetch('/api/get_equipped');
     const d = await r.json();
-
     const slots = ['weapon', 'gloves', 'torso', 'legs', 'headgear'];
     const slotNames = { weapon: 'Оружие', gloves: 'Перчатки', torso: 'Торс', legs: 'Ноги', headgear: 'Голова' };
-
     const infoDiv = document.getElementById('equipped-info');
     infoDiv.innerHTML = '';
 
     slots.forEach(slot => {
       const item = d.equipped[slot];
       const layer = document.getElementById('char-' + slot);
-
       if (item) {
         layer.src = overlaySrc(item);
         layer.style.display = 'block';
         layer.style.filter = `drop-shadow(0 0 6px ${RARITY_GLOW[item.rarity] || '#00f2fe'}66)`;
         layer.title = item.name;
-
-        infoDiv.innerHTML += `
-          <div class="equipped-slot">
-            <img src="${item.image}" alt="${item.name}">
-            <div>
-              <div class="slot-name">${slotNames[slot]}</div>
-              <div class="item-name">${item.name}</div>
-            </div>
-            <button class="unequip-btn" onclick="unequipItem('${slot}')">Снять</button>
-          </div>`;
+        infoDiv.innerHTML += `<div class="equipped-slot"><img src="${item.image}" alt="${item.name}"><div><div class="slot-name">${slotNames[slot]}</div><div class="item-name">${item.name}</div></div><button class="unequip-btn" onclick="unequipItem('${slot}')">Снять</button></div>`;
       } else {
         layer.style.display = 'none';
-        layer.style.filter = '';
-        infoDiv.innerHTML += `
-          <div class="equipped-slot">
-            <div>
-              <div class="slot-name">${slotNames[slot]}</div>
-              <div class="item-name" style="color: var(--text-muted)">Пусто</div>
-            </div>
-          </div>`;
+        infoDiv.innerHTML += `<div class="equipped-slot"><div><div class="slot-name">${slotNames[slot]}</div><div class="item-name" style="color: var(--text-muted)">Пусто</div></div></div>`;
       }
     });
   }
 
   async function equipItem(itemId) {
-    const r = await fetch('/api/equip', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({item_id: itemId})
-    });
+    const r = await fetch('/api/equip', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({item_id: itemId}) });
     const d = await r.json();
-
     if (d.success) {
       if (window.sound) window.sound.equip();
       await loadEquipped();
       const card = document.querySelector(`[data-item-id="${itemId}"]`);
-      if (card) {
-        card.style.boxShadow = '0 0 20px rgba(0, 242, 254, 0.6)';
-        setTimeout(() => card.style.boxShadow = '', 1000);
-      }
-    } else {
-      if (window.sound) window.sound.error();
-      alert(d.message);
-    }
+      if (card) { card.style.boxShadow = '0 0 20px rgba(0, 242, 254, 0.6)'; setTimeout(() => card.style.boxShadow = '', 1000); }
+    } else { if (window.sound) window.sound.error(); alert(d.message); }
   }
 
   async function unequipItem(slot) {
-    const r = await fetch('/api/unequip', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({slot: slot})
-    });
+    const r = await fetch('/api/unequip', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({slot: slot}) });
     const d = await r.json();
-
-    if (d.success) {
-      if (window.sound) window.sound.unequip();
-      await loadEquipped();
-    } else {
-      if (window.sound) window.sound.error();
-      alert(d.message);
-    }
+    if (d.success) { if (window.sound) window.sound.unequip(); await loadEquipped(); }
+    else { if (window.sound) window.sound.error(); alert(d.message); }
   }
 
   async function sellItem(itemId) {
     if (!confirm('Продать предмет?')) return;
-
-    const r = await fetch('/api/sell_item', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({item_id: itemId})
-    });
+    const r = await fetch('/api/sell_item', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({item_id: itemId}) });
     const d = await r.json();
-
-    if (d.success) {
-      if (window.sound) window.sound.sell();
-      setTimeout(() => location.reload(), 500);
-    } else {
-      if (window.sound) window.sound.error();
-      alert(d.message);
-    }
+    if (d.success) { if (window.sound) window.sound.sell(); setTimeout(() => location.reload(), 500); }
+    else { if (window.sound) window.sound.error(); alert(d.message); }
   }
 
   loadEquipped();
