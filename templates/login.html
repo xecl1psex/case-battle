@@ -1,158 +1,228 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Вход — CaseBattle</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { 
-            font-family: 'Segoe UI', Arial, sans-serif; 
-            background: radial-gradient(circle at 10% 20%, #1a1a2e 0%, #0a0a0f 100%);
-            color: #eee; 
-            min-height: 100vh; 
-            display: flex; 
-            justify-content: center; 
-            align-items: center;
-        }
-        .login-box {
-            background: rgba(26, 26, 46, 0.85);
-            backdrop-filter: blur(12px);
-            padding: 40px;
-            border-radius: 16px;
-            border: 1px solid rgba(233, 69, 96, 0.4);
-            box-shadow: 0 0 50px rgba(233, 69, 96, 0.15);
-            width: 380px;
-            text-align: center;
-        }
-        .login-box h1 {
-            color: #e94560;
-            font-size: 28px;
-            margin-bottom: 20px;
-            text-shadow: 0 0 20px rgba(233, 69, 96, 0.3);
-        }
-        .login-box input {
-            width: 100%;
-            padding: 12px;
-            margin-bottom: 15px;
-            background: rgba(15, 52, 96, 0.6);
-            border: 1px solid rgba(15, 52, 96, 0.8);
-            border-radius: 8px;
-            color: #fff;
-            font-size: 16px;
-        }
-        .login-box input:focus {
-            outline: none;
-            border-color: #e94560;
-            box-shadow: 0 0 15px rgba(233, 69, 96, 0.2);
-        }
-        .login-box .btn {
-            width: 100%;
-            padding: 12px;
-            background: linear-gradient(135deg, #e94560, #c73652);
-            border: none;
-            border-radius: 8px;
-            color: #fff;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.3s;
-            box-shadow: 0 4px 15px rgba(233, 69, 96, 0.3);
-        }
-        .login-box .btn:hover {
-            transform: scale(1.02);
-            box-shadow: 0 6px 25px rgba(233, 69, 96, 0.5);
-        }
-        .login-box .btn-reg {
-            background: #4e9a06;
-            box-shadow: 0 4px 15px rgba(78, 154, 6, 0.3);
-            margin-top: 10px;
-        }
-        .login-box .btn-reg:hover {
-            box-shadow: 0 6px 25px rgba(78, 154, 6, 0.5);
-        }
-        .error {
-            color: #e94560;
-            font-size: 14px;
-            margin-bottom: 15px;
-        }
-        #reg-fields {
-            display: none;
-            margin-top: 10px;
-        }
-        .back-link {
-            color: #8899aa;
-            cursor: pointer;
-            font-size: 14px;
-            margin-top: 15px;
-            display: block;
-        }
-        .back-link:hover {
-            color: #eee;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход — CaseBattle</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .auth-container {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: var(--bg-deep);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      padding: 40px 32px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      position: relative;
+      overflow: hidden;
+    }
+    .auth-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--gradient-primary);
+    }
+    .auth-logo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .auth-logo h1 {
+      font-size: 32px;
+      font-weight: 800;
+      background: var(--gradient-primary);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 4px;
+    }
+    .auth-logo p {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    .auth-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 12px;
+      padding: 4px;
+    }
+    .auth-tab {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-secondary);
+      transition: all 0.3s ease;
+      border: none;
+      background: transparent;
+    }
+    .auth-tab.active {
+      background: var(--gradient-primary);
+      color: #fff;
+      box-shadow: var(--shadow-glow-cyan);
+    }
+    .auth-form { display: none; }
+    .auth-form.active { display: block; }
+    
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .form-group input {
+      width: 100%;
+      padding: 12px 16px;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-size: 14px;
+      font-family: inherit;
+      transition: all 0.3s ease;
+    }
+    .form-group input:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+      box-shadow: var(--shadow-glow-cyan);
+    }
+    
+    .auth-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--gradient-primary);
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      box-shadow: var(--shadow-glow-cyan);
+      transition: all 0.3s ease;
+      margin-top: 8px;
+    }
+    .auth-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 30px rgba(0, 242, 254, 0.5);
+    }
+    
+    .error-msg {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #ef4444;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .auth-footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    
+    @media (max-width: 480px) {
+      .auth-card { padding: 28px 20px; }
+      .auth-logo h1 { font-size: 26px; }
+    }
+  </style>
 </head>
 <body>
-    <div class="login-box">
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-logo">
         <h1>🎰 CaseBattle</h1>
-        {% if error %}
-        <div class="error">❌ {{ error }}</div>
-        {% endif %}
-        
-        <!-- Форма входа -->
-        <form method="POST" action="/login" id="loginForm">
-            <input type="text" name="username" placeholder="Логин" required>
-            <input type="password" name="password" placeholder="Пароль" required>
-            <button type="submit" class="btn">Войти</button>
-        </form>
-        
-        <!-- Кнопка переключения на регистрацию -->
-        <button class="btn btn-reg" onclick="showRegister()">Зарегистрироваться</button>
-
-        <!-- Скрытая форма регистрации -->
-        <div id="reg-fields">
-            <hr style="border-color: rgba(255,255,255,0.1); margin: 15px 0;">
-            <input type="text" id="reg_username" placeholder="Логин (для входа)">
-            <input type="text" id="reg_display_name" placeholder="Отображаемый ник">
-            <input type="password" id="reg_password" placeholder="Пароль">
-            <button class="btn btn-reg" onclick="register()">Создать аккаунт</button>
-            <span class="back-link" onclick="hideRegister()">← Назад к входу</span>
+        <p>Открывай кейсы · Сражайся · Побеждай</p>
+      </div>
+      
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')">Вход</button>
+        <button class="auth-tab" onclick="switchTab('register')">Регистрация</button>
+      </div>
+      
+      {% if error %}
+      <div class="error-msg">⚠️ {{ error }}</div>
+      {% endif %}
+      
+      <!-- ФОРМА ВХОДА -->
+      <form class="auth-form active" id="login-form" method="POST" action="/login">
+        <div class="form-group">
+          <label>Логин</label>
+          <input type="text" name="username" required placeholder="Введи логин" autocomplete="username">
         </div>
+        <div class="form-group">
+          <label>Пароль</label>
+          <input type="password" name="password" required placeholder="Введи пароль" autocomplete="current-password">
+        </div>
+        <button type="submit" class="auth-btn">Войти</button>
+      </form>
+      
+      <!-- ФОРМА РЕГИСТРАЦИИ -->
+      <form class="auth-form" id="register-form" method="POST" action="/register">
+        <div class="form-group">
+          <label>Логин</label>
+          <input type="text" name="username" required placeholder="Придумай логин" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label>Отображаемый ник</label>
+          <input type="text" name="display_name" required placeholder="Как тебя видеть другим?" autocomplete="name">
+        </div>
+        <div class="form-group">
+          <label>Пароль</label>
+          <input type="password" name="password" required minlength="6" placeholder="Минимум 6 символов" autocomplete="new-password">
+        </div>
+        <button type="submit" class="auth-btn">Зарегистрироваться</button>
+      </form>
+      
+      <div class="auth-footer">
+        © 2026 CaseBattle — все деньги остаются у тебя!
+      </div>
     </div>
-
-    <script>
-        function showRegister() {
-            document.getElementById('loginForm').style.display = 'none';
-            document.querySelector('.btn-reg').style.display = 'none';
-            document.getElementById('reg-fields').style.display = 'block';
-        }
-
-        function hideRegister() {
-            document.getElementById('loginForm').style.display = 'block';
-            document.querySelector('.btn-reg').style.display = 'block';
-            document.getElementById('reg-fields').style.display = 'none';
-        }
-
-        function register() {
-            const username = document.getElementById('reg_username').value;
-            const displayName = document.getElementById('reg_display_name').value;
-            const password = document.getElementById('reg_password').value;
-            
-            if (!username || !displayName || !password) {
-                alert('Заполните все поля!');
-                return;
-            }
-            
-            fetch('/register', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `username=${encodeURIComponent(username)}&display_name=${encodeURIComponent(displayName)}&password=${encodeURIComponent(password)}`
-            })
-            .then(res => res.text())
-            .then(html => {
-                window.location.reload();
-            });
-        }
-    </script>
+  </div>
+  
+  <script>
+    function switchTab(tab) {
+      document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+      
+      if (tab === 'login') {
+        document.querySelectorAll('.auth-tab')[0].classList.add('active');
+        document.getElementById('login-form').classList.add('active');
+      } else {
+        document.querySelectorAll('.auth-tab')[1].classList.add('active');
+        document.getElementById('register-form').classList.add('active');
+      }
+    }
+  </script>
 </body>
 </html>
