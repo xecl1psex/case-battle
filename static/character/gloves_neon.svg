@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" width="200" height="400">
+  <defs>
+    <linearGradient id="glv" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#00f2fe"/><stop offset="1" stop-color="#0891b2"/>
+    </linearGradient>
+    <filter id="gl" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <!-- манжеты -->
+  <rect x="42" y="224" width="20" height="12" rx="4" fill="#101024" stroke="#00f2fe" stroke-width="1.4"/>
+  <rect x="138" y="224" width="20" height="12" rx="4" fill="#101024" stroke="#00f2fe" stroke-width="1.4"/>
+  <path d="M45 230 h14 M141 230 h14" stroke="#00f2fe" stroke-width="1.2" opacity=".8" filter="url(#gl)"/>
+  <!-- кисти -->
+  <circle cx="52" cy="240" r="11" fill="url(#glv)" stroke="#062a34" stroke-width="1.6"/>
+  <circle cx="148" cy="240" r="11" fill="url(#glv)" stroke="#062a34" stroke-width="1.6"/>
+  <!-- костяшки -->
+  <g fill="#f107a3" filter="url(#gl)">
+    <circle cx="47" cy="236" r="1.8"/><circle cx="52" cy="234.5" r="1.8"/><circle cx="57" cy="236" r="1.8"/>
+    <circle cx="143" cy="236" r="1.8"/><circle cx="148" cy="234.5" r="1.8"/><circle cx="153" cy="236" r="1.8"/>
+  </g>
+  <!-- ореолы -->
+  <circle cx="52" cy="240" r="15" fill="none" stroke="#00f2fe" stroke-width="1.2" opacity=".5" filter="url(#gl)"/>
+  <circle cx="148" cy="240" r="15" fill="none" stroke="#00f2fe" stroke-width="1.2" opacity=".5" filter="url(#gl)"/>
+</svg>
