@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" width="200" height="400">
+  <defs>
+    <linearGradient id="msk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#26263e"/><stop offset="1" stop-color="#0e0e1c"/>
+    </linearGradient>
+    <filter id="gl" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <path d="M76 62 Q76 34 100 34 Q124 34 124 62 L124 78 Q124 90 108 90 L92 90 Q76 90 76 78 Z"
+        fill="url(#msk)" stroke="#08080f" stroke-width="2"/>
+  <!-- прорезь -->
+  <rect x="80" y="60" width="40" height="12" rx="6" fill="#04040a"/>
+  <rect x="85" y="64" width="9" height="4" rx="2" fill="#00f2fe" filter="url(#gl)"/>
+  <rect x="106" y="64" width="9" height="4" rx="2" fill="#00f2fe" filter="url(#gl)"/>
+  <!-- швы -->
+  <path d="M100 34 V58 M100 74 V90" stroke="#08080f" stroke-width="1.6"/>
+  <path d="M82 80 H118 M84 85 H116" stroke="#1c1c30" stroke-width="1.4"/>
+  <path d="M84 82 H116" stroke="#f107a3" stroke-width="1" opacity=".7" filter="url(#gl)"/>
+  <path d="M78 52 Q80 38 96 36" stroke="#00f2fe" stroke-width="1.2" opacity=".4" fill="none"/>
+</svg>
