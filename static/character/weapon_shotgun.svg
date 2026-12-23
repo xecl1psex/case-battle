@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" width="200" height="400">
+  <defs>
+    <linearGradient id="gun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a3a5e"/><stop offset="1" stop-color="#1a142a"/>
+    </linearGradient>
+    <filter id="gl" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <!-- приклад -->
+  <path d="M104 226 L124 224 L124 250 L108 252 Q102 252 102 246 Z" fill="#14102a" stroke="#0a0a16" stroke-width="1.6"/>
+  <!-- двойные стволы -->
+  <rect x="120" y="220" width="76" height="9" rx="3" fill="url(#gun)" stroke="#0a0a16" stroke-width="1.5"/>
+  <rect x="120" y="231" width="76" height="9" rx="3" fill="url(#gun)" stroke="#0a0a16" stroke-width="1.5"/>
+  <path d="M124 224 h68 M124 235 h68" stroke="#f107a3" stroke-width="1.5" opacity=".85" filter="url(#gl)"/>
+  <!-- ресивер -->
+  <rect x="130" y="240" width="32" height="16" rx="3" fill="#201a36" stroke="#0a0a16" stroke-width="1.6"/>
+  <g fill="#00f2fe" filter="url(#gl)">
+    <circle cx="137" cy="248" r="2"/><circle cx="144" cy="248" r="2"/><circle cx="151" cy="248" r="2"/>
+  </g>
+  <!-- цевьё -->
+  <rect x="164" y="240" width="24" height="11" rx="3" fill="#14102a" stroke="#0a0a16" stroke-width="1.5"/>
+  <path d="M168 242 v7 M173 242 v7 M178 242 v7 M183 242 v7" stroke="#0a0a16" stroke-width="1.4"/>
+  <!-- рукоять -->
+  <path d="M138 256 L150 256 L147 272 L136 270 Z" fill="#101024" stroke="#0a0a16" stroke-width="1.5"/>
+</svg>
