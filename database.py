@@ -2,6 +2,7 @@ import psycopg2
 import hashlib
 import time
 import os
+from werkzeug.security import generate_password_hash, check_password_hash
 
 DATABASE_URL = os.environ.get('DATABASE_URL')
 
@@ -35,7 +36,23 @@ def init_db():
         
         spent_contracts DOUBLE PRECISION DEFAULT 0,
         won_contracts DOUBLE PRECISION DEFAULT 0,
-        total_contracts INTEGER DEFAULT 0
+        total_contracts INTEGER DEFAULT 0,
+        
+        best_win_streak INTEGER DEFAULT 0,
+        current_win_streak INTEGER DEFAULT 0,
+        battle_wins INTEGER DEFAULT 0,
+        battle_losses INTEGER DEFAULT 0,
+        consecutive_battle_wins INTEGER DEFAULT 0,
+        best_battle_streak INTEGER DEFAULT 0,
+        upgrade_wins INTEGER DEFAULT 0,
+        upgrade_losses INTEGER DEFAULT 0,
+        contract_wins INTEGER DEFAULT 0,
+        items_sold INTEGER DEFAULT 0,
+        money_earned INTEGER DEFAULT 0,
+        highest_balance DOUBLE PRECISION DEFAULT 0,
+        hardest_upgrade_chance DOUBLE PRECISION DEFAULT 100,
+        days_played INTEGER DEFAULT 0,
+        last_login_date TEXT
     )''')
     
     c.execute('''CREATE TABLE IF NOT EXISTS inventory (
@@ -71,10 +88,110 @@ def init_db():
     conn.commit()
     conn.close()
 
+def init_equipped_table():
+    """Создаёт таблицу equipped_items при старте."""
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute('''CREATE TABLE IF NOT EXISTS equipped_items (
+        user_id INTEGER PRIMARY KEY,
+        weapon_item_id INTEGER,
+        gloves_item_id INTEGER,
+        torso_item_id INTEGER,
+        legs_item_id INTEGER,
+        headgear_item_id INTEGER
+    )''')
+    conn.commit()
+    conn.close()
+
+def init_achievements_db():
+    """Создаёт таблицы достижений."""
+    conn = get_connection()
+    c = conn.cursor()
+    
+    c.execute('''CREATE TABLE IF NOT EXISTS achievements (
+        id SERIAL PRIMARY KEY,
+        code TEXT UNIQUE,
+        name TEXT,
+        description TEXT,
+        icon TEXT,
+        category TEXT,
+        reward INTEGER DEFAULT 0,
+        requirement INTEGER DEFAULT 1
+    )''')
+    
+    c.execute('''CREATE TABLE IF NOT EXISTS user_achievements (
+        user_id INTEGER,
+        achievement_id INTEGER,
+        unlocked_at DOUBLE PRECISION,
+        progress INTEGER DEFAULT 0,
+        PRIMARY KEY (user_id, achievement_id)
+    )''')
+    
+    conn.commit()
+    conn.close()
+    
+    populate_achievements_catalog()
+
+def populate_achievements_catalog():
+    """Вставляет 30 ачивок в каталог."""
+    ACHIEVEMENTS = [
+        ("first_case", "Первый кейс", "Открой свой первый кейс", "🎁", "cases", 500, 1),
+        ("case_addict", "Кейсоман", "Открой 10 кейсов", "📦", "cases", 1000, 10),
+        ("case_manic", "Зависимый", "Открой 100 кейсов", "🌀", "cases", 5000, 100),
+        ("case_legend", "Легенда кейсов", "Открой 500 кейсов", "👑", "cases", 25000, 500),
+        ("big_spender", "Транжира", "Потрать 1,000,000 на кейсы", "💸", "cases", 10000, 1000000),
+        ("uncommon_luck", "Необычный улов", "Выбей необычный предмет", "🟢", "rarity", 300, 1),
+        ("rare_find", "Редкая находка", "Выбей редкий предмет", "🔵", "rarity", 1000, 1),
+        ("epic_moment", "Эпический момент", "Выбий эпический предмет", "🟣", "rarity", 3000, 1),
+        ("legendary_drop", "Легенда!", "Выбий легендарный предмет", "🟠", "rarity", 10000, 1),
+        ("mythic_god", "Прикосновение бога", "Выбий мифический предмет", "🔴", "rarity", 50000, 1),
+        ("jackpot", "ДЖЕКПОТ", "Выбий предмет дороже кейса в 100 раз", "💎", "rarity", 100000, 1),
+        ("first_million", "Первый миллион", "Накопи 1,000,000 на балансе", "💰", "money", 5000, 1000000),
+        ("rich", "Богач", "Накопи 10,000,000 на балансе", "🏦", "money", 50000, 10000000),
+        ("seller", "Продавец", "Продай 50 предметов", "🏷️", "money", 1000, 50),
+        ("trader", "Торговец", "Продай на 1,000,000 суммарно", "💼", "money", 10000, 1000000),
+        ("first_upgrade", "Первый апгрейд", "Сделай первый апгрейд", "⬆️", "upgrade", 500, 1),
+        ("upgrade_gambler", "Азартный", "Сделай 25 апгрейдов", "🎲", "upgrade", 2500, 25),
+        ("lucky_streak", "Полоса удачи", "5 успешных апгрейдов подряд", "🍀", "upgrade", 5000, 5),
+        ("madman", "Безумец", "Успешный апгрейд с шансом <5%", "🤯", "upgrade", 15000, 1),
+        ("first_contract", "Первый контракт", "Выполни первый контракт", "📜", "contract", 500, 1),
+        ("contractor", "Контрактник", "Выполни 25 контрактов", "📋", "contract", 2500, 25),
+        ("risk_taker", "Рисковый", "Успешный hard-контракт", "⚡", "contract", 5000, 1),
+        ("first_battle", "Первый баттл", "Сыграй первый баттл", "⚔️", "battle", 1000, 1),
+        ("fighter", "Боец", "Сыграй 10 баттлов", "🥊", "battle", 3000, 10),
+        ("champion", "Чемпион", "Выиграй 5 баттлов", "🏆", "battle", 10000, 5),
+        ("dominator", "Доминатор", "Выиграй баттл 3-0", "👊", "battle", 15000, 1),
+        ("battle_streak", "Серия побед", "3 победы в баттлах подряд", "🔥", "battle", 8000, 3),
+        ("collector", "Коллекционер", "Имей 30 предметов одновременно", "🎒", "other", 2000, 30),
+        ("equipped", "Экипирован", "Надень полный комплект (5 слотов)", "🛡️", "other", 3000, 5),
+        ("veteran", "Ветеран", "Заходи 7 разных дней", "📅", "other", 5000, 7),
+    ]
+    
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute("SELECT COUNT(*) FROM achievements")
+    if c.fetchone()[0] == 0:
+        for ach in ACHIEVEMENTS:
+            c.execute("""INSERT INTO achievements (code, name, description, icon, category, reward, requirement)
+                         VALUES (%s,%s,%s,%s,%s,%s,%s)""", ach)
+        conn.commit()
+    conn.close()
+
 def hash_password(password):
-    return hashlib.sha256(password.encode()).hexdigest()
+    return generate_password_hash(password)
+
+def verify_password(stored_hash, password):
+    if stored_hash.startswith('pbkdf2:'):
+        return check_password_hash(stored_hash, password)
+    return hashlib.sha256(password.encode()).hexdigest() == stored_hash
+
+def needs_rehash(stored_hash):
+    return not stored_hash.startswith('pbkdf2:')
 
 def register_user(username, password, display_name):
+    if len(password) < 6:
+        return {"success": False, "message": "Пароль должен быть не короче 6 символов!"}
+    
     conn = get_connection()
     c = conn.cursor()
     try:
@@ -94,11 +211,24 @@ def login_user(username, password):
     c = conn.cursor()
     c.execute("SELECT id, password_hash, balance, display_name FROM users WHERE username = %s", (username,))
     user = c.fetchone()
-    conn.close()
     
-    if user and user[1] == hash_password(password):
-        return {"success": True, "user_id": user[0], "balance": user[2], "display_name": user[3]}
-    return {"success": False, "message": "Неверный логин или пароль!"}
+    if not user:
+        conn.close()
+        return {"success": False, "message": "Неверный логин или пароль!"}
+    
+    user_id, stored_hash, balance, display_name = user
+    
+    if not verify_password(stored_hash, password):
+        conn.close()
+        return {"success": False, "message": "Неверный логин или пароль!"}
+    
+    if needs_rehash(stored_hash):
+        new_hash = hash_password(password)
+        c.execute("UPDATE users SET password_hash = %s WHERE id = %s", (new_hash, user_id))
+        conn.commit()
+    
+    conn.close()
+    return {"success": True, "user_id": user_id, "balance": balance, "display_name": display_name}
 
 def get_user_data(user_id):
     conn = get_connection()
@@ -247,3 +377,317 @@ def reset_user_stats(user_id):
         WHERE id = %s''', (user_id,))
     conn.commit()
     conn.close()
+
+def get_equipped(user_id):
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute("""SELECT weapon_item_id, gloves_item_id, torso_item_id, legs_item_id, headgear_item_id 
+                 FROM equipped_items WHERE user_id=%s""", (user_id,))
+    row = c.fetchone()
+    conn.close()
+    
+    if not row:
+        return {"weapon": None, "gloves": None, "torso": None, "legs": None, "headgear": None}
+    
+    return {
+        "weapon": row[0],
+        "gloves": row[1],
+        "torso": row[2],
+        "legs": row[3],
+        "headgear": row[4]
+    }
+
+def equip_item(user_id, item_id, item_type):
+    SLOT_MAP = {
+        "Пистолет": "weapon",
+        "Пистолет-пулемёт": "weapon",
+        "Дробовик": "weapon",
+        "Винтовка": "weapon",
+        "Штурмовая винтовка": "weapon",
+        "Снайперская": "weapon",
+        "Нож": "weapon",
+        "Перчатки": "gloves",
+        "Торс": "torso",
+        "Ноги": "legs",
+        "Голова": "headgear"
+    }
+    
+    slot = SLOT_MAP.get(item_type)
+    if not slot:
+        return {"success": False, "message": "Этот предмет нельзя надеть"}
+    
+    conn = get_connection()
+    c = conn.cursor()
+    try:
+        c.execute("SELECT id FROM inventory WHERE id=%s AND user_id=%s", (item_id, user_id))
+        if not c.fetchone():
+            return {"success": False, "message": "Предмет не найден в инвентаре"}
+        
+        c.execute("""INSERT INTO equipped_items (user_id, {slot}_item_id) 
+                     VALUES (%s, %s) 
+                     ON CONFLICT (user_id) DO UPDATE SET {slot}_item_id = EXCLUDED.{slot}_item_id""".format(slot=slot),
+                  (user_id, item_id))
+        conn.commit()
+        
+        return {"success": True, "slot": slot, "item_id": item_id}
+    except Exception as e:
+        conn.rollback()
+        return {"success": False, "message": str(e)}
+    finally:
+        conn.close()
+
+def unequip_item(user_id, slot):
+    valid_slots = ["weapon", "gloves", "torso", "legs", "headgear"]
+    if slot not in valid_slots:
+        return {"success": False, "message": "Неверный слот"}
+    
+    conn = get_connection()
+    c = conn.cursor()
+    try:
+        c.execute(f"UPDATE equipped_items SET {slot}_item_id = NULL WHERE user_id=%s", (user_id,))
+        conn.commit()
+        return {"success": True, "slot": slot}
+    finally:
+        conn.close()
+
+def get_equipped_items_full(user_id):
+    equipped_ids = get_equipped(user_id)
+    result = {}
+    
+    conn = get_connection()
+    c = conn.cursor()
+    
+    for slot, item_id in equipped_ids.items():
+        if item_id:
+            c.execute("SELECT id, name, price, rarity, image FROM inventory WHERE id=%s AND user_id=%s", 
+                     (item_id, user_id))
+            row = c.fetchone()
+            if row:
+                result[slot] = {
+                    "id": row[0],
+                    "name": row[1],
+                    "price": row[2],
+                    "rarity": row[3],
+                    "image": row[4]
+                }
+        else:
+            result[slot] = None
+    
+    conn.close()
+    return result
+
+def check_and_unlock_achievement(user_id, achievement_code, current_progress):
+    conn = get_connection()
+    c = conn.cursor()
+    try:
+        c.execute("SELECT id, requirement, reward FROM achievements WHERE code=%s", (achievement_code,))
+        row = c.fetchone()
+        if not row:
+            return False
+        ach_id, requirement, reward = row
+        
+        c.execute("SELECT 1 FROM user_achievements WHERE user_id=%s AND achievement_id=%s",
+                  (user_id, ach_id))
+        if c.fetchone():
+            return False
+        
+        c.execute("""INSERT INTO user_achievements (user_id, achievement_id, progress, unlocked_at)
+                     VALUES (%s,%s,%s,%s)
+                     ON CONFLICT (user_id, achievement_id) DO UPDATE SET progress = %s""",
+                  (user_id, ach_id, current_progress, None, current_progress))
+        
+        if current_progress >= requirement:
+            c.execute("""UPDATE user_achievements SET unlocked_at = %s WHERE user_id=%s AND achievement_id=%s""",
+                      (time.time(), user_id, ach_id))
+            if reward > 0:
+                c.execute("UPDATE users SET balance = balance + %s WHERE id = %s", (reward, user_id))
+            conn.commit()
+            return True
+        else:
+            conn.commit()
+            return False
+    except Exception as e:
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
+
+def get_user_achievements(user_id):
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute("""SELECT a.id, a.code, a.name, a.description, a.icon, a.category, a.reward, a.requirement,
+                        ua.progress, ua.unlocked_at
+                 FROM achievements a
+                 LEFT JOIN user_achievements ua ON ua.achievement_id = a.id AND ua.user_id = %s
+                 ORDER BY a.category, a.id""", (user_id,))
+    rows = c.fetchall()
+    conn.close()
+    
+    result = []
+    for r in rows:
+        result.append({
+            "id": r[0], "code": r[1], "name": r[2], "description": r[3],
+            "icon": r[4], "category": r[5], "reward": r[6], "requirement": r[7],
+            "progress": r[8] or 0, "unlocked": r[9] is not None, "unlocked_at": r[9]
+        })
+    return result
+
+def get_achievements_summary(user_id):
+    achievements = get_user_achievements(user_id)
+    total = len(achievements)
+    unlocked = sum(1 for a in achievements if a['unlocked'])
+    total_reward = sum(a['reward'] for a in achievements if a['unlocked'])
+    return {"total": total, "unlocked": unlocked, "reward": total_reward}
+
+def run_achievement_checks(user_id, event_type, event_data):
+    unlocked_new = []
+    user = get_user_data(user_id)
+    if not user:
+        return []
+    
+    conn = get_connection()
+    c = conn.cursor()
+    
+    try:
+        if event_type == 'case_opened':
+            check_and_unlock_achievement(user_id, 'first_case', user['opened'])
+            check_and_unlock_achievement(user_id, 'case_addict', user['opened'])
+            check_and_unlock_achievement(user_id, 'case_manic', user['opened'])
+            check_and_unlock_achievement(user_id, 'case_legend', user['opened'])
+            check_and_unlock_achievement(user_id, 'big_spender', int(user['spent_cases']))
+            
+            rarity = event_data.get('rarity')
+            rarity_map = {
+                'uncommon': 'uncommon_luck',
+                'rare': 'rare_find',
+                'epic': 'epic_moment',
+                'legendary': 'legendary_drop',
+                'mythic': 'mythic_god'
+            }
+            if rarity in rarity_map:
+                if check_and_unlock_achievement(user_id, rarity_map[rarity], 1):
+                    unlocked_new.append(rarity_map[rarity])
+            
+            item_price = event_data.get('item_price', 0)
+            case_price = event_data.get('case_price', 1)
+            if item_price >= case_price * 100:
+                if check_and_unlock_achievement(user_id, 'jackpot', 1):
+                    unlocked_new.append('jackpot')
+            
+            if item_price > case_price:
+                c.execute("UPDATE users SET current_win_streak = current_win_streak + 1 WHERE id = %s", (user_id,))
+            else:
+                c.execute("UPDATE users SET current_win_streak = 0 WHERE id = %s", (user_id,))
+            c.execute("SELECT current_win_streak, best_win_streak FROM users WHERE id = %s", (user_id,))
+            streak_row = c.fetchone()
+            if streak_row and streak_row[0] > streak_row[1]:
+                c.execute("UPDATE users SET best_win_streak = current_win_streak WHERE id = %s", (user_id,))
+            conn.commit()
+            
+        elif event_type == 'item_sold':
+            c.execute("SELECT items_sold, money_earned FROM users WHERE id = %s", (user_id,))
+            row = c.fetchone()
+            sold_count = (row[0] or 0) + 1
+            money_earned = (row[1] or 0) + event_data.get('price', 0)
+            c.execute("UPDATE users SET items_sold = %s, money_earned = %s WHERE id = %s",
+                      (sold_count, money_earned, user_id))
+            conn.commit()
+            check_and_unlock_achievement(user_id, 'seller', sold_count)
+            check_and_unlock_achievement(user_id, 'trader', int(money_earned))
+            
+        elif event_type == 'upgrade_done':
+            c.execute("SELECT upgrade_wins, upgrade_losses FROM users WHERE id = %s", (user_id,))
+            row = c.fetchone()
+            wins = row[0] or 0
+            losses = row[1] or 0
+            if event_data.get('success'):
+                wins += 1
+                c.execute("UPDATE users SET upgrade_wins = %s WHERE id = %s", (wins, user_id))
+                c.execute("""UPDATE users SET consecutive_upgrade_wins = 
+                             COALESCE(consecutive_upgrade_wins, 0) + 1 WHERE id = %s""", (user_id,))
+            else:
+                losses += 1
+                c.execute("""UPDATE users SET upgrade_losses = %s, consecutive_upgrade_wins = 0 
+                             WHERE id = %s""", (losses, user_id))
+            conn.commit()
+            
+            total_upgrades = wins + losses
+            check_and_unlock_achievement(user_id, 'first_upgrade', total_upgrades)
+            check_and_unlock_achievement(user_id, 'upgrade_gambler', total_upgrades)
+            
+            c.execute("SELECT consecutive_upgrade_wins FROM users WHERE id = %s", (user_id,))
+            streak = c.fetchone()[0] or 0
+            check_and_unlock_achievement(user_id, 'lucky_streak', streak)
+            
+            if event_data.get('chance') and event_data['chance'] < 5 and event_data.get('success'):
+                check_and_unlock_achievement(user_id, 'madman', 1)
+                
+        elif event_type == 'contract_done':
+            c.execute("SELECT contract_wins FROM users WHERE id = %s", (user_id,))
+            wins = (c.fetchone()[0] or 0) + (1 if event_data.get('success') else 0)
+            c.execute("UPDATE users SET contract_wins = %s WHERE id = %s", (wins, user_id))
+            conn.commit()
+            check_and_unlock_achievement(user_id, 'first_contract', wins + (0 if event_data.get('success') else 1))
+            check_and_unlock_achievement(user_id, 'contractor', wins + (0 if event_data.get('success') else 1))
+            if event_data.get('difficulty') == 'hard' and event_data.get('success'):
+                check_and_unlock_achievement(user_id, 'risk_taker', 1)
+                
+        elif event_type == 'battle_finished':
+            c.execute("SELECT battle_wins, battle_losses, consecutive_battle_wins, best_battle_streak FROM users WHERE id = %s", (user_id,))
+            row = c.fetchone()
+            bw = row[0] or 0
+            bl = row[1] or 0
+            cbw = row[2] or 0
+            bbs = row[3] or 0
+            
+            if event_data.get('won'):
+                bw += 1
+                cbw += 1
+                if cbw > bbs:
+                    bbs = cbw
+            else:
+                bl += 1
+                cbw = 0
+            
+            c.execute("""UPDATE users SET battle_wins=%s, battle_losses=%s, 
+                         consecutive_battle_wins=%s, best_battle_streak=%s WHERE id=%s""",
+                      (bw, bl, cbw, bbs, user_id))
+            conn.commit()
+            
+            total_battles = bw + bl
+            check_and_unlock_achievement(user_id, 'first_battle', total_battles)
+            check_and_unlock_achievement(user_id, 'fighter', total_battles)
+            check_and_unlock_achievement(user_id, 'champion', bw)
+            check_and_unlock_achievement(user_id, 'battle_streak', cbw)
+            
+            if event_data.get('perfect_win'):
+                check_and_unlock_achievement(user_id, 'dominator', 1)
+                
+        elif event_type == 'equipped_full':
+            if event_data.get('slots_filled', 0) >= 5:
+                if check_and_unlock_achievement(user_id, 'equipped', 5):
+                    unlocked_new.append('equipped')
+                    
+        elif event_type == 'inventory_check':
+            count = event_data.get('count', 0)
+            check_and_unlock_achievement(user_id, 'collector', count)
+            
+        elif event_type == 'daily_login':
+            c.execute("SELECT days_played FROM users WHERE id = %s", (user_id,))
+            days = (c.fetchone()[0] or 0) + 1
+            c.execute("UPDATE users SET days_played = %s WHERE id = %s", (days, user_id))
+            conn.commit()
+            check_and_unlock_achievement(user_id, 'veteran', days)
+        
+        check_and_unlock_achievement(user_id, 'first_million', int(user['balance']))
+        check_and_unlock_achievement(user_id, 'rich', int(user['balance']))
+        if user['balance'] > (user.get('highest_balance') or 0):
+            c.execute("UPDATE users SET highest_balance = %s WHERE id = %s", (user['balance'], user_id))
+            conn.commit()
+    
+    except Exception as e:
+        conn.rollback()
+    finally:
+        conn.close()
+    
+    return unlocked_new
