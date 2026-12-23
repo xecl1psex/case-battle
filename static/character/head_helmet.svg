@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" width="200" height="400">
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3e3e64"/><stop offset="1" stop-color="#1a1a32"/>
+    </linearGradient>
+    <linearGradient id="visor" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#00f2fe"/><stop offset=".5" stop-color="#4facfe"/><stop offset="1" stop-color="#00f2fe"/>
+    </linearGradient>
+    <filter id="gl" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <path d="M74 62 Q74 32 100 32 Q126 32 126 62 L126 76 Q126 88 112 88 L88 88 Q74 88 74 76 Z"
+        fill="url(#shell)" stroke="#0c0c1a" stroke-width="2"/>
+  <!-- гребень -->
+  <path d="M96 32 Q100 26 104 32 L104 44 L96 44 Z" fill="#101024" stroke="#0c0c1a" stroke-width="1.4"/>
+  <path d="M100 28 V42" stroke="#00f2fe" stroke-width="1.6" opacity=".9" filter="url(#gl)"/>
+  <!-- визор -->
+  <path d="M78 58 Q100 52 122 58 L122 72 Q100 78 78 72 Z" fill="#080812" stroke="#0c0c1a" stroke-width="1.6"/>
+  <path d="M81 60 Q100 55 119 60 L119 69 Q100 74 81 69 Z" fill="url(#visor)" opacity=".85" filter="url(#gl)"/>
+  <path d="M84 63 H116 M84 66 H116" stroke="#04121a" stroke-width="1" opacity=".6"/>
+  <!-- щёчные vents -->
+  <path d="M78 78 h10 M112 78 h10" stroke="#00f2fe" stroke-width="1.4" opacity=".6"/>
+  <!-- антенна -->
+  <rect x="124" y="40" width="4" height="20" rx="2" fill="#101024"/>
+  <circle cx="126" cy="38" r="3.4" fill="#f107a3" filter="url(#gl)"/>
+  <path d="M76 50 Q78 36 96 34" stroke="#00f2fe" stroke-width="1.4" opacity=".55" fill="none"/>
+</svg>
