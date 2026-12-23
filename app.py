@@ -2,7 +2,6 @@ import sys
 import subprocess
 import importlib
 import urllib.parse
-import math
 import random
 import os
 import time
@@ -15,8 +14,7 @@ def install_and_import(package):
         print(f"⚠️ Библиотека {package} не найдена. Скачиваю...")
         subprocess.check_call([sys.executable, "-m", "pip", "install", package])
 
-required = ["flask", "psycopg2-binary", "gunicorn", "werkzeug"]
-for lib in required:
+for lib in ["flask", "psycopg2-binary", "gunicorn", "werkzeug"]:
     install_and_import(lib)
 
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
@@ -24,23 +22,22 @@ import database
 
 app = Flask(__name__)
 
-# ★ ПРОВЕРКА SECRET_KEY НА ПРОДАКШЕНЕ ★
+# ★ SECRET_KEY: падение на проде без ключа ★
 secret_key = os.environ.get('SECRET_KEY')
 if not secret_key and os.environ.get('RENDER', '').lower() == 'true':
     print("❌ CRITICAL: SECRET_KEY не задан на продакшене!", file=sys.stderr)
     sys.exit(1)
 app.secret_key = secret_key or 'dev_fallback_key_only_for_local'
 
-# ★ ФИЛЬТР ФОРМАТИРОВАНИЯ ЧИСЕЛ ★
+# ★ Форматирование чисел ★
 def format_thousands(value):
     try:
         return f"{int(value):,}".replace(',', ' ')
     except (ValueError, TypeError):
         return str(value)
-
 app.jinja_env.filters['thousands'] = format_thousands
 
-# ★ ЗАПРЕТ КЕШИРОВАНИЯ ★
+# ★ Запрет кеширования ★
 @app.after_request
 def add_no_cache_headers(response):
     response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
@@ -48,12 +45,10 @@ def add_no_cache_headers(response):
     response.headers['Expires'] = '0'
     return response
 
-# ★ ИНИЦИАЛИЗАЦИЯ БД ★
+# ★ Инициализация БД ★
 database.init_db()
 database.init_equipped_table()
 database.init_achievements_db()
-
-# Добавляем недостающее поле для апгрейд-серии (если его нет)
 try:
     conn = database.get_connection()
     c = conn.cursor()
@@ -63,7 +58,7 @@ try:
 except Exception:
     pass
 
-# ★ RATE-LIMIT ★
+# ★ Rate-limit ★
 def check_rate_limit(user_id, action, max_requests=30, window_seconds=60):
     key = f"rate_{action}_{user_id}"
     now = time.time()
@@ -75,7 +70,7 @@ def check_rate_limit(user_id, action, max_requests=30, window_seconds=60):
     session[key].append(now)
     return True
 
-# ★ ОБНОВЛЕНИЕ ОНЛАЙН-СТАТУСА + DAILY LOGIN ★
+# ★ Онлайн-статус + daily login ★
 @app.before_request
 def update_online_status():
     if 'user_id' in session:
@@ -94,93 +89,130 @@ def update_online_status():
         except Exception:
             pass
 
-# ===== ИКОНКИ =====
-def get_icon(weapon_type, color_hex):
-    bg_color = "#1e1e2e"
-    outline_color = "#222" if color_hex == "#000000" else color_hex
+# ===== ИКОНКИ (новые неоновые) =====
+def get_icon(weapon_type, color_hex, rarity="common"):
+    accent = color_hex
+    glow_on = rarity in ("epic", "legendary", "mythic")
+    flt = ' filter="url(#g)"' if glow_on else ''
 
-    if weapon_type in ["Пистолет", "Пистолет-пулемёт"]:
-        svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80" width="100%" height="100%">
-            <rect width="100%" height="100%" fill="{bg_color}" rx="10"/>
-            <g stroke="{outline_color}" stroke-width="4.5" fill="none" stroke-linejoin="round" stroke-linecap="round">
-                <rect x="25" y="40" width="45" height="12" rx="2"/>
-                <rect x="70" y="44" width="4" height="4" rx="1"/>
-                <rect x="35" y="36" width="10" height="20" rx="2"/>
-                <path d="M 30 52 L 25 68 L 45 68 L 50 52 Z"/>
-            </g>
-        </svg>'''
+    defs = f'''<defs>
+      <linearGradient id="b" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#4a4a72"/><stop offset=".6" stop-color="#2a2a48"/><stop offset="1" stop-color="#15152a"/>
+      </linearGradient>
+      <linearGradient id="a" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="{accent}"/><stop offset="1" stop-color="{accent}" stop-opacity=".55"/>
+      </linearGradient>
+      <filter id="g" x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur stdDeviation="2.2" result="bl"/><feMerge><feMergeNode in="bl"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>'''
+
+    spark = ''
+    if rarity in ("legendary", "mythic"):
+        spark = f'''<path d="M16 12 l2.2 5 5 2.2 -5 2.2 -2.2 5 -2.2 -5 -5 -2.2 5 -2.2z" fill="{accent}" opacity=".9" filter="url(#g)"/>
+        <path d="M104 68 l1.8 4 4 1.8 -4 1.8 -1.8 4 -1.8 -4 -4 -1.8 4 -1.8z" fill="#ffffff" opacity=".85" filter="url(#g)"/>'''
+    if rarity == "mythic":
+        spark += f'<circle cx="60" cy="45" r="36" fill="none" stroke="{accent}" stroke-width="1" opacity=".35" filter="url(#g)"/>'
+
+    B = 'fill="url(#b)" stroke="#0b0b16" stroke-width="1.6" stroke-linejoin="round"'
+
+    if weapon_type == "Пистолет":
+        body = f'''
+        <path d="M30 32 h52 q4 0 4 4 v10 q0 4 -4 4 h-30 l-5 20 q-1 4 -5 4 h-10 q-4 0 -3 -4 l5 -20 h-4 q-4 0 -4 -4 v-10 q0 -4 4 -4z" {B}/>
+        <rect x="80" y="27" width="5" height="5" rx="1.5" fill="{accent}"/>
+        <rect x="34" y="35" width="44" height="4" rx="2" fill="url(#a)" opacity=".9"{flt}/>
+        <path d="M56 50 q1 9 -9 9" fill="none" stroke="{accent}" stroke-width="2" opacity=".8"/>'''
+    elif weapon_type == "Пистолет-пулемёт":
+        body = f'''
+        <rect x="32" y="34" width="46" height="16" rx="4" {B}/>
+        <rect x="78" y="38" width="18" height="7" rx="2.5" {B}/>
+        <path d="M50 50 h12 l-3 22 h-11z" {B}/>
+        <path d="M38 50 h9 l-2 14 h-9z" {B}/>
+        <path d="M32 40 h-12 q-4 0 -4 4 v8" fill="none" stroke="#2a2a48" stroke-width="4" stroke-linecap="round"/>
+        <rect x="86" y="26" width="4" height="8" rx="1.5" fill="{accent}"{flt}/>
+        <rect x="36" y="30" width="30" height="4" rx="2" fill="url(#a)" opacity=".9"{flt}/>'''
     elif weapon_type == "Дробовик":
-        svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 80" width="100%" height="100%">
-            <rect width="100%" height="100%" fill="{bg_color}" rx="10"/>
-            <g stroke="{outline_color}" stroke-width="4.5" fill="none" stroke-linejoin="round">
-                <rect x="20" y="40" width="80" height="12" rx="2"/>
-                <rect x="25" y="40" width="15" height="12" rx="2"/>
-                <rect x="75" y="52" width="12" height="16" rx="2"/>
-                <path d="M 90 40 L 110 40 L 110 52 L 90 52 Z"/>
-            </g>
-        </svg>'''
-    elif weapon_type in ["Винтовка", "Штурмовая винтовка"]:
-        svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 80" width="100%" height="100%">
-            <rect width="100%" height="100%" fill="{bg_color}" rx="10"/>
-            <g stroke="{outline_color}" stroke-width="4.5" fill="none" stroke-linejoin="round">
-                <rect x="20" y="40" width="85" height="12" rx="2"/>
-                <rect x="45" y="52" width="12" height="16" rx="2"/>
-                <rect x="80" y="52" width="12" height="16" rx="2"/>
-                <rect x="65" y="35" width="8" height="8" rx="2"/>
-                <path d="M 95 40 L 115 40 L 115 52 L 95 52 Z"/>
-            </g>
-        </svg>'''
+        body = f'''
+        <rect x="26" y="36" width="68" height="9" rx="3" {B}/>
+        <rect x="26" y="47" width="40" height="8" rx="3" {B}/>
+        <rect x="60" y="47" width="20" height="9" rx="3" fill="#20203a" stroke="#0b0b16" stroke-width="1.4"/>
+        <path d="M64 49 v5 M70 49 v5 M76 49 v5" stroke="#0b0b16" stroke-width="1.4"/>
+        <path d="M26 36 l-12 3 v14 l12 3z" {B}/>
+        <path d="M40 55 h10 l-3 14 h-9z" {B}/>
+        <rect x="30" y="38" width="58" height="2.5" fill="url(#a)" opacity=".9"{flt}/>'''
+    elif weapon_type in ("Винтовка", "Штурмовая винтовка"):
+        body = f'''
+        <path d="M14 34 h16 v20 h-13 q-3 0 -3 -3z" {B}/>
+        <rect x="30" y="32" width="42" height="18" rx="4" {B}/>
+        <path d="M46 50 h14 l-4 22 -12 -3z" {B}/>
+        <rect x="72" y="34" width="24" height="12" rx="3" {B}/>
+        <path d="M76 37 v6 M82 37 v6 M88 37 v6" stroke="#0b0b16" stroke-width="1.5"/>
+        <rect x="96" y="37" width="16" height="6" rx="2" {B}/>
+        <rect x="40" y="22" width="20" height="9" rx="3" fill="#101024" stroke="#0b0b16" stroke-width="1.4"/>
+        <circle cx="59" cy="26.5" r="3" fill="{accent}"{flt}/>
+        <rect x="34" y="35" width="34" height="3" fill="url(#a)" opacity=".9"{flt}/>'''
     elif weapon_type == "Снайперская":
-        svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 80" width="100%" height="100%">
-            <rect width="100%" height="100%" fill="{bg_color}" rx="10"/>
-            <g stroke="{outline_color}" stroke-width="4.5" fill="none" stroke-linejoin="round">
-                <rect x="20" y="40" width="125" height="12" rx="2"/>
-                <rect x="50" y="52" width="12" height="16" rx="2"/>
-                <rect x="105" y="52" width="12" height="16" rx="2"/>
-                <rect x="115" y="28" width="25" height="14" rx="2"/>
-                <path d="M 135 40 L 155 40 L 155 52 L 135 52 Z"/>
-            </g>
-        </svg>'''
+        body = f'''
+        <path d="M10 32 h18 v22 h-14 q-4 0 -4 -4z" {B}/>
+        <rect x="14" y="25" width="12" height="7" rx="2" {B}/>
+        <rect x="28" y="34" width="40" height="16" rx="4" {B}/>
+        <rect x="68" y="38" width="42" height="6" rx="2.5" {B}/>
+        <rect x="108" y="36" width="7" height="10" rx="2" {B}/>
+        <rect x="34" y="20" width="34" height="11" rx="5" fill="#0e1622" stroke="#0b0b16" stroke-width="1.4"/>
+        <circle cx="66" cy="25.5" r="4" fill="{accent}"{flt}/>
+        <path d="M74 44 l-7 16 M80 44 l7 16" stroke="#2a2a48" stroke-width="3" stroke-linecap="round"/>
+        <path d="M40 50 h12 l-2 14 h-10z" {B}/>
+        <rect x="32" y="37" width="32" height="2.5" fill="url(#a)" opacity=".9"{flt}/>'''
     elif weapon_type == "Нож":
-        svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="100%" height="100%">
-            <rect width="100%" height="100%" fill="{bg_color}" rx="10"/>
-            <g stroke="{outline_color}" stroke-width="4.5" fill="none" stroke-linejoin="round" stroke-linecap="round">
-                <polygon points="40,5 52,45 28,45"/>
-                <rect x="30" y="43" width="20" height="4" rx="1"/>
-                <rect x="35" y="45" width="10" height="25" rx="2"/>
-            </g>
-        </svg>'''
+        body = f'''
+        <path d="M64 14 L76 20 L60 54 L50 48 Z" {B}/>
+        <path d="M66 18 L58 50" stroke="#ffffff" stroke-width="1.2" opacity=".7"/>
+        <path d="M64 14 L76 20 L60 54" fill="none" stroke="{accent}" stroke-width="1.4"{flt}/>
+        <path d="M46 46 l16 8 -3 7 -16 -8z" fill="#20203a" stroke="#0b0b16" stroke-width="1.4"/>
+        <path d="M44 54 l14 7 -7 17 -13 -6z" fill="#14142a" stroke="#0b0b16" stroke-width="1.5"/>
+        <path d="M46 58 l10 5 M44 63 l10 5" stroke="{accent}" stroke-width="1" opacity=".6"/>
+        <circle cx="40" cy="74" r="3" fill="{accent}"{flt}/>'''
     elif weapon_type == "Перчатки":
-        svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="100%" height="100%">
-            <rect width="100%" height="100%" fill="{bg_color}" rx="10"/>
-            <g stroke="{outline_color}" stroke-width="4.5" fill="none" stroke-linejoin="round" stroke-linecap="round">
-                <path d="M 20 35 L 60 35 L 65 35 Q 70 35 70 45 Q 70 65 65 65 L 20 65 Q 15 65 15 45 Q 15 35 20 35 Z"/>
-                <path d="M 20 35 Q 10 35 10 45 Q 10 55 20 55"/>
-            </g>
-        </svg>'''
+        body = f'''
+        <path d="M46 26 h26 q7 0 7 7 v24 q0 7 -7 7 h-26 q-7 0 -7 -7 v-24 q0 -7 7 -7z" {B}/>
+        <path d="M39 34 q-9 2 -9 11 q0 7 9 7" {B}/>
+        <rect x="44" y="64" width="34" height="10" rx="3" fill="#101024" stroke="#0b0b16" stroke-width="1.4"/>
+        <circle cx="52" cy="33" r="2.4" fill="{accent}"{flt}/>
+        <circle cx="60" cy="31.5" r="2.4" fill="{accent}"{flt}/>
+        <circle cx="68" cy="33" r="2.4" fill="{accent}"{flt}/>
+        <path d="M50 46 h22 M50 52 h22" stroke="#0b0b16" stroke-width="1.5"/>
+        <rect x="46" y="28" width="30" height="3" fill="url(#a)" opacity=".9"{flt}/>'''
     elif weapon_type == "Торс":
-        svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="100%" height="100%">
-            <rect width="100%" height="100%" fill="{bg_color}" rx="10"/>
-            <rect x="20" y="20" width="40" height="45" rx="6" stroke="{outline_color}" stroke-width="3" fill="none"/>
-            <line x1="40" y1="20" x2="40" y2="65" stroke="{outline_color}" stroke-width="2"/>
-        </svg>'''
+        body = f'''
+        <path d="M42 20 l10 -6 h16 l10 6 8 8 -5 40 q-1 6 -8 6 h-26 q-7 0 -8 -6 l-5 -40z" {B}/>
+        <path d="M44 22 l8 10 M76 22 l-8 10" stroke="#0b0b16" stroke-width="3"/>
+        <path d="M60 16 v58" stroke="{accent}" stroke-width="1.4" opacity=".85"{flt}/>
+        <rect x="46" y="34" width="12" height="10" rx="2" fill="#20203a" stroke="#0b0b16" stroke-width="1.3"/>
+        <rect x="62" y="34" width="12" height="10" rx="2" fill="#20203a" stroke="#0b0b16" stroke-width="1.3"/>
+        <rect x="46" y="50" width="12" height="10" rx="2" fill="#20203a" stroke="#0b0b16" stroke-width="1.3"/>
+        <rect x="62" y="50" width="12" height="10" rx="2" fill="#20203a" stroke="#0b0b16" stroke-width="1.3"/>'''
     elif weapon_type == "Ноги":
-        svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="100%" height="100%">
-            <rect width="100%" height="100%" fill="{bg_color}" rx="10"/>
-            <rect x="25" y="20" width="12" height="45" rx="3" stroke="{outline_color}" stroke-width="3" fill="none"/>
-            <rect x="43" y="20" width="12" height="45" rx="3" stroke="{outline_color}" stroke-width="3" fill="none"/>
-        </svg>'''
+        body = f'''
+        <rect x="44" y="14" width="32" height="12" rx="3" {B}/>
+        <path d="M46 26 h13 l-2 48 h-13z" {B}/>
+        <path d="M61 26 h13 l2 48 h-13z" {B}/>
+        <rect x="56" y="16" width="8" height="6" rx="1.5" fill="{accent}"{flt}/>
+        <rect x="48" y="34" width="8" height="10" rx="2" fill="#20203a" stroke="#0b0b16" stroke-width="1.3"/>
+        <rect x="64" y="34" width="8" height="10" rx="2" fill="#20203a" stroke="#0b0b16" stroke-width="1.3"/>
+        <path d="M50 58 h8 M63 58 h8" stroke="{accent}" stroke-width="1.2" opacity=".7"/>'''
     elif weapon_type == "Голова":
-        svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="100%" height="100%">
-            <rect width="100%" height="100%" fill="{bg_color}" rx="10"/>
-            <circle cx="40" cy="40" r="22" stroke="{outline_color}" stroke-width="3" fill="none"/>
-            <path d="M 25 35 Q 40 25 55 35" stroke="{outline_color}" stroke-width="2" fill="none"/>
-        </svg>'''
+        body = f'''
+        <path d="M36 46 q0 -28 24 -28 q24 0 24 28 v6 q0 12 -14 12 h-20 q-14 0 -14 -12z" {B}/>
+        <path d="M40 42 q20 -7 40 0 v10 q-20 7 -40 0z" fill="#080812" stroke="#0b0b16" stroke-width="1.4"/>
+        <path d="M43 44 q17 -5 34 0 v6 q-17 5 -34 0z" fill="url(#a)" opacity=".9"{flt}/>
+        <path d="M60 18 v-6" stroke="#20203a" stroke-width="3"/>
+        <circle cx="60" cy="10" r="2.5" fill="{accent}"{flt}/>
+        <path d="M42 60 h10 M68 60 h10" stroke="{accent}" stroke-width="1.3" opacity=".7"/>'''
     else:
-        svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="100%" height="100%" fill="{bg_color}" rx="10"/><circle cx="40" cy="40" r="20" stroke="{outline_color}" stroke-width="4" fill="none"/></svg>'
+        body = f'<circle cx="60" cy="45" r="22" {B}/><circle cx="60" cy="45" r="10" fill="{accent}"{flt}/>'
 
-    encoded_svg = urllib.parse.quote(svg)
-    return f"data:image/svg+xml;charset=utf-8,{encoded_svg}"
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90" width="120" height="90">{defs}{body}{spark}</svg>'''
+    return f"data:image/svg+xml;charset=utf-8,{urllib.parse.quote(svg)}"
 
 # ===== ЦВЕТА И НАЗВАНИЯ =====
 RARITY_NAMES = {
@@ -197,14 +229,6 @@ SLOT_MAP = {
     "Винтовка": "weapon", "Штурмовая винтовка": "weapon", "Снайперская": "weapon",
     "Нож": "weapon", "Перчатки": "gloves", "Торс": "torso",
     "Ноги": "legs", "Голова": "headgear"
-}
-
-ITEM_SVG_MAP = {
-    "Торс": ["/static/character/torso_tactical.svg", "/static/character/torso_armor.svg"],
-    "Ноги": ["/static/character/legs_pants.svg", "/static/character/legs_shorts.svg"],
-    "Голова": ["/static/character/head_helmet.svg", "/static/character/head_cap.svg", "/static/character/head_mask.svg"],
-    "Дробовик": ["/static/character/weapon_shotgun.svg"],
-    "Пистолет-пулемёт": ["/static/character/weapon_smg.svg"]
 }
 
 # ===== ГЕНЕРАЦИЯ ПРЕДМЕТОВ =====
@@ -270,12 +294,7 @@ for t in WEAPON_TYPES:
             noun = random.choice(NOUNS)
             name = f"{t} «{adj} {noun}»"
             color = RARITY_COLORS[r]
-            
-            if t in ITEM_SVG_MAP:
-                image = random.choice(ITEM_SVG_MAP[t])
-            else:
-                image = get_icon(t, color)
-            
+            image = get_icon(t, color, r)
             ALL_ITEMS.append({
                 "name": name, "type": t, "price": price, "rarity": r,
                 "image": image, "slot": SLOT_MAP.get(t)
@@ -283,7 +302,30 @@ for t in WEAPON_TYPES:
 
 ALL_ITEMS.sort(key=lambda x: x['price'])
 
-# ===== ГЕНЕРАЦИЯ ДРОП-ЛИСТА КЕЙСА =====
+# ★ Миграция: перерисовать иконки у существующих предметов ★
+def refresh_inventory_icons():
+    lookup = {}
+    for it in ALL_ITEMS:
+        lookup[(it['name'], float(it['price']), it['rarity'])] = it['image']
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        c.execute("SELECT id, name, price, rarity FROM inventory")
+        rows = c.fetchall()
+        for rid, name, price, rarity in rows:
+            clean = name.replace(' (Апгрейд)', '')
+            img = lookup.get((clean, float(price), rarity))
+            if img:
+                c.execute("UPDATE inventory SET image = %s WHERE id = %s", (img, rid))
+        conn.commit()
+        conn.close()
+        print(f"✅ Обновлены иконки у {len(rows)} предметов")
+    except Exception as e:
+        print("⚠️ icon refresh skipped:", e)
+
+refresh_inventory_icons()
+
+# ===== ГЕНЕРАЦИЯ ДРОП-ЛИСТА =====
 def generate_case_drop(case_price, items_count=50):
     if case_price <= 20:
         min_multiplier, abs_min_price, max_multiplier, cheap_threshold, trash_ratio = 0.05, 0.0, 5, 0.8, 0.70
@@ -313,8 +355,8 @@ def generate_case_drop(case_price, items_count=50):
     jackpot_candidates = [item for item in ALL_ITEMS if jackpot_range[0] <= item['price'] <= jackpot_range[1]]
     random.shuffle(jackpot_candidates)
     jackpots = jackpot_candidates[:3]
-    
     normal_count = items_count - len(jackpots)
+    
     valid_items = [item for item in ALL_ITEMS if min_price <= item['price'] <= max_price and item not in jackpots]
     if len(valid_items) < normal_count:
         valid_items = [item for item in ALL_ITEMS if min_price <= item['price'] <= case_price * (max_multiplier + 5) and item not in jackpots]
@@ -323,18 +365,12 @@ def generate_case_drop(case_price, items_count=50):
     
     cheap_items = [item for item in valid_items if item['price'] <= case_price * cheap_threshold]
     random.shuffle(cheap_items)
-    
-    normal_pool = []
-    cheap_count = int(normal_count * trash_ratio)
-    for i in range(min(cheap_count, len(cheap_items))):
-        normal_pool.append(cheap_items[i])
-    
+    normal_pool = cheap_items[:min(int(normal_count * trash_ratio), len(cheap_items))]
     remaining = normal_count - len(normal_pool)
     if remaining > 0:
         other_items = [item for item in valid_items if item not in normal_pool]
         random.shuffle(other_items)
         normal_pool.extend(other_items[:remaining])
-    
     while len(normal_pool) < normal_count:
         normal_pool.append(random.choice(ALL_ITEMS))
     
@@ -343,20 +379,16 @@ def generate_case_drop(case_price, items_count=50):
     
     weights = [1000 / ((item['price'] + 1) ** 0.45) * random.uniform(0.9, 1.1) for item in selected]
     total_weight = sum(weights)
-    raw_chances = [(w / total_weight) * 100 for w in weights]
-    chances = [round(c, 2) for c in raw_chances]
-    
+    chances = [round((w / total_weight) * 100, 2) for w in weights]
     diff = 100.0 - sum(chances)
     if diff != 0:
         chances[-1] = round(chances[-1] + diff, 2)
     chances = [float(f"{c:.2f}") for c in chances]
     
-    drop_list = []
-    for i, item in enumerate(selected):
-        drop_list.append({
-            "name": item["name"], "type": item["type"], "price": item["price"],
-            "chance": chances[i], "rarity": item["rarity"], "image": item["image"]
-        })
+    drop_list = [{
+        "name": item["name"], "type": item["type"], "price": item["price"],
+        "chance": chances[i], "rarity": item["rarity"], "image": item["image"]
+    } for i, item in enumerate(selected)]
     drop_list.sort(key=lambda x: x["chance"], reverse=True)
     return drop_list
 
@@ -389,9 +421,8 @@ CASES = {
     "omega": {"name": "Омега-кейс", "price": 1000000, "image": get_icon("Штурмовая винтовка", "#ff0000"), "drop_list": generate_case_drop(1000000, 50)}
 }
 
-# ===== BATTLE MODE =====
+# ===== BATTLE =====
 AUTO_OPEN_AFTER = 45
-BATTLE_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 def roll_case_drop(case_type):
     case = CASES[case_type]
@@ -411,16 +442,14 @@ def index():
     user_data = database.get_user_data(session['user_id'])
     if not user_data:
         return redirect(url_for('login_page'))
-    feed = database.get_drop_feed(15)
-    online_users = database.get_online_users()
-    return render_template('index.html', balance=user_data['balance'], feed=feed, now=time.time(), online_users=online_users, page='home')
+    return render_template('index.html', balance=user_data['balance'], feed=database.get_drop_feed(15),
+                           now=time.time(), online_users=database.get_online_users(),
+                           display_name=user_data['display_name'], page='home')
 
 @app.route('/login', methods=['GET', 'POST'])
 def login_page():
     if request.method == 'POST':
-        username = request.form.get('username')
-        password = request.form.get('password')
-        result = database.login_user(username, password)
+        result = database.login_user(request.form.get('username'), request.form.get('password'))
         if result['success']:
             session['user_id'] = result['user_id']
             return redirect(url_for('index'))
@@ -429,12 +458,7 @@ def login_page():
 
 @app.route('/register', methods=['POST'])
 def register_page():
-    username = request.form.get('username')
-    password = request.form.get('password')
-    display_name = request.form.get('display_name')
-    if not display_name:
-        return render_template('login.html', error="Введите отображаемый ник!")
-    result = database.register_user(username, password, display_name)
+    result = database.register_user(request.form.get('username'), request.form.get('password'), request.form.get('display_name'))
     if result['success']:
         session['user_id'] = result['user_id']
         return redirect(url_for('index'))
@@ -452,9 +476,8 @@ def cases():
     user_data = database.get_user_data(session['user_id'])
     if not user_data:
         return redirect(url_for('login_page'))
-    feed = database.get_drop_feed(15)
-    online_users = database.get_online_users()
-    return render_template('cases.html', cases=CASES, balance=user_data['balance'], feed=feed, now=time.time(), online_users=online_users, page='cases')
+    return render_template('cases.html', cases=CASES, balance=user_data['balance'], feed=database.get_drop_feed(15),
+                           now=time.time(), online_users=database.get_online_users(), page='cases')
 
 @app.route('/case/<case_type>')
 def case_page(case_type):
@@ -466,10 +489,9 @@ def case_page(case_type):
     user_data = database.get_user_data(session['user_id'])
     if not user_data:
         return redirect(url_for('login_page'))
-    feed = database.get_drop_feed(15)
-    online_users = database.get_online_users()
     return render_template('case_page.html', case=case, case_type=case_type, balance=user_data['balance'],
-                          RARITY_COLORS=RARITY_COLORS, RARITY_NAMES=RARITY_NAMES, feed=feed, now=time.time(), online_users=online_users, page='cases')
+                           RARITY_COLORS=RARITY_COLORS, RARITY_NAMES=RARITY_NAMES, feed=database.get_drop_feed(15),
+                           now=time.time(), online_users=database.get_online_users(), page='cases')
 
 @app.route('/upgrade')
 def upgrade():
@@ -478,10 +500,9 @@ def upgrade():
     user_data = database.get_user_data(session['user_id'])
     if not user_data:
         return redirect(url_for('login_page'))
-    feed = database.get_drop_feed(15)
-    online_users = database.get_online_users()
-    return render_template('upgrade.html', inventory=database.get_inventory(session['user_id']), all_skins=ALL_ITEMS, balance=user_data['balance'],
-                          RARITY_COLORS=RARITY_COLORS, RARITY_NAMES=RARITY_NAMES, feed=feed, now=time.time(), online_users=online_users, page='upgrade')
+    return render_template('upgrade.html', inventory=database.get_inventory(session['user_id']), all_skins=ALL_ITEMS,
+                           balance=user_data['balance'], RARITY_COLORS=RARITY_COLORS, RARITY_NAMES=RARITY_NAMES,
+                           feed=database.get_drop_feed(15), now=time.time(), online_users=database.get_online_users(), page='upgrade')
 
 @app.route('/contracts')
 def contracts():
@@ -490,10 +511,9 @@ def contracts():
     user_data = database.get_user_data(session['user_id'])
     if not user_data:
         return redirect(url_for('login_page'))
-    feed = database.get_drop_feed(15)
-    online_users = database.get_online_users()
-    return render_template('contracts.html', inventory=database.get_inventory(session['user_id']), all_skins=ALL_ITEMS, balance=user_data['balance'],
-                          RARITY_COLORS=RARITY_COLORS, RARITY_NAMES=RARITY_NAMES, feed=feed, now=time.time(), online_users=online_users, page='contracts')
+    return render_template('contracts.html', inventory=database.get_inventory(session['user_id']), all_skins=ALL_ITEMS,
+                           balance=user_data['balance'], RARITY_COLORS=RARITY_COLORS, RARITY_NAMES=RARITY_NAMES,
+                           feed=database.get_drop_feed(15), now=time.time(), online_users=database.get_online_users(), page='contracts')
 
 @app.route('/profile')
 def profile():
@@ -502,12 +522,11 @@ def profile():
     user_data = database.get_user_data(session['user_id'])
     if not user_data:
         return redirect(url_for('login_page'))
-    inventory = database.get_inventory(session['user_id'])
-    feed = database.get_drop_feed(20)
-    online_users = database.get_online_users()
-    return render_template('profile.html', stats=user_data, inventory=inventory, balance=user_data['balance'], feed=feed,
-                          RARITY_COLORS=RARITY_COLORS, RARITY_NAMES=RARITY_NAMES, now=time.time(), online_users=online_users, page='profile',
-                          display_name=user_data['display_name'])
+    return render_template('profile.html', stats=user_data, inventory=database.get_inventory(session['user_id']),
+                           balance=user_data['balance'], feed=database.get_drop_feed(20),
+                           RARITY_COLORS=RARITY_COLORS, RARITY_NAMES=RARITY_NAMES, now=time.time(),
+                           online_users=database.get_online_users(), page='profile',
+                           display_name=user_data['display_name'])
 
 @app.route('/battle')
 def battle_lobby():
@@ -517,9 +536,8 @@ def battle_lobby():
     if not user_data:
         return redirect(url_for('login_page'))
     return render_template('battle.html', cases=CASES, balance=user_data['balance'],
-                           display_name=user_data['display_name'],
-                           feed=database.get_drop_feed(15), now=time.time(),
-                           online_users=database.get_online_users(), page='battle')
+                           display_name=user_data['display_name'], feed=database.get_drop_feed(15),
+                           now=time.time(), online_users=database.get_online_users(), page='battle')
 
 @app.route('/achievements')
 def achievements_page():
@@ -532,20 +550,16 @@ def achievements_page():
     summary = database.get_achievements_summary(session['user_id'])
     categories = {}
     for a in achievements:
-        cat = a['category']
-        if cat not in categories:
-            categories[cat] = []
-        categories[cat].append(a)
+        categories.setdefault(a['category'], []).append(a)
     category_names = {
         'cases': '📦 Кейсы', 'rarity': '✨ Редкость', 'money': '💰 Деньги',
         'upgrade': '⬆️ Апгрейды', 'contract': '📜 Контракты',
         'battle': '⚔️ Баттлы', 'other': '🎯 Прочее'
     }
     return render_template('achievements.html', categories=categories, category_names=category_names,
-                          summary=summary, balance=user_data['balance'],
-                          display_name=user_data['display_name'],
-                          feed=database.get_drop_feed(15), now=time.time(),
-                          online_users=database.get_online_users(), page='achievements')
+                           summary=summary, balance=user_data['balance'], display_name=user_data['display_name'],
+                           feed=database.get_drop_feed(15), now=time.time(),
+                           online_users=database.get_online_users(), page='achievements')
 
 @app.route('/leaderboard')
 def leaderboard_page():
@@ -553,18 +567,11 @@ def leaderboard_page():
         return redirect(url_for('login_page'))
     user_data = database.get_user_data(session['user_id'])
     category = request.args.get('cat', 'balance')
-    valid_cats = ['balance', 'total_won', 'cases_opened', 'battle_wins']
-    if category not in valid_cats:
+    if category not in ['balance', 'total_won', 'cases_opened', 'battle_wins']:
         category = 'balance'
-    column_map = {
-        'balance': 'balance', 'total_won': 'total_won',
-        'cases_opened': 'cases_opened', 'battle_wins': 'battle_wins'
-    }
+    column_map = {'balance': 'balance', 'total_won': 'total_won', 'cases_opened': 'cases_opened', 'battle_wins': 'battle_wins'}
     column = column_map[category]
-    cat_names = {
-        'balance': '💰 По балансу', 'total_won': '🏆 По выиграно',
-        'cases_opened': '📦 По кейсам', 'battle_wins': '⚔️ По победам'
-    }
+    cat_names = {'balance': '💰 По балансу', 'total_won': '🏆 По выиграно', 'cases_opened': '📦 По кейсам', 'battle_wins': '⚔️ По победам'}
     conn = database.get_connection()
     c = conn.cursor()
     c.execute(f"SELECT id, display_name, {column} FROM users ORDER BY {column} DESC LIMIT 50")
@@ -573,12 +580,11 @@ def leaderboard_page():
     my_rank = c.fetchone()[0]
     conn.close()
     return render_template('leaderboard.html', top=top, my_rank=my_rank, category=category,
-                          cat_name=cat_names[category], cat_names=cat_names,
-                          balance=user_data['balance'], display_name=user_data['display_name'],
-                          feed=database.get_drop_feed(15), now=time.time(),
-                          online_users=database.get_online_users(), page='leaderboard')
+                           cat_name=cat_names[category], cat_names=cat_names, balance=user_data['balance'],
+                           display_name=user_data['display_name'], feed=database.get_drop_feed(15),
+                           now=time.time(), online_users=database.get_online_users(), page='leaderboard')
 
-# ===== API: КЕЙСЫ (с рулеткой) =====
+# ===== API: КЕЙСЫ =====
 @app.route('/api/open_case', methods=['POST'])
 def open_case():
     if 'user_id' not in session:
@@ -586,12 +592,10 @@ def open_case():
     user_id = session['user_id']
     if not check_rate_limit(user_id, 'open_case', max_requests=30, window_seconds=60):
         return jsonify({"success": False, "message": "Слишком много запросов. Подождите минуту."})
-    
     case_type = request.json.get('case_type')
     case = CASES.get(case_type)
     if not case:
         return jsonify({"success": False, "message": "Кейс не найден"})
-    
     user_data = database.get_user_data(user_id)
     if not user_data:
         return jsonify({"success": False, "message": "Пользователь не найден"})
@@ -613,27 +617,18 @@ def open_case():
     
     reel_items = []
     for i in range(60):
-        if i == 45:
-            reel_items.append(won_item)
-        else:
-            reel_items.append(random.choice(case['drop_list']))
+        reel_items.append(won_item if i == 45 else random.choice(case['drop_list']))
     
     new_item_id = database.add_item(user_id, won_item['name'], won_item['price'], won_item['rarity'], won_item.get('image', ''))
     database.update_stats(user_id, spent=case['price'], won=won_item['price'], cases=1, spent_cases=case['price'], won_cases=won_item['price'])
     database.add_transaction(user_id, 'case_win', won_item['price'], new_balance, f"Выбит скин: {won_item['name']}")
     database.add_drop_feed(user_id, user_data['display_name'], won_item['name'], won_item['price'], won_item.get('image', ''), case['name'])
     
-    # Ачивки
-    database.run_achievement_checks(user_id, 'case_opened', {
-        'rarity': won_item['rarity'], 'item_price': won_item['price'], 'case_price': case['price']
-    })
-    inv_count = len(database.get_inventory(user_id))
-    database.run_achievement_checks(user_id, 'inventory_check', {'count': inv_count})
+    database.run_achievement_checks(user_id, 'case_opened', {'rarity': won_item['rarity'], 'item_price': won_item['price'], 'case_price': case['price']})
+    database.run_achievement_checks(user_id, 'inventory_check', {'count': len(database.get_inventory(user_id))})
     
-    return jsonify({
-        "success": True, "item": won_item, "item_id": new_item_id,
-        "balance": database.get_user_data(user_id)['balance'], "reel": reel_items
-    })
+    return jsonify({"success": True, "item": won_item, "item_id": new_item_id,
+                    "balance": database.get_user_data(user_id)['balance'], "reel": reel_items})
 
 # ===== API: АПГРЕЙД =====
 @app.route('/api/upgrade', methods=['POST'])
@@ -645,35 +640,26 @@ def upgrade_item():
     source_item_ids = data.get('source_item_ids', [])
     target_item_name = data.get('target_item_name')
     target_item_price = data.get('target_item_price')
-    
     if len(source_item_ids) < 1 or len(source_item_ids) > 6:
         return jsonify({"success": False, "message": "Выберите от 1 до 6 скинов"})
-    
     inventory = database.get_inventory(user_id)
     source_items = [i for i in inventory if i['id'] in source_item_ids]
     if len(source_items) != len(source_item_ids):
         return jsonify({"success": False, "message": "Некоторые скины не найдены"})
-    
     target_item = next((s for s in ALL_ITEMS if s['name'] == target_item_name and s['price'] == target_item_price), None)
     if not target_item:
         return jsonify({"success": False, "message": "Целевой скин не найден"})
-    
     current_price = sum(int(i['price']) for i in source_items)
     target_price = int(target_item['price'])
     if target_price <= current_price:
         return jsonify({"success": False, "message": "Целевой скин должен быть дороже суммы выбранных"})
-    
-    raw_chance = (current_price / target_price) * 100
-    chance = round(min(raw_chance, 95), 2)
+    chance = round(min((current_price / target_price) * 100, 95), 2)
     if chance <= 0:
         return jsonify({"success": False, "message": "Шанс 0.00%!"})
-    
     final_roll = random.uniform(0, 100)
     success = final_roll <= chance
-    
     user_data = database.get_user_data(user_id)
     balance_after = user_data['balance']
-    
     if success:
         for item in source_items:
             database.remove_item(user_id, item['id'])
@@ -685,18 +671,13 @@ def upgrade_item():
     else:
         for item in source_items:
             database.remove_item(user_id, item['id'])
-        message = f"💥 Апгрейд провалился!"
+        message = "💥 Апгрейд провалился! Все выбранные скины сгорели."
         database.add_transaction(user_id, 'upgrade_fail', -current_price, balance_after, "Апгрейд провален")
         database.update_stats(user_id, spent=current_price, won=0, upgrades=1, spent_upgrades=current_price, won_upgrades=0)
-    
     database.run_achievement_checks(user_id, 'upgrade_done', {'success': success, 'chance': chance})
-    
-    return jsonify({
-        "success": True, "chance": chance, "final_roll": final_roll,
-        "is_win": success, "message": message,
-        "balance": database.get_user_data(user_id)['balance'],
-        "inventory": database.get_inventory(user_id)
-    })
+    return jsonify({"success": True, "chance": chance, "final_roll": final_roll, "is_win": success,
+                    "message": message, "balance": database.get_user_data(user_id)['balance'],
+                    "inventory": database.get_inventory(user_id)})
 
 # ===== API: ПРОДАЖА =====
 @app.route('/api/sell_item', methods=['POST'])
@@ -705,60 +686,50 @@ def sell_item():
         return jsonify({"success": False, "message": "Не авторизован"})
     user_id = session['user_id']
     item_id = request.json.get('item_id')
-    
     inventory = database.get_inventory(user_id)
     item = next((i for i in inventory if i['id'] == item_id), None)
     if not item:
         return jsonify({"success": False, "message": "Предмет не найден"})
-    
     price = item['price']
     database.remove_item(user_id, item_id)
     database.update_balance(user_id, price)
     user_data = database.get_user_data(user_id)
     database.add_transaction(user_id, 'sell', price, user_data['balance'], f"Продажа: {item['name']}")
-    
     database.run_achievement_checks(user_id, 'item_sold', {'price': price})
-    
-    return jsonify({"success": True, "price": price, "balance": database.get_user_data(user_id)['balance']})
+    return jsonify({"success": True, "price": price, "balance": user_data['balance']})
 
 @app.route('/api/sell_all', methods=['POST'])
 def sell_all():
     if 'user_id' not in session:
         return jsonify({"success": False, "message": "Не авторизован"})
     user_id = session['user_id']
-    inventory = database.get_inventory(user_id)
     total = 0
-    for item in inventory:
+    for item in database.get_inventory(user_id):
         total += database.sell_item(user_id, item['id'])
     return jsonify({"success": True, "total": total, "balance": database.get_user_data(user_id)['balance']})
 
-# ===== API: ПОПОЛНЕНИЕ =====
+# ===== API: ПОПОЛНЕНИЕ / БАЛАНС =====
 @app.route('/api/deposit', methods=['POST'])
 def deposit():
     if 'user_id' not in session:
         return jsonify({"success": False, "message": "Не авторизован"})
     user_id = session['user_id']
-    data = request.json
-    amount = int(data.get('amount', 0))
+    amount = int(request.json.get('amount', 0))
     if amount <= 0:
         return jsonify({"success": False, "message": "Сумма должна быть больше 0"})
     if amount > 1000000:
         return jsonify({"success": False, "message": "Слишком большая сумма"})
-    
     user_data = database.get_user_data(user_id)
     database.update_balance(user_id, amount)
     database.add_transaction(user_id, 'deposit', amount, user_data['balance'] + amount, "Пополнение баланса")
     return jsonify({"success": True, "balance": database.get_user_data(user_id)['balance']})
 
-# ===== API: БАЛАНС =====
 @app.route('/api/balance', methods=['GET'])
 def get_balance_api():
     if 'user_id' not in session:
         return jsonify({"balance": 0})
     user_data = database.get_user_data(session['user_id'])
-    if not user_data:
-        return jsonify({"balance": 0})
-    return jsonify({"balance": user_data['balance']})
+    return jsonify({"balance": user_data['balance'] if user_data else 0})
 
 # ===== API: КОНТРАКТЫ =====
 @app.route('/api/contract', methods=['POST'])
@@ -769,79 +740,57 @@ def contract():
     data = request.json
     item_ids = data.get('item_ids', [])
     difficulty = data.get('difficulty', 'medium')
-    
     if len(item_ids) < 3 or len(item_ids) > 10:
         return jsonify({"success": False, "message": "От 3 до 10 предметов"})
-    
     inventory = database.get_inventory(user_id)
     selected_items = [i for i in inventory if i['id'] in item_ids]
     if len(selected_items) != len(item_ids):
         return jsonify({"success": False, "message": "Некоторые предметы не найдены"})
-    
     total_value = sum(i['price'] for i in selected_items)
-    risk_levels = {
-        'easy': {'multiplier': 1.2, 'success_chance': 80},
-        'medium': {'multiplier': 1.5, 'success_chance': 50},
-        'hard': {'multiplier': 5.0, 'success_chance': 20}
-    }
+    risk_levels = {'easy': {'multiplier': 1.2, 'success_chance': 80}, 'medium': {'multiplier': 1.5, 'success_chance': 50}, 'hard': {'multiplier': 5.0, 'success_chance': 20}}
     level = risk_levels[difficulty]
     is_success = random.randint(1, 100) <= level['success_chance']
-    
     if is_success:
         final_value = total_value * level['multiplier'] * random.uniform(0.85, 1.0)
     else:
         final_value = total_value * random.uniform(0.1, 0.6)
     final_value = max(10, round(final_value, 0))
-    
     user_data = database.get_user_data(user_id)
-    balance_after = user_data['balance']
     for item_id in item_ids:
         database.remove_item(user_id, item_id)
-    
     closest_item = min(ALL_ITEMS, key=lambda x: abs(x['price'] - final_value))
     database.add_item(user_id, closest_item['name'], closest_item['price'], closest_item['rarity'], closest_item.get('image', ''))
     message = f"🎉 Ты получил {closest_item['name']} ({closest_item['price']} монет)!"
     if closest_item['price'] < total_value:
         message = f"😔 Ты получил {closest_item['name']} ({closest_item['price']} монет) (не окупилось)"
-    
-    database.add_transaction(user_id, 'contract', closest_item['price'], balance_after, f"Контракт: {closest_item['name']}")
+    database.add_transaction(user_id, 'contract', closest_item['price'], user_data['balance'], f"Контракт: {closest_item['name']}")
     database.update_stats(user_id, spent=total_value, won=closest_item['price'], contracts=1, spent_contracts=total_value, won_contracts=closest_item['price'])
     database.add_drop_feed(user_id, user_data['display_name'], closest_item['name'], closest_item['price'], closest_item.get('image', ''), "Контракт")
-    
     database.run_achievement_checks(user_id, 'contract_done', {'success': is_success, 'difficulty': difficulty})
-    
-    return jsonify({
-        "success": True, "message": message, "old_value": total_value,
-        "new_value": closest_item['price'], "item": closest_item,
-        "balance": database.get_user_data(user_id)['balance'],
-        "inventory": database.get_inventory(user_id)
-    })
+    return jsonify({"success": True, "message": message, "old_value": total_value, "new_value": closest_item['price'],
+                    "item": closest_item, "balance": database.get_user_data(user_id)['balance'],
+                    "inventory": database.get_inventory(user_id)})
 
-# ===== API: ТРАНЗАКЦИИ =====
+# ===== API: ПРОЧЕЕ =====
 @app.route('/api/transactions', methods=['GET'])
 def get_transactions():
     if 'user_id' not in session:
         return jsonify({"success": False, "message": "Не авторизован"})
-    history = database.get_transactions(session['user_id'], limit=30)
-    return jsonify({"success": True, "transactions": history})
+    return jsonify({"success": True, "transactions": database.get_transactions(session['user_id'], limit=30)})
 
-# ===== API: СБРОС АККАУНТА =====
 @app.route('/api/reset_account', methods=['POST'])
 def reset_account():
     if 'user_id' not in session:
         return jsonify({"success": False, "message": "Не авторизован"})
     user_id = session['user_id']
-    inventory = database.get_inventory(user_id)
-    for item in inventory:
+    for item in database.get_inventory(user_id):
         database.remove_item(user_id, item['id'])
     user_data = database.get_user_data(user_id)
-    current_balance = user_data['balance']
-    database.update_balance(user_id, -current_balance)
+    database.update_balance(user_id, -user_data['balance'])
     database.update_balance(user_id, 1000)
     database.reset_user_stats(user_id)
     return jsonify({"success": True, "message": "Аккаунт сброшен. Выдано 1000 монет!", "balance": 1000})
 
-# ===== API: ДРОП-ЛЕНТА =====
 @app.route('/api/drop_feed_json', methods=['GET'])
 def drop_feed_json():
     feed = database.get_drop_feed(15)
@@ -867,12 +816,10 @@ def api_equip():
     item_id = request.json.get('item_id')
     if not item_id:
         return jsonify({"success": False, "message": "item_id не указан"})
-    
     inv = database.get_inventory(uid)
     item = next((i for i in inv if i['id'] == item_id), None)
     if not item:
         return jsonify({"success": False, "message": "Предмет не найден"})
-    
     result = database.equip_item(uid, item_id, item['type'])
     if result['success']:
         equipped = database.get_equipped(uid)
@@ -885,18 +832,16 @@ def api_equip():
 def api_unequip():
     if 'user_id' not in session:
         return jsonify({"success": False, "message": "Не авторизован"})
-    uid = session['user_id']
     slot = request.json.get('slot')
     if not slot:
         return jsonify({"success": False, "message": "slot не указан"})
-    return jsonify(database.unequip_item(uid, slot))
+    return jsonify(database.unequip_item(session['user_id'], slot))
 
 @app.route('/api/get_equipped', methods=['GET'])
 def api_get_equipped():
     if 'user_id' not in session:
         return jsonify({"equipped": {}})
-    equipped = database.get_equipped_items_full(session['user_id'])
-    return jsonify({"equipped": equipped})
+    return jsonify({"equipped": database.get_equipped_items_full(session['user_id'])})
 
 # ===== API: БАТТЛЫ =====
 @app.route('/api/battle/create', methods=['POST'])
