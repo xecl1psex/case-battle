@@ -1,249 +1,224 @@
-{% extends "base.html" %}
-
-{% block content %}
-<div style="max-width: 1200px; margin: 0 auto;">
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Контракты — CaseBattle</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .contracts-container { max-width: 1400px; margin: 0 auto; padding: 32px 24px; }
+    .contracts-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 32px; flex-wrap: wrap; gap: 16px;
+    }
+    .contracts-header h1 {
+      font-size: 36px; font-weight: 800;
+      background: var(--gradient-primary);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .balance-display {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 12px; padding: 12px 24px; font-size: 18px; font-weight: 700;
+    }
+    .balance-display span { color: var(--accent-cyan); }
     
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
-        <h2 style="font-size: 24px; font-weight: 700;">🔄 Контракты</h2>
-        <div style="color: #8899aa; font-size: 13px;">
-            Обменяй скины и получи что-то лучше!
-        </div>
+    .contracts-layout {
+      display: grid; grid-template-columns: 2fr 1fr;
+      gap: 24px;
+    }
+    .contracts-panel {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 20px; padding: 24px;
+    }
+    .contracts-panel h2 {
+      font-size: 18px; font-weight: 700; margin-bottom: 16px;
+      color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    
+    .items-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px; max-height: 500px; overflow-y: auto;
+    }
+    .contract-item {
+      background: rgba(0,0,0,0.3); border: 2px solid var(--border-color);
+      border-radius: 12px; padding: 12px; text-align: center;
+      cursor: pointer; transition: all 0.3s ease;
+    }
+    .contract-item:hover { border-color: var(--accent-cyan); transform: translateY(-2px); }
+    .contract-item.selected { border-color: var(--accent-cyan); box-shadow: 0 0 16px rgba(0, 242, 254, 0.4); }
+    .contract-item img { width: 100%; height: 70px; object-fit: contain; margin-bottom: 8px; }
+    .contract-item .name { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .contract-item .price { font-size: 12px; color: var(--accent-cyan); font-weight: 700; }
+    
+    .difficulty-selector { margin-bottom: 24px; }
+    .difficulty-btn {
+      display: block; width: 100%; padding: 16px; margin-bottom: 12px;
+      background: rgba(0,0,0,0.3); border: 2px solid var(--border-color);
+      border-radius: 12px; cursor: pointer; text-align: left;
+      transition: all 0.3s ease; color: var(--text-primary);
+    }
+    .difficulty-btn:hover { border-color: var(--accent-cyan); }
+    .difficulty-btn.selected { border-color: var(--accent-cyan); box-shadow: 0 0 16px rgba(0, 242, 254, 0.3); }
+    .difficulty-btn .diff-name { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .difficulty-btn .diff-info { font-size: 12px; color: var(--text-secondary); }
+    .difficulty-btn.easy { border-left: 4px solid var(--success); }
+    .difficulty-btn.medium { border-left: 4px solid var(--warning); }
+    .difficulty-btn.hard { border-left: 4px solid var(--danger); }
+    
+    .contract-summary {
+      background: rgba(0,0,0,0.3); border-radius: 12px; padding: 20px;
+      margin-bottom: 20px;
+    }
+    .summary-row {
+      display: flex; justify-content: space-between; margin-bottom: 12px;
+      font-size: 14px;
+    }
+    .summary-row .lbl { color: var(--text-secondary); }
+    .summary-row .val { font-weight: 700; color: var(--text-primary); }
+    .summary-row .val.highlight { color: var(--accent-cyan); font-size: 18px; }
+    
+    .contract-btn {
+      width: 100%; background: var(--gradient-accent); border: none;
+      color: #fff; font-size: 16px; font-weight: 800; padding: 16px;
+      border-radius: 12px; cursor: pointer; text-transform: uppercase;
+      letter-spacing: 0.08em; box-shadow: var(--shadow-glow-magenta);
+      transition: all 0.3s ease;
+    }
+    .contract-btn:hover { transform: translateY(-3px); box-shadow: 0 0 40px rgba(241, 7, 163, 0.5); }
+    .contract-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    
+    @media (max-width: 968px) {
+      .contracts-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <a href="/">Главная</a>
+    <a href="/cases">Кейсы</a>
+    <a href="/upgrade">Апгрейд</a>
+    <a href="/contracts" class="active">Контракты</a>
+    <a href="/battle">Баттлы</a>
+    <a href="/leaderboard">Топ</a>
+    <a href="/achievements">Достижения</a>
+    <a href="/profile">Профиль</a>
+    <a href="/logout">Выйти</a>
+    <button id="sound-toggle" class="sound-btn" onclick="toggleSound()">🔊</button>
+  </nav>
+  
+  <div class="contracts-container">
+    <div class="contracts-header">
+      <h1>🔄 Контракты</h1>
+      <div class="balance-display">Баланс: <span>{{ balance|thousands }}</span> ₽</div>
     </div>
-
-    <!-- ВЫБОР СЛОЖНОСТИ -->
-    <div style="display: flex; gap: 15px; margin-bottom: 25px; flex-wrap: wrap;">
-        <div onclick="setDifficulty('easy')" id="diff-easy" style="flex: 1; min-width: 140px; cursor: pointer; padding: 15px; border-radius: 12px; background: rgba(20,35,50,0.4); border: 2px solid transparent; text-align: center; transition: 0.3s;">
-            <div style="font-weight: 700; color: #2a9a2a;">🟢 Лёгкий</div>
-            <div style="font-size: 12px; color: #8899aa;">Множитель: <strong>x1.2</strong></div>
-            <div style="font-size: 12px; color: #8899aa;">Окупаемость: 80%</div>
+    
+    <div class="contracts-layout">
+      <div class="contracts-panel">
+        <h2>🎒 Выбери предметы (3-10)</h2>
+        <div class="items-grid" id="items-grid">
+          {% for item in inventory %}
+          <div class="contract-item rarity-{{ item.rarity }}" data-id="{{ item.id }}" data-price="{{ item.price }}" onclick="toggleItem(this)">
+            <img src="{{ item.image }}" alt="{{ item.name }}">
+            <div class="name">{{ item.name[:20] }}</div>
+            <div class="price">{{ item.price|thousands }} ₽</div>
+          </div>
+          {% endfor %}
         </div>
-        <div onclick="setDifficulty('medium')" id="diff-medium" style="flex: 1; min-width: 140px; cursor: pointer; padding: 15px; border-radius: 12px; background: rgba(20,35,50,0.4); border: 2px solid #f39c12; text-align: center; transition: 0.3s; box-shadow: 0 0 15px rgba(243,156,18,0.2);">
-            <div style="font-weight: 700; color: #f39c12;">🟠 Средний</div>
-            <div style="font-size: 12px; color: #8899aa;">Множитель: <strong>x1.5</strong></div>
-            <div style="font-size: 12px; color: #8899aa;">Окупаемость: 50%</div>
+      </div>
+      
+      <div class="contracts-panel">
+        <h2>⚡ Сложность</h2>
+        <div class="difficulty-selector">
+          <button class="difficulty-btn easy" data-diff="easy" onclick="selectDiff(this)">
+            <div class="diff-name">🟢 Лёгкий</div>
+            <div class="diff-info">Шанс: 80% · Множитель: x1.2</div>
+          </button>
+          <button class="difficulty-btn medium selected" data-diff="medium" onclick="selectDiff(this)">
+            <div class="diff-name">🟡 Средний</div>
+            <div class="diff-info">Шанс: 50% · Множитель: x1.5</div>
+          </button>
+          <button class="difficulty-btn hard" data-diff="hard" onclick="selectDiff(this)">
+            <div class="diff-name">🔴 Сложный</div>
+            <div class="diff-info">Шанс: 20% · Множитель: x5.0</div>
+          </button>
         </div>
-        <div onclick="setDifficulty('hard')" id="diff-hard" style="flex: 1; min-width: 140px; cursor: pointer; padding: 15px; border-radius: 12px; background: rgba(20,35,50,0.4); border: 2px solid transparent; text-align: center; transition: 0.3s;">
-            <div style="font-weight: 700; color: #e94560;">🔴 Сложный</div>
-            <div style="font-size: 12px; color: #8899aa;">Множитель: <strong>x5.0</strong></div>
-            <div style="font-size: 12px; color: #8899aa;">Окупаемость: 20%</div>
-        </div>
-    </div>
-
-    <!-- ДВЕ КОЛОНКИ -->
-    <div style="display: flex; gap: 25px; flex-wrap: wrap;">
         
-        <!-- ЛЕВАЯ КОЛОНКА: ИНВЕНТАРЬ -->
-        <div style="flex: 1.2; min-width: 320px; max-width: 600px; background: rgba(20,35,50,0.4); border-radius: 16px; padding: 20px; border: 1px solid rgba(255,255,255,0.04);">
-            <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
-                <h3 style="font-size: 16px; font-weight: 600;">🎒 Твой инвентарь</h3>
-                <div>
-                    <select id="sort-contract" onchange="applySortContract()" style="background: rgba(12,18,28,0.6); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: #fff; padding: 4px 8px; font-size: 12px;">
-                        <option value="default">По умолч.</option>
-                        <option value="price-asc">Цена (↑)</option>
-                        <option value="price-desc">Цена (↓)</option>
-                        <option value="rarity">Редкость</option>
-                        <option value="name">Имя (А-Я)</option>
-                    </select>
-                </div>
-            </div>
-            
-            <div id="contract-inventory-container" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-height: 450px; overflow-y: auto; padding-right: 5px;"></div>
+        <div class="contract-summary">
+          <div class="summary-row"><span class="lbl">Предметов:</span><span class="val" id="item-count">0</span></div>
+          <div class="summary-row"><span class="lbl">Общая стоимость:</span><span class="val highlight" id="total-value">0 ₽</span></div>
+          <div class="summary-row"><span class="lbl">Потенциальный выигрыш:</span><span class="val highlight" id="potential-win">0 ₽</span></div>
         </div>
-
-        <!-- ПРАВАЯ КОЛОНКА: ПАНЕЛЬ ОБМЕНА -->
-        <div style="flex: 0.8; min-width: 280px; max-width: 400px; background: rgba(20,35,50,0.4); border-radius: 16px; padding: 20px; border: 1px solid rgba(255,255,255,0.04); position: sticky; top: 130px; align-self: flex-start;">
-            <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 15px;">📦 Обмен</h3>
-            
-            <div id="contract-selected-items" style="min-height: 150px; border: 2px dashed rgba(255,255,255,0.05); border-radius: 12px; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start;"></div>
-
-            <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.04);">
-                <div style="display: flex; justify-content: space-between; font-size: 14px;">
-                    <span style="color: #8899aa;">Сумма контракта:</span>
-                    <span style="font-weight: 600; color: #fff;" id="contract-total-value">0 монет</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; font-size: 13px; margin-top: 5px;">
-                    <span style="color: #8899aa;">Текущий множитель:</span>
-                    <span style="font-weight: 600; color: #f39c12;" id="contract-multiplier">x1.5</span>
-                </div>
-            </div>
-
-            <button class="btn btn-gold" onclick="doContract()" id="contract-btn" disabled style="width: 100%; font-size: 18px; padding: 12px; margin-top: 20px;">
-                🔄 Обменять
-            </button>
-            <div id="contract-result" style="margin-top: 15px; text-align: center; font-size: 16px; min-height: 30px;"></div>
-        </div>
-
+        
+        <button class="contract-btn" id="contractBtn" onclick="doContract()" disabled>Заключить контракт</button>
+      </div>
     </div>
-</div>
-
-<script>
-// ===== ПЕРЕДАЕМ ДАННЫЕ =====
-let inventoryData = {{ inventory|tojson }};
-let selectedItems = [];
-let currentDifficulty = 'medium';
-const rarityOrder = { 'common': 0, 'uncommon': 1, 'rare': 2, 'epic': 3, 'legendary': 4, 'mythic': 5 };
-const rarityColors = {{ RARITY_COLORS|tojson }};
-
-// ===== ВЫБОР СЛОЖНОСТИ (Теперь с сохранением в localStorage) =====
-function setDifficulty(level) {
-    currentDifficulty = level;
-    localStorage.setItem('contract_difficulty', level); // Сохраняем выбор
+  </div>
+  
+  <script src="/static/js/sound.js" defer></script>
+  <script>
+    let selectedItems = [];
+    let selectedDiff = 'medium';
+    const multipliers = { easy: 1.2, medium: 1.5, hard: 5.0 };
     
-    document.getElementById('diff-easy').style.borderColor = 'transparent';
-    document.getElementById('diff-easy').style.boxShadow = 'none';
-    document.getElementById('diff-medium').style.borderColor = 'transparent';
-    document.getElementById('diff-medium').style.boxShadow = 'none';
-    document.getElementById('diff-hard').style.borderColor = 'transparent';
-    document.getElementById('diff-hard').style.boxShadow = 'none';
-    
-    const el = document.getElementById('diff-' + level);
-    const color = level === 'easy' ? '#2a9a2a' : (level === 'medium' ? '#f39c12' : '#e94560');
-    el.style.borderColor = color;
-    el.style.boxShadow = `0 0 20px ${color}40`;
-    
-    const multiplier = level === 'easy' ? '1.2' : (level === 'medium' ? '1.5' : '5.0');
-    document.getElementById('contract-multiplier').innerText = 'x' + multiplier;
-}
-
-// ===== ОСТАЛЬНОЙ КОД =====
-function renderInventory(items) {
-    const container = document.getElementById('contract-inventory-container');
-    container.innerHTML = '';
-    if (!items || items.length === 0) {
-        container.innerHTML = `
-            <div style="text-align: center; padding: 40px 0; color: #8899aa; grid-column: 1 / -1;">
-                <p>У тебя пока нет скинов. Открой кейс!</p>
-                <a href="/cases" style="color: #e94560; text-decoration: none; font-weight: 600;">Открой любой кейс</a>
-            </div>
-        `;
-        return;
+    function toggleItem(el) {
+      el.classList.toggle('selected');
+      const id = parseInt(el.dataset.id);
+      const price = parseFloat(el.dataset.price);
+      if (el.classList.contains('selected')) {
+        selectedItems.push({id, price});
+      } else {
+        selectedItems = selectedItems.filter(i => i.id !== id);
+      }
+      updateSummary();
     }
-    items.forEach(item => {
-        const card = document.createElement('div');
-        card.className = 'sortable-item';
-        card.dataset.id = item.id;
-        card.style.cssText = `cursor: pointer; background: rgba(12,18,28,0.6); border-radius: 12px; padding: 15px 10px; text-align: center; border: 2px solid transparent; transition: 0.3s;`;
-        card.innerHTML = `
-            <img src="${item.image}" style="width: 60px; height: 60px; object-fit: contain; margin: 0 auto 5px; display: block;">
-            <div style="font-size: 11px; font-weight: 500; color: #e0e6ed;">${item.name}</div>
-            <div style="font-size: 11px; color: ${rarityColors[item.rarity] || '#e94560'};">${item.price} монет</div>
-            <div style="font-size: 10px; margin-top: 4px; color: #8899aa;">Кликни чтобы выбрать</div>
-        `;
-        const isSelected = selectedItems.some(s => String(s.id) === String(item.id));
-        if (isSelected) card.style.borderColor = '#e94560';
-        card.addEventListener('click', function(e) { toggleSelect(item.id); });
-        container.appendChild(card);
+    
+    function selectDiff(el) {
+      document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedDiff = el.dataset.diff;
+      updateSummary();
+    }
+    
+    function updateSummary() {
+      const total = selectedItems.reduce((s, i) => s + i.price, 0);
+      const potential = total * multipliers[selectedDiff];
+      document.getElementById('item-count').textContent = selectedItems.length;
+      document.getElementById('total-value').textContent = Math.round(total).toLocaleString('ru-RU').replace(/,/g, ' ') + ' ₽';
+      document.getElementById('potential-win').textContent = Math.round(potential).toLocaleString('ru-RU').replace(/,/g, ' ') + ' ₽';
+      document.getElementById('contractBtn').disabled = selectedItems.length < 3 || selectedItems.length > 10;
+    }
+    
+    async function doContract() {
+      if (selectedItems.length < 3 || selectedItems.length > 10) return;
+      const btn = document.getElementById('contractBtn');
+      btn.disabled = true;
+      
+      const r = await fetch('/api/contract', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ item_ids: selectedItems.map(i => i.id), difficulty: selectedDiff })
+      });
+      const d = await r.json();
+      
+      if (d.success) {
+        if (window.sound) window.sound.win('epic');
+        alert(d.message);
+        setTimeout(() => location.reload(), 1500);
+      } else {
+        if (window.sound) window.sound.error();
+        alert(d.message);
+        btn.disabled = false;
+      }
+    }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.getElementById('sound-toggle');
+      if (btn && window.sound) {
+        btn.textContent = window.sound.muted ? '🔇' : '🔊';
+        btn.classList.toggle('muted', window.sound.muted);
+      }
     });
-}
-
-function toggleSelect(itemId) {
-    const itemData = inventoryData.find(i => String(i.id) === String(itemId));
-    if (!itemData) return;
-    const idx = selectedItems.findIndex(s => String(s.id) === String(itemId));
-    const card = document.querySelector(`#contract-inventory-container .sortable-item[data-id="${itemId}"]`);
-    if (idx !== -1) {
-        selectedItems.splice(idx, 1);
-        if (card) card.style.borderColor = 'transparent';
-    } else {
-        if (selectedItems.length >= 10) { alert('Можно выбрать максимум 10 предметов!'); return; }
-        selectedItems.push({ ...itemData });
-        if (card) card.style.borderColor = '#e94560';
-    }
-    updateContractUI();
-}
-
-function updateContractUI() {
-    const container = document.getElementById('contract-selected-items');
-    if (selectedItems.length === 0) {
-        container.innerHTML = `<p style="color: #8899aa; font-size: 13px; width: 100%; text-align: center; margin-top: 15px;">Выбери предметы слева (от 3 до 10)</p>`;
-        document.getElementById('contract-total-value').innerText = '0 монет';
-        document.getElementById('contract-btn').disabled = true;
-        document.getElementById('contract-result').innerHTML = '';
-        return;
-    }
-    container.innerHTML = '';
-    let totalPrice = 0;
-    selectedItems.forEach(item => {
-        totalPrice += item.price;
-        const rarityColor = rarityColors[item.rarity] || '#e94560';
-        const div = document.createElement('div');
-        div.style.cssText = `display: flex; align-items: center; gap: 8px; background: rgba(12,18,28,0.6); border-radius: 8px; padding: 4px 8px 4px 4px; border: 1px solid ${rarityColor};`;
-        const img = document.createElement('img'); img.src = item.image; img.style.cssText = 'width: 30px; height: 30px; object-fit: contain;'; div.appendChild(img);
-        const span = document.createElement('span'); span.innerText = item.name; span.style.cssText = 'font-size: 10px; color: #e0e6ed;'; div.appendChild(span);
-        container.appendChild(div);
-    });
-    document.getElementById('contract-total-value').innerText = totalPrice + ' монет';
-    if (selectedItems.length >= 3 && selectedItems.length <= 10) document.getElementById('contract-btn').disabled = false;
-    else document.getElementById('contract-btn').disabled = true;
-}
-
-async function doContract() {
-    if (selectedItems.length < 3 || selectedItems.length > 10) return;
-    const btn = document.getElementById('contract-btn');
-    const resultDiv = document.getElementById('contract-result');
-    btn.disabled = true; btn.innerText = '⏳ Обмен...'; resultDiv.innerHTML = '<div class="loader-ring"></div>';
-    window.playCoin();
-    const itemIds = selectedItems.map(s => s.id);
-    const response = await fetch('/api/contract', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ item_ids: itemIds, difficulty: currentDifficulty })
-    });
-    const data = await response.json();
-    if (data.success) {
-        if (data.new_value > data.old_value) window.playSuccess(); else window.playFail();
-        const modal = document.getElementById('depositModal'); const content = modal.querySelector('.modal-content');
-        const rarityColor = rarityColors[data.item.rarity] || '#4e9a06';
-        content.innerHTML = `
-            <h2 style="color: ${rarityColor};">🎉 Контракт выполнен!</h2>
-            <p style="color: #aaa; font-size: 16px; margin: 10px 0;">Ты получил:</p>
-            <div style="padding: 15px; border: 1px solid ${rarityColor}; border-radius: 12px; background: rgba(12,18,28,0.6);">
-                <img src="${data.item.image}" style="width: 80px; height: 80px; object-fit: contain; margin: 0 auto 10px; display: block;">
-                <div style="font-size: 18px; font-weight: 600; color: #fff;">${data.item.name}</div>
-                <div style="font-size: 16px; color: ${rarityColor};">${data.item.price} монет</div>
-                <div style="font-size: 12px; color: #8899aa; margin-top: 5px;">${data.item.type || ''} | ${data.item.rarity}</div>
-            </div>
-            <div style="display: flex; gap: 10px; justify-content: center; margin-top: 20px;"><button class="btn" onclick="closeContractModal()" style="flex: 1;">Ок!</button></div>
-        `;
-        modal.style.display = 'flex';
-        document.getElementById('balance-display').innerText = data.balance;
-    } else {
-        resultDiv.innerHTML = `<div style="color: #e94560; font-size: 18px;">❌ ${data.message}</div>`;
-    }
-    btn.disabled = false; btn.innerText = '🔄 Обменять';
-    selectedItems = []; updateContractUI(); renderInventory(inventoryData);
-}
-
-function closeContractModal() {
-    document.getElementById('depositModal').style.display = 'none';
-    setTimeout(() => { location.reload(); }, 300);
-}
-
-function applySortContract() {
-    const sortValue = document.getElementById('sort-contract').value; localStorage.setItem('sort_contract', sortValue);
-    let sortedItems = [...inventoryData];
-    if (sortValue === 'price-asc') sortedItems.sort((a, b) => a.price - b.price);
-    else if (sortValue === 'price-desc') sortedItems.sort((a, b) => b.price - a.price);
-    else if (sortValue === 'rarity') sortedItems.sort((a, b) => (rarityOrder[a.rarity] || 0) - (rarityOrder[b.rarity] || 0));
-    else if (sortValue === 'name') sortedItems.sort((a, b) => a.name.localeCompare(b.name));
-    else sortedItems = [...inventoryData];
-    renderInventory(sortedItems);
-}
-
-// ★ ЗАГРУЗКА СОХРАНЕННОЙ СЛОЖНОСТИ ПРИ ОТКРЫТИИ СТРАНИЦЫ ★
-document.addEventListener('DOMContentLoaded', function() {
-    const savedSort = localStorage.getItem('sort_contract');
-    if (savedSort) document.getElementById('sort-contract').value = savedSort;
-    
-    const savedDifficulty = localStorage.getItem('contract_difficulty');
-    if (savedDifficulty) setDifficulty(savedDifficulty);
-    else setDifficulty('medium'); // По умолчанию средний
-    
-    applySortContract();
-});
-</script>
-<style>
-::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-track { background: rgba(12,18,28,0.6); border-radius: 4px; }
-::-webkit-scrollbar-thumb { background: #e94560; border-radius: 4px; }
-</style>
-{% endblock %}
+  </script>
+</body>
+</html>
