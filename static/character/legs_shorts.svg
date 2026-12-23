@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" width="200" height="400">
+  <defs>
+    <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a3a6e"/><stop offset="1" stop-color="#241c3c"/>
+    </linearGradient>
+    <filter id="gl" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <path d="M72 236 H128 Q132 236 132 242 L130 296 Q130 302 124 302 L104 302 L100 272 L96 302 L76 302 Q70 302 70 296 L68 242 Q68 236 72 236 Z"
+        fill="url(#sh)" stroke="#140f26" stroke-width="2"/>
+  <!-- пояс -->
+  <rect x="70" y="234" width="60" height="9" rx="3" fill="#140f26"/>
+  <rect x="94" y="236" width="12" height="6" rx="2" fill="#f107a3" filter="url(#gl)"/>
+  <!-- карманы -->
+  <path d="M76 250 L88 250 L86 274 L76 272 Z" fill="#2c2450" stroke="#140f26" stroke-width="1.4"/>
+  <path d="M124 250 L112 250 L114 274 L124 272 Z" fill="#2c2450" stroke="#140f26" stroke-width="1.4"/>
+  <!-- подгибка -->
+  <path d="M72 296 h26 M102 296 h26" stroke="#00f2fe" stroke-width="1.4" opacity=".7" filter="url(#gl)"/>
+  <path d="M100 244 V268" stroke="#140f26" stroke-width="2"/>
+  <path d="M70 244 L72 292" stroke="#00f2fe" stroke-width="1" opacity=".3"/>
+</svg>
