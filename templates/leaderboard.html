@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Лидерборд — CaseBattle</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .lb-container { max-width: 1000px; margin: 0 auto; padding: 32px 24px; }
+    
+    .lb-header { text-align: center; margin-bottom: 40px; }
+    .lb-header h1 {
+      font-size: 42px; font-weight: 800; margin-bottom: 12px;
+      background: linear-gradient(135deg, #f59e0b 0%, #ef4444 50%, #f107a3 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .lb-header .subtitle {
+      font-size: 16px; color: var(--text-secondary);
+    }
+    
+    .lb-tabs {
+      display: flex; gap: 12px; justify-content: center;
+      margin-bottom: 32px; flex-wrap: wrap;
+    }
+    .lb-tab {
+      padding: 12px 24px; border-radius: 12px; text-decoration: none;
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      color: var(--text-secondary); font-weight: 600; font-size: 14px;
+      transition: all 0.3s ease;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .lb-tab:hover {
+      color: var(--text-primary);
+      border-color: var(--border-glow);
+      transform: translateY(-2px);
+    }
+    .lb-tab.active {
+      background: var(--gradient-primary);
+      color: #fff; border-color: transparent;
+      box-shadow: var(--shadow-glow-cyan);
+    }
+    
+    .lb-list {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 20px; overflow: hidden;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+    
+    .lb-row {
+      display: grid; grid-template-columns: 80px 1fr 180px;
+      padding: 18px 28px; border-bottom: 1px solid var(--border-color);
+      align-items: center; transition: all 0.2s ease;
+    }
+    .lb-row:last-child { border-bottom: none; }
+    .lb-row:hover { background: rgba(255, 255, 255, 0.03); }
+    
+    .lb-row.me {
+      background: rgba(0, 242, 254, 0.08);
+      border-left: 4px solid var(--accent-cyan);
+      position: relative;
+    }
+    .lb-row.me::after {
+      content: '← ТЫ'; position: absolute; right: 28px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 10px; font-weight: 800; color: var(--accent-cyan);
+      letter-spacing: 0.1em;
+    }
+    
+    .lb-rank {
+      font-size: 22px; font-weight: 800; color: var(--text-muted);
+      display: flex; align-items: center; gap: 12px;
+    }
+    
+    /* Медали для топ-3 */
+    .lb-row:nth-child(1) .lb-rank { color: #fbbf24; }
+    .lb-row:nth-child(1) .lb-rank::before {
+      content: '🥇'; font-size: 28px;
+    }
+    .lb-row:nth-child(2) .lb-rank { color: #94a3b8; }
+    .lb-row:nth-child(2) .lb-rank::before {
+      content: '🥈'; font-size: 28px;
+    }
+    .lb-row:nth-child(3) .lb-rank { color: #b45309; }
+    .lb-row:nth-child(3) .lb-rank::before {
+      content: '🥉'; font-size: 28px;
+    }
+    
+    .lb-name {
+      font-weight: 600; font-size: 16px; color: var(--text-primary);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .lb-name .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--gradient-primary);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 14px; color: #fff;
+    }
+    
+    .lb-value {
+      text-align: right; font-weight: 700;
+      color: var(--accent-cyan); font-size: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+    
+    .lb-my-rank {
+      margin-top: 32px; padding: 28px;
+      background: var(--bg-card); border: 2px solid var(--border-glow);
+      border-radius: 16px; text-align: center;
+      box-shadow: var(--shadow-glow-cyan);
+      position: relative; overflow: hidden;
+    }
+    .lb-my-rank::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: var(--gradient-primary);
+    }
+    .lb-my-rank .lbl {
+      color: var(--text-secondary); font-size: 14px;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+    .lb-my-rank .cat {
+      color: var(--text-muted); font-size: 13px; margin-bottom: 12px;
+    }
+    .lb-my-rank .val {
+      font-size: 48px; font-weight: 800; color: var(--accent-cyan);
+      background: var(--gradient-primary);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .lb-my-rank .val span {
+      font-size: 24px;
+    }
+    
+    .lb-empty {
+      text-align: center; padding: 40px; color: var(--text-muted);
+      font-size: 14px;
+    }
+    
+    @media (max-width: 768px) {
+      .lb-header h1 { font-size: 28px; }
+      .lb-row {
+        grid-template-columns: 60px 1fr 120px;
+        padding: 14px 16px;
+      }
+      .lb-rank { font-size: 18px; }
+      .lb-name { font-size: 14px; }
+      .lb-name .avatar { width: 30px; height: 30px; font-size: 12px; }
+      .lb-value { font-size: 14px; }
+      .lb-row.me::after { display: none; }
+      .lb-my-rank .val { font-size: 36px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <a href="/">Главная</a>
+    <a href="/cases">Кейсы</a>
+    <a href="/upgrade">Апгрейд</a>
+    <a href="/contracts">Контракты</a>
+    <a href="/battle">Баттлы</a>
+    <a href="/leaderboard" class="active">Топ</a>
+    <a href="/achievements">Достижения</a>
+    <a href="/profile">Профиль</a>
+    <a href="/logout">Выйти</a>
+    <button id="sound-toggle" class="sound-btn" onclick="toggleSound()" title="Вкл/Выкл звук">🔊</button>
+  </nav>
+  
+  <div class="lb-container">
+    <div class="lb-header">
+      <h1>🏅 Лидерборд</h1>
+      <div class="subtitle">Топ игроков по разным категориям</div>
+    </div>
+    
+    <div class="lb-tabs">
+      {% for cat, name in cat_names.items() %}
+        <a href="/leaderboard?cat={{ cat }}" class="lb-tab {{ 'active' if cat == category }}">
+          {{ name }}
+        </a>
+      {% endfor %}
+    </div>
+    
+    <div class="lb-list">
+      {% if top %}
+        {% for p in top %}
+        <div class="lb-row {{ 'me' if p.id == session['user_id'] }}">
+          <div class="lb-rank">
+            {% if loop.index <= 3 %}
+              <!-- Медаль добавляется через CSS ::before -->
+              <span style="visibility:hidden;">{{ loop.index }}</span>
+            {% else %}
+              #{{ loop.index }}
+            {% endif %}
+          </div>
+          <div class="lb-name">
+            <div class="avatar">{{ p.name[0]|upper }}</div>
+            {{ p.name }}
+          </div>
+          <div class="lb-value">{{ p.value|thousands }}</div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="lb-empty">Пока нет данных в этой категории</div>
+      {% endif %}
+    </div>
+    
+    <div class="lb-my-rank">
+      <div class="lbl">Твоя позиция</div>
+      <div class="cat">в категории «{{ cat_name }}»</div>
+      <div class="val">#{{ my_rank }}</div>
+    </div>
+  </div>
+  
+  <script src="/static/js/sound.js" defer></script>
+  <script>
+    // Инициализация кнопки звука
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.getElementById('sound-toggle');
+      if (btn && window.sound) {
+        btn.textContent = window.sound.muted ? '🔇' : '🔊';
+        btn.classList.toggle('muted', window.sound.muted);
+      }
+      
+      // Анимация появления строк
+      const rows = document.querySelectorAll('.lb-row');
+      rows.forEach((row, i) => {
+        row.style.opacity = '0';
+        row.style.transform = 'translateY(10px)';
+        setTimeout(() => {
+          row.style.transition = 'all 0.4s ease';
+          row.style.opacity = '1';
+          row.style.transform = 'translateY(0)';
+        }, i * 30);
+      });
+    });
+    
+    function toggleSound() {
+      if (!window.sound) return;
+      const btn = document.getElementById('sound-toggle');
+      window.sound.setMuted(!window.sound.muted);
+      btn.textContent = window.sound.muted ? '🔇' : '🔊';
+      btn.classList.toggle('muted', window.sound.muted);
+      if (!window.sound.muted) window.sound.click();
+    }
+    
+    // Клик по строке — звук
+    document.addEventListener('click', (e) => {
+      const row = e.target.closest('.lb-row');
+      if (row && window.sound && !window.sound.muted) {
+        if (row.classList.contains('me')) {
+          window.sound.win('rare');
+        } else {
+          window.sound.click();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
