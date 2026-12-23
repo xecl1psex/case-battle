@@ -9,10 +9,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     .case-page { max-width: 1400px; margin: 0 auto; padding: 32px 24px; }
-    
     .case-header {
-      display: grid; grid-template-columns: 300px 1fr;
-      gap: 32px; margin-bottom: 40px;
+      display: grid; grid-template-columns: 300px 1fr; gap: 32px; margin-bottom: 40px;
       background: var(--bg-card); border: 1px solid var(--border-color);
       border-radius: 20px; padding: 32px; align-items: center;
     }
@@ -21,98 +19,129 @@
       filter: drop-shadow(0 0 30px rgba(0, 242, 254, 0.3));
       animation: float 3s ease-in-out infinite;
     }
-    @keyframes float {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-10px); }
-    }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
     .case-info h1 {
       font-size: 36px; font-weight: 800; margin-bottom: 12px;
       background: var(--gradient-primary);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .case-price {
-      font-size: 28px; font-weight: 700; color: var(--accent-cyan);
-      margin-bottom: 20px;
-    }
+    .case-price { font-size: 28px; font-weight: 700; color: var(--accent-cyan); margin-bottom: 20px; }
     .case-price span { font-size: 16px; color: var(--text-secondary); }
+
+    .count-selector { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .count-btn {
+      padding: 8px 18px; border-radius: 10px; cursor: pointer;
+      background: rgba(0,0,0,0.35); border: 1px solid var(--border-color);
+      color: var(--text-secondary); font-weight: 700; font-size: 14px;
+      transition: all 0.25s ease;
+    }
+    .count-btn:hover { border-color: var(--border-glow); color: var(--text-primary); }
+    .count-btn.active {
+      background: var(--gradient-accent); color: #fff;
+      border-color: transparent; box-shadow: var(--shadow-glow-magenta);
+    }
+
     .open-btn {
-      background: var(--gradient-primary); border: none;
-      color: #fff; font-size: 18px; font-weight: 800;
-      padding: 16px 48px; border-radius: 12px; cursor: pointer;
-      text-transform: uppercase; letter-spacing: 0.1em;
+      background: var(--gradient-primary); border: none; color: #fff;
+      font-size: 18px; font-weight: 800; padding: 16px 48px; border-radius: 12px;
+      cursor: pointer; text-transform: uppercase; letter-spacing: 0.1em;
       box-shadow: var(--shadow-glow-cyan); transition: all 0.3s ease;
     }
-    .open-btn:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 0 40px rgba(0, 242, 254, 0.6);
-    }
-    .open-btn:disabled {
-      opacity: 0.5; cursor: not-allowed; transform: none;
-    }
-    .balance-info {
-      margin-top: 16px; font-size: 14px; color: var(--text-secondary);
-    }
+    .open-btn:hover { transform: translateY(-3px); box-shadow: 0 0 40px rgba(0, 242, 254, 0.6); }
+    .open-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .balance-info { margin-top: 16px; font-size: 14px; color: var(--text-secondary); }
     .balance-info b { color: var(--accent-cyan); }
-    
+
     .items-section { margin-top: 40px; }
     .items-section h2 {
       font-size: 22px; font-weight: 700; margin-bottom: 20px;
       text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-cyan);
     }
-    .items-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-      gap: 16px;
-    }
+    .items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
     .drop-item {
       background: var(--bg-card); border: 2px solid var(--border-color);
-      border-radius: 12px; padding: 16px; text-align: center;
-      transition: all 0.3s ease;
+      border-radius: 12px; padding: 16px; text-align: center; transition: all 0.3s ease;
     }
-    .drop-item:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-    }
+    .drop-item:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
     .drop-item.rarity-common { border-color: var(--rarity-common); }
     .drop-item.rarity-uncommon { border-color: var(--rarity-uncommon); }
     .drop-item.rarity-rare { border-color: var(--rarity-rare); }
     .drop-item.rarity-epic { border-color: var(--rarity-epic); }
-    .drop-item.rarity-legendary { border-color: var(--rarity-legendary); box-shadow: 0 0 15px rgba(245, 158, 11, 0.2); }
-    .drop-item.rarity-mythic { border-color: var(--rarity-mythic); box-shadow: 0 0 20px rgba(239, 68, 68, 0.4); }
-    
+    .drop-item.rarity-legendary { border-color: var(--rarity-legendary); box-shadow: 0 0 15px rgba(245,158,11,0.2); }
+    .drop-item.rarity-mythic { border-color: var(--rarity-mythic); box-shadow: 0 0 20px rgba(239,68,68,0.4); }
     .drop-item img { width: 100%; height: 90px; object-fit: contain; margin-bottom: 10px; }
-    .drop-item .name {
-      font-size: 12px; font-weight: 600; margin-bottom: 6px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
+    .drop-item .name { font-size: 12px; font-weight: 600; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .drop-item .price { color: var(--accent-cyan); font-size: 13px; font-weight: 700; }
-    .drop-item .chance {
-      margin-top: 8px; font-size: 11px; color: var(--text-muted);
-      background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 6px;
-      display: inline-block;
-    }
-    
+    .drop-item .chance { margin-top: 8px; font-size: 11px; color: var(--text-muted); background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 6px; display: inline-block; }
+
     .feed-section { margin-top: 40px; }
-    .feed-section h2 {
-      font-size: 22px; font-weight: 700; margin-bottom: 20px;
-      text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-cyan);
+    .feed-section h2 { font-size: 22px; font-weight: 700; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-cyan); }
+    .drop-feed { display: flex; gap: 12px; overflow-x: auto; padding: 16px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; }
+    .feed-item { min-width: 150px; display: flex; align-items: center; gap: 10px; border-radius: 10px; padding: 10px 12px; border: 1px solid var(--border-color); flex-shrink: 0; }
+    .feed-item .item-icon { width: 44px; height: 44px; object-fit: contain; border-radius: 8px; }
+    .feed-item .item-info { display: flex; flex-direction: column; min-width: 0; }
+    .feed-item .name { font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+    .feed-item .case-name { font-size: 10px; color: var(--text-secondary); }
+
+    /* ===== МУЛЬТИ-МОДАЛКА ===== */
+    .multi-overlay {
+      position: fixed; inset: 0; background: rgba(9,9,11,0.95);
+      backdrop-filter: blur(12px); z-index: 1000;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
     }
-    .drop-feed {
-      display: flex; gap: 12px; overflow-x: auto; padding: 16px;
-      background: var(--bg-card); border: 1px solid var(--border-color);
-      border-radius: 12px;
+    .multi-overlay.active { opacity: 1; pointer-events: all; }
+    .multi-container {
+      width: 92%; max-width: 1100px; max-height: 90vh; overflow-y: auto;
+      background: var(--bg-card); border: 2px solid var(--border-glow);
+      border-radius: 24px; padding: 32px;
+      box-shadow: 0 0 60px rgba(0,242,254,0.25);
     }
-    .feed-item {
-      min-width: 140px; background: rgba(0,0,0,0.3);
-      border-radius: 10px; padding: 12px; text-align: center;
-      border: 1px solid var(--border-color);
+    .multi-title {
+      text-align: center; font-size: 24px; font-weight: 800; margin-bottom: 24px;
+      text-transform: uppercase; letter-spacing: 0.1em;
+      background: var(--gradient-accent);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .feed-item img { width: 70px; height: 70px; object-fit: contain; margin-bottom: 8px; }
-    .feed-item .name { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .feed-item .case-name { font-size: 10px; color: var(--text-muted); margin-top: 4px; }
-    
+    .multi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .multi-card {
+      background: rgba(0,0,0,0.4); border: 2px solid var(--border-color);
+      border-radius: 12px; padding: 14px; text-align: center;
+      animation: multiIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes multiIn { from { opacity: 0; transform: scale(0.5) rotateY(90deg); } to { opacity: 1; transform: none; } }
+    .multi-card img { width: 100%; height: 80px; object-fit: contain; margin-bottom: 8px; }
+    .multi-card .m-name { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+    .multi-card .m-price { font-size: 13px; font-weight: 700; color: var(--accent-cyan); }
+    .multi-card.rarity-common { border-color: var(--rarity-common); }
+    .multi-card.rarity-uncommon { border-color: var(--rarity-uncommon); }
+    .multi-card.rarity-rare { border-color: var(--rarity-rare); }
+    .multi-card.rarity-epic { border-color: var(--rarity-epic); }
+    .multi-card.rarity-legendary { border-color: var(--rarity-legendary); box-shadow: 0 0 18px rgba(245,158,11,0.3); }
+    .multi-card.rarity-mythic { border-color: var(--rarity-mythic); box-shadow: 0 0 24px rgba(239,68,68,0.45); }
+    .multi-summary {
+      background: rgba(0,0,0,0.35); border-radius: 12px; padding: 18px 24px;
+      margin-bottom: 20px; display: flex; gap: 32px; justify-content: center; flex-wrap: wrap;
+    }
+    .sum-row { font-size: 15px; color: var(--text-secondary); }
+    .sum-row b { color: var(--text-primary); margin-left: 8px; }
+    .profit-plus { color: var(--success) !important; }
+    .profit-minus { color: var(--danger) !important; }
+    .multi-actions { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+    .multi-actions button {
+      padding: 14px 36px; font-size: 14px; font-weight: 700; border-radius: 12px;
+      border: none; cursor: pointer; text-transform: uppercase; letter-spacing: 0.08em;
+      transition: all 0.3s ease;
+    }
+    .btn-keep { background: var(--gradient-primary); color: #fff; box-shadow: var(--shadow-glow-cyan); }
+    .btn-keep:hover { transform: translateY(-3px); box-shadow: 0 0 40px rgba(0,242,254,0.6); }
+    .btn-sell-now { background: rgba(255,255,255,0.08); color: var(--text-primary); border: 1px solid var(--border-color); }
+    .btn-sell-now:hover { background: rgba(255,255,255,0.15); transform: translateY(-3px); }
+
     @media (max-width: 768px) {
       .case-header { grid-template-columns: 1fr; text-align: center; }
       .case-image { height: 180px; }
+      .count-selector { justify-content: center; }
     }
   </style>
 </head>
@@ -127,28 +156,29 @@
     <a href="/achievements">Достижения</a>
     <a href="/profile">Профиль</a>
     <a href="/logout">Выйти</a>
+    <button id="sound-toggle" class="sound-btn" onclick="toggleSound()">🔊</button>
   </nav>
-  
+
   <div class="case-page">
-    <!-- ШАПКА КЕЙСА -->
     <div class="case-header">
       <img src="{{ case.image }}" alt="{{ case.name }}" class="case-image">
       <div class="case-info">
         <h1>{{ case.name }}</h1>
-        <div class="case-price">
-          {{ case.price|thousands }} ₽
-          <span>· {{ case.drop_list|length }} предметов</span>
+        <div class="case-price">{{ case.price|thousands }} ₽ <span>· {{ case.drop_list|length }} предметов</span></div>
+
+        <div class="count-selector">
+          <button class="count-btn active" onclick="setCount(1, this)">×1</button>
+          <button class="count-btn" onclick="setCount(2, this)">×2</button>
+          <button class="count-btn" onclick="setCount(3, this)">×3</button>
+          <button class="count-btn" onclick="setCount(5, this)">×5</button>
+          <button class="count-btn" onclick="setCount(10, this)">×10</button>
         </div>
-        <button class="open-btn" id="openBtn" onclick="openCase('{{ case_type }}')">
-          🎰 Открыть за {{ case.price|thousands }} ₽
-        </button>
-        <div class="balance-info">
-          Твой баланс: <b>{{ balance|thousands }} ₽</b>
-        </div>
+
+        <button class="open-btn" id="openBtn" onclick="openCase()">🎰 Открыть за {{ case.price|thousands }} ₽</button>
+        <div class="balance-info">Твой баланс: <b id="bal">{{ balance|thousands }} ₽</b></div>
       </div>
     </div>
-    
-    <!-- ПРЕДМЕТЫ КЕЙСА -->
+
     <div class="items-section">
       <h2>📦 Содержимое кейса</h2>
       <div class="items-grid">
@@ -162,8 +192,7 @@
         {% endfor %}
       </div>
     </div>
-    
-    <!-- ДРОП-ЛЕНТА -->
+
     <div class="feed-section">
       <h2>🔥 Последние дропы</h2>
       <div class="drop-feed" id="drop-feed">
@@ -171,17 +200,15 @@
       </div>
     </div>
   </div>
-  
-  <!-- МОДАЛКА РУЛЕТКИ -->
+
+  <!-- РУЛЕТКА (×1) -->
   <div id="roulette-overlay" class="roulette-overlay">
     <div class="roulette-container">
       <div class="roulette-title">Открытие кейса</div>
-      
       <div class="roulette-window">
         <div class="roulette-pointer"></div>
         <div class="roulette-reel" id="roulette-reel"></div>
       </div>
-      
       <div class="roulette-result" id="roulette-result">
         <img id="result-image" src="" alt="">
         <div class="result-name" id="result-name"></div>
@@ -193,13 +220,39 @@
       </div>
     </div>
   </div>
-  
-  <script src="/static/js/sound.js" defer></script>
+
+  <!-- МУЛЬТИ (×2..×10) -->
+  <div id="multi-overlay" class="multi-overlay">
+    <div class="multi-container">
+      <div class="multi-title">Открытие ×<span id="multi-count">1</span></div>
+      <div class="multi-grid" id="multi-grid"></div>
+      <div class="multi-summary" id="multi-summary">Открываем...</div>
+      <div class="multi-actions">
+        <button class="btn-keep" onclick="closeMulti()">Забрать всё</button>
+        <button class="btn-sell-now" onclick="sellAllWon()">Продать всё</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/sound.js"></script>
   <script>
+    const CASE_TYPE = '{{ case_type }}';
+    const CASE_PRICE = {{ case.price }};
+    let openCount = 1;
     let currentWonItemId = null;
+    let multiWonIds = [];
     let isOpening = false;
-    
-    // Загрузка дроп-ленты
+
+    function fmt(n) { return Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' '); }
+
+    function setCount(n, el) {
+      openCount = n;
+      document.querySelectorAll('.count-btn').forEach(function(b) { b.classList.remove('active'); });
+      el.classList.add('active');
+      document.getElementById('openBtn').innerHTML = '🎰 Открыть ×' + n + ' за ' + fmt(CASE_PRICE * n) + ' ₽';
+      if (window.sound) window.sound.click();
+    }
+
     async function loadFeed() {
       try {
         const r = await fetch('/api/drop_feed_json');
@@ -209,32 +262,35 @@
     }
     loadFeed();
     setInterval(loadFeed, 5000);
-    
-    async function openCase(caseType) {
+
+    function openCase() {
       if (isOpening) return;
       if (window.sound) window.sound.init();
-      
+      if (openCount === 1) { openSingle(); } else { openMulti(); }
+    }
+
+    /* ===== ОДИНОЧНОЕ ОТКРЫТИЕ: РУЛЕТКА ===== */
+    async function openSingle() {
       isOpening = true;
       const btn = document.getElementById('openBtn');
       btn.disabled = true;
-      
       const overlay = document.getElementById('roulette-overlay');
       const reel = document.getElementById('roulette-reel');
       const result = document.getElementById('roulette-result');
-      
+
       result.classList.remove('show');
       reel.style.transition = 'none';
       reel.style.transform = 'translateX(0)';
       overlay.classList.add('active');
-      
+
       try {
         const response = await fetch('/api/open_case', {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({case_type: caseType})
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ case_type: CASE_TYPE })
         });
         const data = await response.json();
-        
+
         if (!data.success) {
           alert(data.message);
           overlay.classList.remove('active');
@@ -242,122 +298,192 @@
           btn.disabled = false;
           return;
         }
-        
+
         currentWonItemId = data.item_id;
-        
-        // Заполняем ленту
         reel.innerHTML = '';
         const itemWidth = 140;
-        data.reel.forEach((item, index) => {
+        data.reel.forEach(function(item) {
           const div = document.createElement('div');
-          div.className = `roulette-item rarity-${item.rarity}`;
-          div.innerHTML = `
-            <img src="${item.image}" alt="${item.name}">
-            <div class="item-name">${item.name}</div>
-            <div class="item-price">${Math.round(item.price).toLocaleString('ru-RU').replace(/,/g, ' ')} ₽</div>
-          `;
+          div.className = 'roulette-item rarity-' + item.rarity;
+          div.innerHTML = '<img src="' + item.image + '" alt="' + item.name + '">' +
+            '<div class="item-name">' + item.name + '</div>' +
+            '<div class="item-price">' + fmt(item.price) + ' ₽</div>';
           reel.appendChild(div);
         });
-        
-        // Звук открытия
+
         if (window.sound) window.sound.open();
-        
-        // Запуск анимации
-        setTimeout(() => {
+
+        setTimeout(function() {
           const targetPosition = 45 * itemWidth;
           const windowWidth = document.querySelector('.roulette-window').offsetWidth;
           const centerOffset = windowWidth / 2 - itemWidth / 2;
-          const randomOffset = (Math.random() - 0.5) * 60; // лёгкий разброс
-          
+          const randomOffset = (Math.random() - 0.5) * 60;
+
           reel.style.transition = 'transform 6s cubic-bezier(0.15, 0.85, 0.35, 1.0)';
-          reel.style.transform = `translateX(-${targetPosition - centerOffset + randomOffset}px)`;
-          
-          // Тики рулетки с замедлением
-          const totalTicks = 60;
+          reel.style.transform = 'translateX(-' + (targetPosition - centerOffset + randomOffset) + 'px)';
+
           let tickIndex = 0;
           function scheduleNextTick() {
-            if (tickIndex >= totalTicks) return;
-            const progress = tickIndex / totalTicks;
-            const easedProgress = 1 - Math.pow(1 - progress, 3);
-            const interval = 30 + (easedProgress * 200);
-            setTimeout(() => {
+            if (tickIndex >= 60) return;
+            const progress = tickIndex / 60;
+            const eased = 1 - Math.pow(1 - progress, 3);
+            const interval = 30 + eased * 200;
+            setTimeout(function() {
               if (window.sound) window.sound.tick();
               tickIndex++;
               scheduleNextTick();
             }, interval);
           }
           scheduleNextTick();
-          
-        setTimeout(() => {
-  const itemWidth = 140;
-  const targetPosition = 45 * itemWidth;
-  const windowWidth = document.querySelector('.roulette-window').offsetWidth;
-  const centerOffset = windowWidth / 2 - itemWidth / 2;
-  const randomOffset = (Math.random() - 0.5) * 60;
-  
-  reel.style.transition = 'transform 6s cubic-bezier(0.15, 0.85, 0.35, 1.0)';
-  reel.style.transform = `translateX(-${targetPosition - centerOffset + randomOffset}px)`;
-  
-  if (window.sound) window.sound.open();
-  
-  const totalTicks = 60;
-  let tickIndex = 0;
-  function scheduleNextTick() {
-    if (tickIndex >= totalTicks) return;
-    const progress = tickIndex / totalTicks;
-    const easedProgress = 1 - Math.pow(1 - progress, 3);
-    const interval = 30 + (easedProgress * 200);
-    setTimeout(() => {
-      if (window.sound) window.sound.tick();
-      tickIndex++;
-      scheduleNextTick();
-    }, interval);
-  }
-  scheduleNextTick();
-  
-  setTimeout(() => {
-    document.getElementById('result-image').src = data.item.image;
-    document.getElementById('result-name').textContent = data.item.name;
-    document.getElementById('result-price').textContent = 
-      Math.round(data.item.price).toLocaleString('ru-RU').replace(/,/g, ' ') + ' ₽';
-    result.classList.add('show');
-    if (window.sound) window.sound.win(data.item.rarity);
-    
-    const balInfo = document.querySelector('.balance-info b');
-    if (balInfo) balInfo.textContent = Math.round(data.balance).toLocaleString('ru-RU').replace(/,/g, ' ') + ' ₽';
-  }, 6100);
-}, 100);
-    
+
+          setTimeout(function() {
+            document.getElementById('result-image').src = data.item.image;
+            document.getElementById('result-name').textContent = data.item.name;
+            document.getElementById('result-price').textContent = fmt(data.item.price) + ' ₽';
+            result.classList.add('show');
+            if (window.sound) window.sound.win(data.item.rarity);
+            const bal = document.getElementById('bal');
+            if (bal) bal.textContent = fmt(data.balance) + ' ₽';
+          }, 6100);
+        }, 100);
+      } catch (e) {
+        alert('Ошибка соединения');
+        overlay.classList.remove('active');
+      } finally {
+        isOpening = false;
+        btn.disabled = false;
+      }
+    }
+
     function closeRoulette() {
       document.getElementById('roulette-overlay').classList.remove('active');
       location.reload();
     }
-    
+
     async function sellWonItem() {
       if (!currentWonItemId) return;
       const r = await fetch('/api/sell_item', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({item_id: currentWonItemId})
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ item_id: currentWonItemId })
       });
       const d = await r.json();
       if (d.success) {
         if (window.sound) window.sound.sell();
-        alert(`Продано за ${Math.round(d.price).toLocaleString('ru-RU').replace(/,/g, ' ')} ₽`);
+        alert('Продано за ' + fmt(d.price) + ' ₽');
         closeRoulette();
       } else {
         alert(d.message);
       }
     }
-    
-    // Закрытие по Escape
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        const overlay = document.getElementById('roulette-overlay');
-        if (overlay.classList.contains('active') && !document.getElementById('roulette-result').classList.contains('show')) {
+
+    /* ===== МУЛЬТИ-ОТКРЫТИЕ ===== */
+    async function openMulti() {
+      isOpening = true;
+      const btn = document.getElementById('openBtn');
+      btn.disabled = true;
+      const overlay = document.getElementById('multi-overlay');
+      const grid = document.getElementById('multi-grid');
+      const summary = document.getElementById('multi-summary');
+
+      grid.innerHTML = '';
+      summary.innerHTML = 'Открываем...';
+      document.getElementById('multi-count').textContent = openCount;
+      overlay.classList.add('active');
+
+      try {
+        const r = await fetch('/api/open_case_multi', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ case_type: CASE_TYPE, count: openCount })
+        });
+        const d = await r.json();
+
+        if (!d.success) {
+          alert(d.message);
           overlay.classList.remove('active');
           isOpening = false;
+          btn.disabled = false;
+          return;
         }
+
+        multiWonIds = d.items.map(function(i) { return i.id; });
+
+        d.items.forEach(function(item, idx) {
+          setTimeout(function() {
+            const card = document.createElement('div');
+            card.className = 'multi-card rarity-' + item.rarity;
+            card.innerHTML = '<img src="' + item.image + '" alt="' + item.name + '">' +
+              '<div class="m-name" title="' + item.name + '">' + item.name + '</div>' +
+              '<div class="m-price">' + fmt(item.price) + ' ₽</div>';
+            grid.appendChild(card);
+            if (window.sound) window.sound.tick();
+          }, idx * 180);
+        });
+
+        setTimeout(function() {
+          const profit = d.total_won - d.total_cost;
+          const cls = profit >= 0 ? 'profit-plus' : 'profit-minus';
+          const sign = profit >= 0 ? '+' : '';
+          summary.innerHTML =
+            '<div class="sum-row">Потрачено:<b>' + fmt(d.total_cost) + ' ₽</b></div>' +
+            '<div class="sum-row">Выбито:<b>' + fmt(d.total_won) + ' ₽</b></div>' +
+            '<div class="sum-row">Профит:<b class="' + cls + '">' + sign + fmt(profit) + ' ₽</b></div>';
+          if (window.sound) {
+            if (profit >= 0) { window.sound.win('rare'); } else { window.sound.battleLose(); }
+          }
+          const bal = document.getElementById('bal');
+          if (bal) bal.textContent = fmt(d.balance) + ' ₽';
+        }, d.items.length * 180 + 300);
+      } catch (e) {
+        alert('Ошибка соединения');
+        overlay.classList.remove('active');
+      } finally {
+        isOpening = false;
+        btn.disabled = false;
+      }
+    }
+
+    function closeMulti() {
+      document.getElementById('multi-overlay').classList.remove('active');
+      location.reload();
+    }
+
+    async function sellAllWon() {
+      if (!multiWonIds.length) return;
+      const r = await fetch('/api/sell_items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ item_ids: multiWonIds })
+      });
+      const d = await r.json();
+      if (d.success) {
+        if (window.sound) window.sound.sell();
+        alert('Продано ' + d.sold + ' шт. за ' + fmt(d.total) + ' ₽');
+        closeMulti();
+      } else {
+        alert(d.message);
+      }
+    }
+
+    /* Escape закрывает модалки после результата */
+    document.addEventListener('keydown', function(e) {
+      if (e.key !== 'Escape') return;
+      const ro = document.getElementById('roulette-overlay');
+      const mo = document.getElementById('multi-overlay');
+      if (ro.classList.contains('active') && document.getElementById('roulette-result').classList.contains('show')) {
+        closeRoulette();
+      }
+      if (mo.classList.contains('active') && multiWonIds.length) {
+        closeMulti();
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+      const btn = document.getElementById('sound-toggle');
+      if (btn && window.sound) {
+        btn.textContent = window.sound.muted ? '🔇' : '🔊';
+        btn.classList.toggle('muted', window.sound.muted);
       }
     });
   </script>
