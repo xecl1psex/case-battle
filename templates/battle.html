@@ -17,27 +17,20 @@
     }
     .battle-header p { color: var(--text-secondary); margin-top: 8px; }
 
-    /* ЛОББИ */
     .lobby-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-    .lobby-card {
-      background: var(--bg-card); border: 1px solid var(--border-color);
-      border-radius: 20px; padding: 28px;
-    }
-    .lobby-card h2 {
-      font-size: 18px; font-weight: 700; margin-bottom: 20px;
-      color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 0.05em;
-    }
+    .lobby-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; padding: 28px; }
+    .lobby-card h2 { font-size: 18px; font-weight: 700; margin-bottom: 20px; color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 0.05em; }
     .field { margin-bottom: 14px; }
-    .field label {
-      display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary);
-      margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em;
-    }
-    .field select, .field input {
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .field select, .field input[type="text"] {
       width: 100%; padding: 12px 14px; background: rgba(0,0,0,0.35);
       border: 1px solid var(--border-color); border-radius: 10px;
       color: var(--text-primary); font-size: 14px; font-family: inherit;
     }
     .field select:focus, .field input:focus { outline: none; border-color: var(--accent-cyan); box-shadow: var(--shadow-glow-cyan); }
+    .field-check { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .field-check input { width: auto; cursor: pointer; accent-color: #00f2fe; }
+    .field-check label { margin: 0; cursor: pointer; }
     .lobby-btn {
       width: 100%; padding: 14px; border: none; border-radius: 12px;
       font-size: 15px; font-weight: 800; cursor: pointer;
@@ -47,26 +40,16 @@
     .lobby-btn:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(0,242,254,0.5); }
     .join-input { text-transform: uppercase; letter-spacing: 0.3em; text-align: center; font-size: 20px !important; font-weight: 800; }
 
-    /* КОМНАТА */
-    .room-card {
-      background: var(--bg-card); border: 1px solid var(--border-color);
-      border-radius: 20px; padding: 28px;
-    }
+    .room-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; padding: 28px; }
     .room-top {
       display: flex; justify-content: space-between; align-items: center;
       flex-wrap: wrap; gap: 16px; margin-bottom: 24px;
       padding-bottom: 20px; border-bottom: 1px solid var(--border-color);
     }
-    .room-code {
-      font-size: 32px; font-weight: 800; letter-spacing: 0.2em;
-      color: var(--accent-cyan); text-shadow: 0 0 20px rgba(0,242,254,0.4);
-    }
+    .room-code { font-size: 32px; font-weight: 800; letter-spacing: 0.2em; color: var(--accent-cyan); text-shadow: 0 0 20px rgba(0,242,254,0.4); }
     .room-meta { display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; color: var(--text-secondary); }
     .room-meta b { color: var(--text-primary); }
-    .status-badge {
-      padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: 800;
-      text-transform: uppercase; letter-spacing: 0.08em;
-    }
+    .status-badge { padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
     .status-waiting { background: rgba(245,158,11,0.15); color: var(--warning); border: 1px solid rgba(245,158,11,0.4); }
     .status-active { background: rgba(16,185,129,0.15); color: var(--success); border: 1px solid rgba(16,185,129,0.4); animation: glowPulse 1.5s infinite; }
     .status-finished { background: rgba(148,163,184,0.15); color: var(--text-secondary); border: 1px solid rgba(148,163,184,0.4); }
@@ -75,10 +58,11 @@
     .players-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
     .player-slot {
       background: rgba(0,0,0,0.35); border: 2px solid var(--border-color);
-      border-radius: 14px; padding: 18px; text-align: center; position: relative;
+      border-radius: 14px; padding: 18px; text-align: center;
       min-height: 150px; display: flex; flex-direction: column; justify-content: center; gap: 8px;
     }
     .player-slot.me { border-color: var(--accent-cyan); box-shadow: 0 0 16px rgba(0,242,254,0.25); }
+    .player-slot.bot { border-style: dashed; }
     .player-slot.winner { border-color: var(--warning); box-shadow: 0 0 24px rgba(245,158,11,0.4); }
     .player-slot.empty { border-style: dashed; opacity: 0.4; }
     .p-name { font-weight: 700; font-size: 15px; }
@@ -135,10 +119,9 @@
   <div class="battle-container">
     <div class="battle-header">
       <h1>⚔️ Баттлы</h1>
-      <p>Создай комнату, позови друзей кодом — кто выбьет дороже, тот забрал раунд</p>
+      <p>Создай комнату, позови друзей кодом — или играй против ботов</p>
     </div>
 
-    <!-- ЛОББИ -->
     <div class="lobby-grid" id="lobby">
       <div class="lobby-card">
         <h2>➕ Создать комнату</h2>
@@ -169,6 +152,10 @@
             <option value="5">5</option>
           </select>
         </div>
+        <div class="field-check">
+          <input type="checkbox" id="botsChk" checked>
+          <label for="botsChk">🤖 Заполнить комнату ботами</label>
+        </div>
         <button class="lobby-btn" onclick="createRoom()">Создать комнату</button>
       </div>
 
@@ -176,13 +163,12 @@
         <h2>🔑 Войти по коду</h2>
         <div class="field">
           <label>Код комнаты</label>
-          <input id="codeInput" class="join-input" maxlength="4" placeholder="НАПР. K7XQ">
+          <input type="text" id="codeInput" class="join-input" maxlength="4" placeholder="НАПР. K7XQ">
         </div>
         <button class="lobby-btn" onclick="joinRoom()">Войти в баттл</button>
       </div>
     </div>
 
-    <!-- КОМНАТА -->
     <div class="room-card" id="room" style="display:none">
       <div class="room-top">
         <div>
@@ -232,14 +218,15 @@
       const d = await api('/api/battle/create', {
         case_type: document.getElementById('caseSel').value,
         rounds: +document.getElementById('roundsSel').value,
-        max_players: +document.getElementById('maxSel').value
+        max_players: +document.getElementById('maxSel').value,
+        bots: document.getElementById('botsChk').checked
       });
       if (d.success) {
         roomCode = d.code;
         showRoom();
         startPoll();
         if (window.sound) window.sound.click();
-      } else { alert(d.message); }
+      } else { alert(d.message); if (window.sound) window.sound.error(); }
     }
 
     async function joinRoom() {
@@ -252,6 +239,12 @@
         startPoll();
         if (window.sound) window.sound.click();
       } else { alert(d.message); if (window.sound) window.sound.error(); }
+    }
+
+    async function addBot() {
+      const d = await api('/api/battle/add_bot', { code: roomCode });
+      if (!d.success) alert(d.message);
+      if (window.sound) window.sound.click();
     }
 
     async function leaveRoom() {
@@ -309,15 +302,15 @@
       const me = s.players.find(p => p.user_id === MY_ID);
       iAmReady = me ? me.ready : false;
 
-      /* Игроки */
       let html = '';
       s.players.forEach(p => {
+        const isBot = p.user_id < 0;
         const drop = b.status === 'active'
           ? s.drops.find(d => d.round === b.current_round && d.user_id === p.user_id)
           : null;
         const isWinner = b.status === 'finished' &&
           p.score === Math.max.apply(null, s.players.map(x => x.score));
-        html += '<div class="player-slot' + (p.user_id === MY_ID ? ' me' : '') + (isWinner ? ' winner' : '') + '">';
+        html += '<div class="player-slot' + (p.user_id === MY_ID ? ' me' : '') + (isBot ? ' bot' : '') + (isWinner ? ' winner' : '') + '">';
         html += '<div class="p-name">' + esc(p.name) + '</div>';
         if (p.user_id === MY_ID) html += '<div class="p-tag">ты</div>';
         if (b.status === 'waiting') {
@@ -336,7 +329,6 @@
       }
       document.getElementById('players').innerHTML = html;
 
-      /* Победитель */
       const wb = document.getElementById('winnerBox');
       if (b.status === 'finished' && s.players.length) {
         const w = s.players.reduce((a, p) => p.score > a.score ? p : a, s.players[0]);
@@ -350,7 +342,6 @@
         wb.dataset.shown = '';
       }
 
-      /* Кнопки */
       let acts = '';
       if (!me) {
         acts = '<button class="btn-leave" onclick="showLobby()">Выйти</button>';
@@ -358,7 +349,10 @@
         acts += iAmReady
           ? '<button class="btn-unready" onclick="toggleReady()">Отменить готовность</button>'
           : '<button class="btn-ready" onclick="toggleReady()">Готов ✔</button>';
-        if (b.creator_id === MY_ID) acts += '<button class="btn-start" onclick="startBattle()">▶ Начать баттл</button>';
+        if (b.creator_id === MY_ID) {
+          acts += '<button class="btn-unready" onclick="addBot()">🤖 Добавить бота</button>';
+          acts += '<button class="btn-start" onclick="startBattle()">▶ Начать баттл</button>';
+        }
         acts += '<button class="btn-leave" onclick="leaveRoom()">Выйти</button>';
       } else if (b.status === 'active') {
         const myDrop = s.drops.find(d => d.round === b.current_round && d.user_id === MY_ID);
