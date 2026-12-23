@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/static/css/main.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
-    .upgrade-container { max-width: 1400px; margin: 0 auto; padding: 32px 24px; }
+    .upgrade-container { max-width: 1600px; margin: 0 auto; padding: 32px 24px; }
     .upgrade-header {
       display: flex; justify-content: space-between; align-items: center;
       margin-bottom: 32px; flex-wrap: wrap; gap: 16px;
@@ -24,7 +24,7 @@
     .balance-display span { color: var(--accent-cyan); }
     
     .upgrade-layout {
-      display: grid; grid-template-columns: 1fr 1.5fr 1fr;
+      display: grid; grid-template-columns: 1fr 1.2fr 1fr;
       gap: 24px; margin-bottom: 32px;
     }
     .upgrade-panel {
@@ -38,7 +38,7 @@
     
     .my-items-grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-      gap: 12px; max-height: 400px; overflow-y: auto;
+      gap: 12px; max-height: 500px; overflow-y: auto;
     }
     .my-item {
       background: rgba(0,0,0,0.3); border: 2px solid var(--border-color);
@@ -51,9 +51,9 @@
     .my-item .name { font-size: 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .my-item .price { font-size: 11px; color: var(--accent-cyan); font-weight: 700; }
     
-    .upgrade-wheel {
+    .upgrade-center {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      min-height: 400px;
+      min-height: 500px;
     }
     .wheel-circle {
       width: 280px; height: 280px; border-radius: 50%;
@@ -75,6 +75,19 @@
     .wheel-stat .val.fail { color: var(--danger); }
     .wheel-stat .lbl { font-size: 12px; color: var(--text-muted); }
     
+    .multi-selector { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; justify-content: center; }
+    .multi-btn {
+      padding: 8px 18px; border-radius: 10px; cursor: pointer;
+      background: rgba(0,0,0,0.35); border: 1px solid var(--border-color);
+      color: var(--text-secondary); font-weight: 700; font-size: 14px;
+      transition: all 0.25s ease;
+    }
+    .multi-btn:hover { border-color: var(--border-glow); color: var(--text-primary); }
+    .multi-btn.active {
+      background: var(--gradient-accent); color: #fff;
+      border-color: transparent; box-shadow: var(--shadow-glow-magenta);
+    }
+    
     .upgrade-btn {
       background: var(--gradient-accent); border: none; color: #fff;
       font-size: 16px; font-weight: 800; padding: 16px 48px;
@@ -85,7 +98,18 @@
     .upgrade-btn:hover { transform: translateY(-3px); box-shadow: 0 0 40px rgba(241, 7, 163, 0.5); }
     .upgrade-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
     
-    .target-items { max-height: 400px; overflow-y: auto; }
+    .target-filters {
+      display: flex; gap: 12px; margin-bottom: 16px;
+    }
+    .target-filters input {
+      flex: 1; padding: 8px 12px; background: rgba(0,0,0,0.3);
+      border: 1px solid var(--border-color); border-radius: 8px;
+      color: var(--text-primary); font-size: 13px;
+    }
+    .target-filters input:focus {
+      outline: none; border-color: var(--accent-cyan);
+    }
+    .target-items { max-height: 450px; overflow-y: auto; }
     .target-item {
       background: rgba(0,0,0,0.3); border: 2px solid var(--border-color);
       border-radius: 12px; padding: 12px; margin-bottom: 12px;
@@ -98,7 +122,7 @@
     .target-item .name { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
     .target-item .price { font-size: 13px; color: var(--accent-cyan); font-weight: 700; }
     
-    @media (max-width: 968px) {
+    @media (max-width: 1200px) {
       .upgrade-layout { grid-template-columns: 1fr; }
     }
   </style>
@@ -124,6 +148,7 @@
     </div>
     
     <div class="upgrade-layout">
+      <!-- МОИ ПРЕДМЕТЫ -->
       <div class="upgrade-panel">
         <h2>🎒 Мои предметы</h2>
         <div class="my-items-grid" id="my-items">
@@ -137,7 +162,8 @@
         </div>
       </div>
       
-      <div class="upgrade-panel upgrade-wheel">
+      <!-- ЦЕНТР: КОЛЕСО + МНОЖИТЕЛЬ -->
+      <div class="upgrade-panel upgrade-center">
         <div class="wheel-circle" id="wheel">
           <div class="wheel-percent" id="chance">0%</div>
         </div>
@@ -145,13 +171,27 @@
           <div class="wheel-stat"><div class="val success" id="success-chance">0%</div><div class="lbl">Успех</div></div>
           <div class="wheel-stat"><div class="val fail" id="fail-chance">100%</div><div class="lbl">Неудача</div></div>
         </div>
+        
+        <div class="multi-selector">
+          <button class="multi-btn active" onclick="setMulti(1, this)">×1</button>
+          <button class="multi-btn" onclick="setMulti(2, this)">×2</button>
+          <button class="multi-btn" onclick="setMulti(3, this)">×3</button>
+          <button class="multi-btn" onclick="setMulti(5, this)">×5</button>
+          <button class="multi-btn" onclick="setMulti(10, this)">×10</button>
+        </div>
+        
         <button class="upgrade-btn" id="upgradeBtn" onclick="doUpgrade()" disabled>↑ Попытаться улучшить</button>
       </div>
       
+      <!-- ЦЕЛЬ С ФИЛЬТРАМИ -->
       <div class="upgrade-panel">
         <h2>🎯 Выберите цель</h2>
+        <div class="target-filters">
+          <input type="number" id="price-from" placeholder="От" min="0" oninput="filterTargets()">
+          <input type="number" id="price-to" placeholder="До" min="0" oninput="filterTargets()">
+        </div>
         <div class="target-items" id="target-items">
-          {% for item in all_skins[:20] %}
+          {% for item in all_skins %}
           <div class="target-item" data-name="{{ item.name }}" data-price="{{ item.price }}" onclick="selectTarget(this)">
             <img src="{{ item.image }}" alt="{{ item.name }}">
             <div class="info">
@@ -165,10 +205,11 @@
     </div>
   </div>
   
-  <script src="/static/js/sound.js" defer></script>
+  <script src="/static/js/sound.js"></script>
   <script>
     let selectedItems = [];
     let selectedTarget = null;
+    let upgradeMulti = 1;
     
     function toggleSelect(el) {
       el.classList.toggle('selected');
@@ -189,20 +230,39 @@
       updateChance();
     }
     
+    function setMulti(n, el) {
+      upgradeMulti = n;
+      document.querySelectorAll('.multi-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      updateChance();
+      if (window.sound) window.sound.click();
+    }
+    
     function updateChance() {
-      const totalSource = selectedItems.reduce((s, i) => s + i.price, 0);
+      const totalSource = selectedItems.reduce((s, i) => s + i.price, 0) * upgradeMulti;
       if (selectedTarget && totalSource > 0 && selectedTarget.price > totalSource) {
         const chance = Math.min((totalSource / selectedTarget.price) * 100, 95);
         document.getElementById('chance').textContent = chance.toFixed(2) + '%';
         document.getElementById('success-chance').textContent = chance.toFixed(2) + '%';
         document.getElementById('fail-chance').textContent = (100 - chance).toFixed(2) + '%';
         document.getElementById('upgradeBtn').disabled = false;
+        document.getElementById('upgradeBtn').textContent = '↑ Попытаться улучшить (×' + upgradeMulti + ')';
       } else {
         document.getElementById('chance').textContent = '0%';
         document.getElementById('success-chance').textContent = '0%';
         document.getElementById('fail-chance').textContent = '100%';
         document.getElementById('upgradeBtn').disabled = true;
+        document.getElementById('upgradeBtn').textContent = '↑ Попытаться улучшить';
       }
+    }
+    
+    function filterTargets() {
+      const from = parseFloat(document.getElementById('price-from').value) || 0;
+      const to = parseFloat(document.getElementById('price-to').value) || Infinity;
+      document.querySelectorAll('.target-item').forEach(item => {
+        const price = parseFloat(item.dataset.price);
+        item.style.display = (price >= from && price <= to) ? 'flex' : 'none';
+      });
     }
     
     async function doUpgrade() {
@@ -210,26 +270,37 @@
       const btn = document.getElementById('upgradeBtn');
       btn.disabled = true;
       
-      const r = await fetch('/api/upgrade', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          source_item_ids: selectedItems.map(i => i.id),
-          target_item_name: selectedTarget.name,
-          target_item_price: selectedTarget.price
-        })
-      });
-      const d = await r.json();
+      const results = [];
+      for (let i = 0; i < upgradeMulti; i++) {
+        const r = await fetch('/api/upgrade', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            source_item_ids: selectedItems.map(item => item.id),
+            target_item_name: selectedTarget.name,
+            target_item_price: selectedTarget.price
+          })
+        });
+        const d = await r.json();
+        results.push(d);
+        
+        if (i < upgradeMulti - 1) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
+      }
       
       const wheel = document.getElementById('wheel');
-      if (d.is_win) {
+      const wins = results.filter(r => r.is_win).length;
+      const losses = results.filter(r => !r.is_win).length;
+      
+      if (wins > 0) {
         wheel.classList.add('success');
         if (window.sound) window.sound.win('rare');
-        alert('✅ ' + d.message);
+        alert('✅ Успех: ' + wins + ' из ' + upgradeMulti + '\n' + results[0].message);
       } else {
         wheel.classList.add('fail');
         if (window.sound) window.sound.battleLose();
-        alert('💥 ' + d.message);
+        alert('💥 Все ' + upgradeMulti + ' попыток провалились');
       }
       
       setTimeout(() => location.reload(), 2000);
