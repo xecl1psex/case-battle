@@ -116,9 +116,12 @@ class SoundSystem {
 
   // ===== КОНКРЕТНЫЕ ЗВУКИ =====
 
-  // Тик рулетки (короткий щелчок при прокрутке)
-  tick() {
-    this.playTone(1400, 0.02, 'square', 0.25);
+   // Тик рулетки: дроссель от «пулемёта» на старте спина
+  tick(minGap = 55) {
+    const now = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+    if (this._lastTick !== undefined && now - this._lastTick < minGap) return;
+    this._lastTick = now;
+    this.playTone(1400, 0.025, 'square', 0.16);
   }
 
   // Открытие кейса (whoosh + низкий тон)
