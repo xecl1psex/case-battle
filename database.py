@@ -260,16 +260,30 @@ def login_user(username, password):
     c = conn.cursor()
     c.execute("SELECT id, password_hash, balance, display_name FROM users WHERE username = %s", (username,))
     user = c.fetchone()
+    
     if not user:
         conn.close()
         return {"success": False, "message": "Неверный логин или пароль!"}
+    
     user_id, stored_hash, balance, display_name = user
-    if not verify_password(stored_hash, password):
+    
+    # Пробуем новый формат (bcrypt/pbkdf2)
+    if stored_hash.startswith('pbkdf2:'):
+        ok = check_password_hash(stored_hash, password)
+    else:
+        # Старый формат sha256
+        ok = hashlib.sha256(password.encode()).hexdigest() == stored_hash
+    
+    if not ok:
         conn.close()
         return {"success": False, "message": "Неверный логин или пароль!"}
-    if needs_rehash(stored_hash):
-        c.execute("UPDATE users SET password_hash = %s WHERE id = %s", (hash_password(password), user_id))
+    
+    # Миграция: если старый хеш — пересчитываем на bcrypt
+    if not stored_hash.startswith('pbkdf2:'):
+        new_hash = hash_password(password)
+        c.execute("UPDATE users SET password_hash = %s WHERE id = %s", (new_hash, user_id))
         conn.commit()
+    
     conn.close()
     return {"success": True, "user_id": user_id, "balance": balance, "display_name": display_name}
 
