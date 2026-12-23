@@ -25,22 +25,29 @@ def hash_password(password):
     """Хеширует пароль через werkzeug (pbkdf2:sha256 с солью)."""
     return generate_password_hash(str(password).strip())
 
+def is_werkzeug_hash(stored_hash):
+    """Распознаёт ЛЮБОЙ werkzeug-формат: pbkdf2, scrypt, argon2."""
+    if not stored_hash:
+        return False
+    # Старый sha256 = ровно 64 hex-символа, без ':'
+    if len(stored_hash) == 64 and ':' not in stored_hash:
+        return False
+    return True
+
 def verify_password(stored_hash, password):
-    """Проверяет пароль. Поддерживает pbkdf2 и legacy sha256."""
+    """Проверяет пароль: werkzeug (scrypt/pbkdf2) + legacy sha256."""
     password = str(password).strip()
     
-    # Новый формат werkzeug
-    if stored_hash.startswith('pbkdf2:'):
+    if is_werkzeug_hash(stored_hash):
         try:
             return check_password_hash(stored_hash, password)
         except Exception:
             return False
     
-    # Legacy sha256
     return hashlib.sha256(password.encode()).hexdigest() == stored_hash
 
 def needs_rehash(stored_hash):
-    return not stored_hash.startswith('pbkdf2:')
+    return not is_werkzeug_hash(stored_hash)
 
 # ===== ИНИЦИАЛИЗАЦИЯ БД =====
 
