@@ -1,294 +1,348 @@
-{% extends "base.html" %}
-
-{% block content %}
-<h2 style="margin-bottom: 30px; font-size: 32px;">👤 Профиль</h2>
-
-<!-- Табы (Вкладки) -->
-<div style="display: flex; gap: 0; margin-bottom: 25px; border-bottom: 1px solid rgba(255,255,255,0.04);">
-    <div id="tab-stats" onclick="switchTab('stats')" style="padding: 10px 20px; cursor: pointer; border-bottom: 2px solid #e94560; color: #fff; font-weight: 600; transition: 0.3s;">
-        📊 Статистика
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Профиль — CaseBattle</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .profile-container { max-width: 1400px; margin: 0 auto; padding: 32px 24px; }
+    
+    .profile-header { text-align: center; margin-bottom: 40px; }
+    .profile-header h1 {
+      font-size: 32px; font-weight: 800;
+      background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; margin-bottom: 8px;
+    }
+    .profile-header .balance { font-size: 20px; color: var(--text-secondary); }
+    .profile-header .balance span { color: var(--accent-cyan); font-weight: 700; }
+    
+    .profile-grid {
+      display: grid; grid-template-columns: 350px 1fr;
+      gap: 32px; margin-bottom: 40px;
+    }
+    
+    .character-section {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 20px; padding: 24px; text-align: center;
+    }
+    .character-section h2 {
+      font-size: 18px; font-weight: 700; margin-bottom: 20px;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-cyan);
+    }
+    
+    .character-preview {
+      position: relative; width: 280px; height: 420px; margin: 0 auto 20px;
+      background: radial-gradient(circle at center, rgba(0, 242, 254, 0.08) 0%, transparent 70%);
+      border-radius: 16px;
+    }
+    .char-layer {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none;
+    }
+    .char-base { z-index: 1; }
+    .char-torso { z-index: 2; }
+    .char-legs { z-index: 2; }
+    .char-gloves { z-index: 3; }
+    .char-weapon { z-index: 4; }
+    .char-headgear { z-index: 5; }
+    
+    .equipped-info { display: grid; gap: 12px; text-align: left; }
+    .equipped-slot {
+      background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-color);
+      border-radius: 10px; padding: 12px; display: flex; align-items: center; gap: 12px;
+    }
+    .equipped-slot img {
+      width: 50px; height: 50px; object-fit: contain; border-radius: 8px;
+    }
+    .equipped-slot .slot-name {
+      font-size: 11px; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .equipped-slot .item-name {
+      font-size: 13px; font-weight: 600; color: var(--text-primary);
+    }
+    .equipped-slot .unequip-btn {
+      margin-left: auto; background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.4); color: #ef4444;
+      padding: 6px 12px; border-radius: 6px; font-size: 11px;
+      cursor: pointer; transition: all 0.3s ease;
+    }
+    .equipped-slot .unequip-btn:hover { background: rgba(239, 68, 68, 0.3); }
+    
+    .inventory-section {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 20px; padding: 24px;
+    }
+    .inventory-section h2 {
+      font-size: 18px; font-weight: 700; margin-bottom: 20px;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-cyan);
+    }
+    .inventory-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 16px;
+    }
+    .item-card {
+      background: rgba(0, 0, 0, 0.3); border: 2px solid var(--border-color);
+      border-radius: 12px; padding: 12px; text-align: center;
+      transition: all 0.3s ease; cursor: pointer;
+    }
+    .item-card:hover {
+      transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+    .item-card.rarity-common { border-color: var(--rarity-common); }
+    .item-card.rarity-uncommon { border-color: var(--rarity-uncommon); }
+    .item-card.rarity-rare { border-color: var(--rarity-rare); }
+    .item-card.rarity-epic { border-color: var(--rarity-epic); }
+    .item-card.rarity-legendary { border-color: var(--rarity-legendary); }
+    .item-card.rarity-mythic { border-color: var(--rarity-mythic); box-shadow: 0 0 20px rgba(239, 68, 68, 0.3); }
+    .item-card img { width: 100%; height: 70px; object-fit: contain; margin-bottom: 8px; }
+    .item-card .item-name {
+      font-size: 11px; font-weight: 600; margin-bottom: 4px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .item-card .item-price {
+      color: var(--accent-cyan); font-size: 12px; font-weight: 700; margin-bottom: 8px;
+    }
+    .item-card .item-actions { display: flex; gap: 6px; }
+    .item-card .item-actions button {
+      flex: 1; padding: 6px; font-size: 10px; border-radius: 6px;
+      border: none; cursor: pointer; font-weight: 600; transition: all 0.3s ease;
+    }
+    .btn-equip { background: var(--gradient-primary); color: #fff; }
+    .btn-equip:hover { box-shadow: 0 0 12px rgba(0, 242, 254, 0.5); }
+    .btn-sell { background: rgba(255, 255, 255, 0.1); color: var(--text-primary); }
+    .btn-sell:hover { background: rgba(255, 255, 255, 0.15); }
+    
+    .stats-section {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 20px; padding: 24px; margin-bottom: 40px;
+    }
+    .stats-section h2 {
+      font-size: 18px; font-weight: 700; margin-bottom: 20px;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-cyan);
+    }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 16px;
+    }
+    .stat-box {
+      background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-color);
+      border-radius: 12px; padding: 16px; text-align: center;
+    }
+    .stat-value {
+      font-size: 24px; font-weight: 800;
+      background: var(--gradient-primary);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .stat-label {
+      font-size: 11px; color: var(--text-secondary);
+      text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px;
+    }
+    
+    @media (max-width: 968px) {
+      .profile-grid { grid-template-columns: 1fr; }
+      .character-preview { width: 240px; height: 360px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <a href="/">Главная</a>
+    <a href="/cases">Кейсы</a>
+    <a href="/upgrade">Апгрейд</a>
+    <a href="/contracts">Контракты</a>
+    <a href="/battle">Баттлы</a>
+    <a href="/leaderboard">Топ</a>
+    <a href="/achievements">Достижения</a>
+    <a href="/profile" class="active">Профиль</a>
+    <a href="/logout">Выйти</a>
+  </nav>
+  
+  <div class="profile-container">
+    <div class="profile-header">
+      <h1>{{ display_name }}</h1>
+      <div class="balance">Баланс: <span>{{ balance|thousands }}</span> монет</div>
     </div>
-    <div id="tab-settings" onclick="switchTab('settings')" style="padding: 10px 20px; cursor: pointer; border-bottom: 2px solid transparent; color: #8899aa; font-weight: 600; transition: 0.3s;">
-        ⚙️ Настройки
-    </div>
-    <!-- ★ НОВАЯ ВКЛАДКА: ИСТОРИЯ ★ -->
-    <div id="tab-history" onclick="switchTab('history')" style="padding: 10px 20px; cursor: pointer; border-bottom: 2px solid transparent; color: #8899aa; font-weight: 600; transition: 0.3s;">
-        📜 История
-    </div>
-</div>
-
-<!-- Блок СТАТИСТИКА -->
-<div id="content-stats" style="display: block;">
-    <div class="profile-stats">
-        <div class="stat-card"><div class="number">{{ stats.opened }}</div><div class="label">Кейсов открыто</div></div>
-        <div class="stat-card"><div class="number">{{ stats.upgrades|default(0) }}</div><div class="label">Апгрейдов</div></div>
-        <div class="stat-card"><div class="number">{{ stats.contracts|default(0) }}</div><div class="label">Контрактов</div></div>
-    </div>
-
-    <!-- ★ ДЕТАЛЬНАЯ СТАТИСТИКА ЗАТРАТ И ВЫИГРЫШЕЙ ★ -->
-    <div class="profile-stats" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
-        <div class="stat-card" style="border-color: rgba(58, 122, 255, 0.4);">
-            <div class="number" style="color: #3a7aff;">{{ stats.spent_cases|default(0) }}</div>
-            <div class="label">💰 Потрачено в Кейсах</div>
-        </div>
-        <div class="stat-card" style="border-color: rgba(58, 122, 255, 0.4);">
-            <div class="number" style="color: #3a7aff;">{{ stats.won_cases|default(0) }}</div>
-            <div class="label">🏆 Выиграно в Кейсах</div>
-        </div>
-        <div class="stat-card" style="border-color: rgba(233, 69, 96, 0.4);">
-            <div class="number" style="color: #e94560;">{{ stats.spent_upgrades|default(0) }}</div>
-            <div class="label">🔥 Потрачено в Апгрейдах</div>
-        </div>
-        <div class="stat-card" style="border-color: rgba(233, 69, 96, 0.4);">
-            <div class="number" style="color: #e94560;">{{ stats.won_upgrades|default(0) }}</div>
-            <div class="label">🏆 Выиграно в Апгрейдах</div>
-        </div>
-        <div class="stat-card" style="border-color: rgba(243, 156, 18, 0.4);">
-            <div class="number" style="color: #f39c12;">{{ stats.spent_contracts|default(0) }}</div>
-            <div class="label">🔄 Потрачено в Контрактах</div>
-        </div>
-        <div class="stat-card" style="border-color: rgba(243, 156, 18, 0.4);">
-            <div class="number" style="color: #f39c12;">{{ stats.won_contracts|default(0) }}</div>
-            <div class="label">🏆 Выиграно в Контрактах</div>
-        </div>
-    </div>
-
-    <!-- ИНВЕНТАРЬ -->
-    <div class="card" style="background: #1a1a2e; padding: 30px; border-radius: 16px; border: 1px solid #0f3460;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <div>
-                <h3>🎒 Твой инвентарь</h3>
-                <div style="font-size: 12px; color: #8899aa; margin-top: 4px;">
-                    {{ stats.display_name }} 
-                    {% if stats.last_seen and (now - stats.last_seen) < 300 %}
-                    <span style="display: inline-block; width: 10px; height: 10px; background: #2a9a2a; border-radius: 50%;"></span>
-                    {% else %}
-                    <span style="display: inline-block; width: 10px; height: 10px; background: #666; border-radius: 50%;"></span>
-                    {% endif %}
-                </div>
-            </div>
-            {% if inventory %}
-            <button class="btn" style="background: #e94560; font-size: 14px; padding: 8px 20px;" onclick="openSellAllModal()">💰 Продать всё</button>
-            {% endif %}
+    
+    <div class="profile-grid">
+      <!-- ПЕРСОНАЖ -->
+      <div class="character-section">
+        <h2>🎮 Персонаж</h2>
+        
+        <div class="character-preview">
+          <img src="/static/character/body_base.svg" class="char-layer char-base" alt="Base">
+          <img id="char-torso" src="" class="char-layer char-torso" style="display:none">
+          <img id="char-legs" src="" class="char-layer char-legs" style="display:none">
+          <img id="char-gloves" src="" class="char-layer char-gloves" style="display:none">
+          <img id="char-weapon" src="" class="char-layer char-weapon" style="display:none">
+          <img id="char-headgear" src="" class="char-layer char-headgear" style="display:none">
         </div>
         
-        {% if inventory %}
-        <div class="item-grid">
-            {% for item in inventory %}
-            <div class="item-card" style="border-color: {{ RARITY_COLORS[item.rarity] if item.rarity in RARITY_COLORS else '#0f3460' }};">
-                <img src="{{ item.image }}" alt="{{ item.name }}" style="width: 80px; height: 80px; object-fit: contain;">
-                <div class="name">{{ item.name }}</div>
-                <div class="price" style="color: {{ RARITY_COLORS[item.rarity] if item.rarity in RARITY_COLORS else '#e94560' }};">{{ item.price }} монет</div>
-                <div class="rarity" style="background: {{ RARITY_COLORS[item.rarity] if item.rarity in RARITY_COLORS else '#4a4a4a' }}; color: #fff; font-size: 12px; padding: 4px 10px; border-radius: 4px; display: inline-block;">
-                    {{ RARITY_NAMES[item.rarity] if item.rarity in RARITY_NAMES else item.rarity }}
-                </div>
-                <button class="btn" style="font-size: 12px; padding: 6px 12px; margin-top: 10px;" onclick="sellItem({{ item.id }})">💰 Продать</button>
-            </div>
-            {% endfor %}
+        <div class="equipped-info" id="equipped-info">
+          <!-- Заполняется JS -->
         </div>
-        {% else %}
-        <p style="color: #888;">У тебя пока нет скинов. Открой кейс!</p>
-        {% endif %}
+      </div>
+      
+      <!-- ИНВЕНТАРЬ -->
+      <div class="inventory-section">
+        <h2>🎒 Инвентарь ({{ inventory|length }})</h2>
+        <div class="inventory-grid" id="inventory-grid">
+          {% for item in inventory %}
+          <div class="item-card rarity-{{ item.rarity }}" data-item-id="{{ item.id }}">
+            <img src="{{ item.image }}" alt="{{ item.name }}">
+            <div class="item-name" title="{{ item.name }}">{{ item.name }}</div>
+            <div class="item-price">{{ item.price|thousands }} ₽</div>
+            <div class="item-actions">
+              <button class="btn-equip" onclick="equipItem({{ item.id }})">Надеть</button>
+              <button class="btn-sell" onclick="sellItem({{ item.id }})">Продать</button>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
     </div>
-</div>
-
-<!-- Блок НАСТРОЙКИ -->
-<div id="content-settings" style="display: none;">
-    <div class="card" style="background: #1a1a2e; padding: 30px; border-radius: 16px; border: 1px solid #0f3460; max-width: 600px;">
-        <h3 style="margin-bottom: 20px;">⚙️ Настройки игры</h3>
+    
+    <!-- СТАТИСТИКА -->
+    <div class="stats-section">
+      <h2>📊 Статистика</h2>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-value">{{ stats.opened }}</div>
+          <div class="stat-label">Кейсов открыто</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value">{{ stats.spent|thousands }}</div>
+          <div class="stat-label">Потрачено</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value">{{ stats.won|thousands }}</div>
+          <div class="stat-label">Выиграно</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value">{{ stats.upgrades }}</div>
+          <div class="stat-label">Апгрейдов</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value">{{ stats.contracts }}</div>
+          <div class="stat-label">Контрактов</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script src="/static/js/sound.js" defer></script>
+  <script>
+    const fmt = n => Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' ');
+    
+    async function loadEquipped() {
+      const r = await fetch('/api/get_equipped');
+      const d = await r.json();
+      
+      const slots = ['weapon', 'gloves', 'torso', 'legs', 'headgear'];
+      const slotNames = {
+        weapon: 'Оружие', gloves: 'Перчатки', torso: 'Торс',
+        legs: 'Ноги', headgear: 'Голова'
+      };
+      
+      const infoDiv = document.getElementById('equipped-info');
+      infoDiv.innerHTML = '';
+      
+      slots.forEach(slot => {
+        const item = d.equipped[slot];
+        const layer = document.getElementById('char-' + slot);
         
-        <div class="settings-row">
-            <div>
-                <div class="label">🔊 Звуковые эффекты</div>
-                <div class="desc">Включить или выключить музыку и звуки в игре.</div>
+        if (item) {
+          layer.src = item.image;
+          layer.style.display = 'block';
+          layer.title = item.name;
+          
+          infoDiv.innerHTML += `
+            <div class="equipped-slot">
+              <img src="${item.image}" alt="${item.name}">
+              <div>
+                <div class="slot-name">${slotNames[slot]}</div>
+                <div class="item-name">${item.name}</div>
+              </div>
+              <button class="unequip-btn" onclick="unequipItem('${slot}')">Снять</button>
             </div>
-            <label class="switch">
-                <input type="checkbox" id="soundToggle" checked onchange="toggleGlobalSound()">
-                <span class="slider"></span>
-            </label>
-        </div>
-
-        <div class="settings-row" style="border-bottom: none; margin-top: 10px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.04);">
-            <div>
-                <div class="label" style="color: #e94560;">⚠️ Опасная зона</div>
-                <div class="desc">Полностью удалить весь инвентарь, обнулить статистику и сбросить баланс до 1000 монет.</div>
+          `;
+        } else {
+          layer.style.display = 'none';
+          infoDiv.innerHTML += `
+            <div class="equipped-slot">
+              <div>
+                <div class="slot-name">${slotNames[slot]}</div>
+                <div class="item-name" style="color: var(--text-muted)">Пусто</div>
+              </div>
             </div>
-            <button class="btn btn-danger" style="padding: 6px 12px; font-size: 13px;" onclick="openResetModal()">Сбросить</button>
-        </div>
-    </div>
-</div>
-
-<!-- ★ Блок ИСТОРИЯ ★ -->
-<div id="content-history" style="display: none;">
-    <div class="card" style="background: #1a1a2e; padding: 30px; border-radius: 16px; border: 1px solid #0f3460; max-width: 800px;">
-        <h3 style="margin-bottom: 20px;">📜 История операций</h3>
-        <div id="history-list">
-            <div style="text-align: center; padding: 20px; color: #8899aa;">Загрузка истории...</div>
-        </div>
-    </div>
-</div>
-
-<!-- Модалка для подтверждения сброса -->
-<div id="resetModal" class="modal">
-    <div class="modal-content">
-        <h2 style="color: #e94560;">⚠️ Подтверждение</h2>
-        <p style="color: #aaa; margin-bottom: 15px; font-size: 14px;">
-            Ты уверен, что хочешь сбросить весь прогресс? <br><strong>Это действие необратимо!</strong>
-        </p>
-        <div style="display: flex; gap: 10px; justify-content: center;">
-            <button class="btn btn-danger" onclick="executeReset()" style="flex: 1;">✅ Да, сбросить!</button>
-            <button class="btn" style="background: #555; flex: 1;" onclick="closeResetModal()">❌ Отмена</button>
-        </div>
-    </div>
-</div>
-
-<script>
-// ===== ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК =====
-function switchTab(tabName) {
-    document.getElementById('content-stats').style.display = 'none';
-    document.getElementById('content-settings').style.display = 'none';
-    document.getElementById('content-history').style.display = 'none';
-    
-    document.getElementById('tab-stats').style.borderBottomColor = 'transparent';
-    document.getElementById('tab-stats').style.color = '#8899aa';
-    document.getElementById('tab-settings').style.borderBottomColor = 'transparent';
-    document.getElementById('tab-settings').style.color = '#8899aa';
-    document.getElementById('tab-history').style.borderBottomColor = 'transparent';
-    document.getElementById('tab-history').style.color = '#8899aa';
-    
-    if (tabName === 'stats') {
-        document.getElementById('content-stats').style.display = 'block';
-        document.getElementById('tab-stats').style.borderBottomColor = '#e94560';
-        document.getElementById('tab-stats').style.color = '#fff';
-    } else if (tabName === 'settings') {
-        document.getElementById('content-settings').style.display = 'block';
-        document.getElementById('tab-settings').style.borderBottomColor = '#e94560';
-        document.getElementById('tab-settings').style.color = '#fff';
-        const savedSound = localStorage.getItem('casebattle_sound_enabled');
-        document.getElementById('soundToggle').checked = savedSound !== 'false'; 
-    } else if (tabName === 'history') {
-        document.getElementById('content-history').style.display = 'block';
-        document.getElementById('tab-history').style.borderBottomColor = '#e94560';
-        document.getElementById('tab-history').style.color = '#fff';
-        loadHistory(); // Загружаем данные при открытии вкладки
+          `;
+        }
+      });
     }
-}
-
-// ===== ПЕРЕКЛЮЧАТЕЛЬ ЗВУКА =====
-function toggleGlobalSound() {
-    const isChecked = document.getElementById('soundToggle').checked;
-    window.toggleSound(isChecked);
-}
-
-// ===== СБРОС АККАУНТА =====
-function openResetModal() { document.getElementById('resetModal').style.display = 'flex'; }
-function closeResetModal() { document.getElementById('resetModal').style.display = 'none'; }
-
-async function executeReset() {
-    closeResetModal();
-    const response = await fetch('/api/reset_account', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
-    const data = await response.json();
-    if (data.success) {
-        document.getElementById('balance-display').innerText = data.balance;
-        alert('✅ Аккаунт успешно сброшен! Выдано 1000 монет.');
-        location.reload();
-    } else {
-        alert('❌ Ошибка сброса: ' + data.message);
-    }
-}
-
-// ===== ИСТОРИЯ ТРАНЗАКЦИЙ =====
-async function loadHistory() {
-    const list = document.getElementById('history-list');
-    list.innerHTML = '<div style="text-align: center; padding: 20px; color: #8899aa;">⏳ Загрузка...</div>';
     
-    const response = await fetch('/api/transactions');
-    const data = await response.json();
-    
-    if (data.success && data.transactions.length > 0) {
-        let html = '<div style="display: flex; flex-direction: column; gap: 10px;">';
-        data.transactions.forEach(t => {
-            let icon = '🟡';
-            let color = '#fff';
-            if (t.type === 'deposit') { icon = '🟢'; color = '#4e9a06'; }
-            else if (t.type.includes('spend') || t.type.includes('fail')) { icon = '🔴'; color = '#e94560'; }
-            else if (t.type.includes('win')) { icon = '🟣'; color = '#b03aff'; }
-            else if (t.type === 'sell') { icon = '💰'; color = '#ffd700'; }
-            else if (t.type === 'contract') { icon = '🟠'; color = '#f39c12'; }
-
-            // Перевод типа на русский
-            let typeRu = t.type;
-            if(t.type === 'deposit') typeRu = 'Пополнение';
-            else if(t.type === 'case_spend') typeRu = 'Кейс (трата)';
-            else if(t.type === 'case_win') typeRu = 'Кейс (выигрыш)';
-            else if(t.type === 'upgrade_fail') typeRu = 'Апгрейд (провал)';
-            else if(t.type === 'upgrade_win') typeRu = 'Апгрейд (успех)';
-            else if(t.type === 'contract') typeRu = 'Контракт';
-            else if(t.type === 'sell') typeRu = 'Продажа';
-
-            html += `
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: rgba(12,18,28,0.6); border-radius: 8px; border: 1px solid rgba(255,255,255,0.04);">
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                        <span style="font-size: 18px;">${icon}</span>
-                        <div>
-                            <div style="font-size: 14px; font-weight: 500;">${typeRu}</div>
-                            <div style="font-size: 12px; color: #8899aa;">${t.description || ''}</div>
-                        </div>
-                    </div>
-                    <div style="text-align: right;">
-                        <div style="font-size: 15px; font-weight: 600; color: ${color};">
-                            ${t.amount > 0 ? '+' : ''}${t.amount} монет
-                        </div>
-                        <div style="font-size: 11px; color: #8899aa;">Баланс: ${t.balance_after}</div>
-                    </div>
-                </div>
-            `;
-        });
-        html += '</div>';
-        list.innerHTML = html;
-    } else {
-        list.innerHTML = '<div style="text-align: center; padding: 40px 0; color: #8899aa;">📭 История операций пуста.</div>';
+    async function equipItem(itemId) {
+      const r = await fetch('/api/equip', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({item_id: itemId})
+      });
+      const d = await r.json();
+      
+      if (d.success) {
+        if (window.sound) window.sound.equip();
+        await loadEquipped();
+        const card = document.querySelector(`[data-item-id="${itemId}"]`);
+        if (card) {
+          card.style.boxShadow = '0 0 20px rgba(0, 242, 254, 0.6)';
+          setTimeout(() => card.style.boxShadow = '', 1000);
+        }
+      } else {
+        if (window.sound) window.sound.error();
+        alert(d.message);
+      }
     }
-}
-
-// ===== ОСТАЛЬНОЙ КОД =====
-async function sellItem(itemId) {
-    if (!confirm('Ты уверен, что хочешь продать этот скин?')) return;
-    const response = await fetch('/api/sell_item', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item_id: itemId }) });
-    const data = await response.json();
-    if (data.success) { window.playCoin(); alert(`✅ Скин продан за ${data.price} монет!`); document.getElementById('balance-display').innerText = data.balance; location.reload(); } 
-    else { alert('❌ Ошибка при продаже'); }
-}
-
-function openSellAllModal() {
-    {% set total_val = namespace(sum=0) %}
-    {% for item in inventory %}
-        {% set total_val.sum = total_val.sum + item.price %}
-    {% endfor %}
-    const count = {{ inventory|length }}; const totalValue = {{ total_val.sum }};
-    const modal = document.getElementById('depositModal'); const content = modal.querySelector('.modal-content');
-    content.innerHTML = `
-        <h2 style="color: #f39c12;">⚠️ Подтверждение</h2>
-        <p style="color: #aaa; font-size: 16px; margin: 10px 0;">Ты уверен, что хочешь продать <strong>ВСЕ ${count}</strong> предметов из инвентаря за <strong style="color: #ffd700;">${totalValue} монет</strong>?</p>
-        <p style="color: #888; font-size: 13px; margin-bottom: 15px;">Это действие нельзя отменить!</p>
-        <div style="display: flex; gap: 10px; justify-content: center;"><button class="btn btn-gold" onclick="executeSellAll()" style="flex: 1;">✅ Да, продать!</button><button class="btn" style="background: #555; flex: 1;" onclick="closeDepositModal()">❌ Отмена</button></div>
-    `;
-    modal.style.display = 'flex';
-}
-
-async function executeSellAll() {
-    document.getElementById('depositModal').style.display = 'none';
-    const response = await fetch('/api/sell_all', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
-    const data = await response.json();
-    if (data.success) { window.playCoin(); alert(`✅ Все предметы проданы! Ты получил ${data.total} монет!`); document.getElementById('balance-display').innerText = data.balance; location.reload(); } 
-    else { alert('❌ Ошибка при продаже всех предметов'); }
-}
-</script>
-
-<style>
-.card { background: rgba(20, 35, 50, 0.4); border-radius: 16px; padding: 20px; border: 1px solid rgba(255, 255, 255, 0.04); margin-bottom: 20px; }
-::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-track { background: rgba(12,18,28,0.6); border-radius: 4px; }
-::-webkit-scrollbar-thumb { background: #e94560; border-radius: 4px; }
-</style>
-{% endblock %}
+    
+    async function unequipItem(slot) {
+      const r = await fetch('/api/unequip', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({slot: slot})
+      });
+      const d = await r.json();
+      
+      if (d.success) {
+        if (window.sound) window.sound.unequip();
+        await loadEquipped();
+      } else {
+        if (window.sound) window.sound.error();
+        alert(d.message);
+      }
+    }
+    
+    async function sellItem(itemId) {
+      if (!confirm('Продать предмет?')) return;
+      
+      const r = await fetch('/api/sell_item', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({item_id: itemId})
+      });
+      const d = await r.json();
+      
+      if (d.success) {
+        if (window.sound) window.sound.sell();
+        setTimeout(() => location.reload(), 500);
+      } else {
+        if (window.sound) window.sound.error();
+        alert(d.message);
+      }
+    }
+    
+    loadEquipped();
+  </script>
+</body>
+</html>
