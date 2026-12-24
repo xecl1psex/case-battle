@@ -7,17 +7,22 @@
       <feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-  <circle cx="108" cy="116" r="14" fill="url(#tv-m)" stroke="#0b0b16" stroke-width="1.5"/>
-  <circle cx="192" cy="116" r="14" fill="url(#tv-m)" stroke="#0b0b16" stroke-width="1.5"/>
-  <path d="M98 112a14 14 0 0 1 20 0 M182 112a14 14 0 0 1 20 0" fill="none" stroke="#00f2fe" stroke-width="1.2" opacity=".7"/>
-  <rect x="108" y="112" width="84" height="88" rx="6" fill="url(#tv-m)" stroke="#0b0b16" stroke-width="1.5"/>
-  <rect x="132" y="112" width="36" height="6" rx="3" fill="#20203a" stroke="#0b0b16" stroke-width="1"/>
-  <path d="M150 118 V196" stroke="#0b0b16" stroke-width="2"/>
+  <!-- наплечники чуть ниже шарниров -->
+  <circle cx="108" cy="120" r="14" fill="url(#tv-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <circle cx="192" cy="120" r="14" fill="url(#tv-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <path d="M98 116a14 14 0 0 1 20 0 M182 116a14 14 0 0 1 20 0" fill="none" stroke="#00f2fe" stroke-width="1.2" opacity=".7"/>
+  <!-- удлинённый нагрудник: y118-214, перекрывает пояс базы -->
+  <rect x="108" y="118" width="84" height="96" rx="6" fill="url(#tv-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <rect x="132" y="118" width="36" height="6" rx="3" fill="#20203a" stroke="#0b0b16" stroke-width="1"/>
+  <path d="M150 124 V210" stroke="#0b0b16" stroke-width="2"/>
+  <!-- карманы 2x2 ниже груди -->
   <g fill="#20203a" stroke="#0b0b16" stroke-width="1.2">
-    <rect x="120" y="150" width="24" height="18" rx="2"/><rect x="156" y="150" width="24" height="18" rx="2"/>
-    <rect x="120" y="172" width="24" height="18" rx="2"/><rect x="156" y="172" width="24" height="18" rx="2"/>
+    <rect x="120" y="156" width="24" height="18" rx="2"/><rect x="156" y="156" width="24" height="18" rx="2"/>
+    <rect x="120" y="178" width="24" height="18" rx="2"/><rect x="156" y="178" width="24" height="18" rx="2"/>
   </g>
-  <circle cx="150" cy="140" r="9" fill="none" stroke="#00f2fe" stroke-width="1" opacity=".6"/>
-  <circle cx="150" cy="140" r="6" fill="#00f2fe" filter="url(#tv-g)"/>
-  <rect x="112" y="196" width="76" height="4" rx="2" fill="#f107a3" opacity=".55"/>
+  <!-- ядро -->
+  <circle cx="150" cy="146" r="9" fill="none" stroke="#00f2fe" stroke-width="1" opacity=".6"/>
+  <circle cx="150" cy="146" r="6" fill="#00f2fe" filter="url(#tv-g)"/>
+  <!-- нижняя кромка по низу живота -->
+  <rect x="112" y="210" width="76" height="4" rx="2" fill="#f107a3" opacity=".55"/>
 </svg>
