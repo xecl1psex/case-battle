@@ -22,7 +22,7 @@ def get_connection():
 # ===== БЕЗОПАСНОСТЬ: bcrypt =====
 
 def hash_password(password):
-    """Хеширует пароль через werkzeug (pbkdf2:sha256 с солью)."""
+    """Хеширует пароль через werkzeug (pbkdf2/scrypt с солью)."""
     return generate_password_hash(str(password).strip())
 
 def is_werkzeug_hash(stored_hash):
@@ -37,13 +37,11 @@ def is_werkzeug_hash(stored_hash):
 def verify_password(stored_hash, password):
     """Проверяет пароль: werkzeug (scrypt/pbkdf2) + legacy sha256."""
     password = str(password).strip()
-    
     if is_werkzeug_hash(stored_hash):
         try:
             return check_password_hash(stored_hash, password)
         except Exception:
             return False
-    
     return hashlib.sha256(password.encode()).hexdigest() == stored_hash
 
 def needs_rehash(stored_hash):
@@ -155,9 +153,12 @@ def init_db():
         item_price DOUBLE PRECISION,
         item_image TEXT,
         rarity TEXT,
+        dropped_at DOUBLE PRECISION DEFAULT 0,
         UNIQUE (battle_id, round, user_id)
     )''')
-    
+    # Миграция для старых БД: колонка времени дропа (нужна для grace-периода лент)
+    c.execute("ALTER TABLE battle_drops ADD COLUMN IF NOT EXISTS dropped_at DOUBLE PRECISION DEFAULT 0")
+
     conn.commit()
     conn.close()
 
@@ -250,21 +251,20 @@ def register_user(username, password, display_name):
     username = str(username).strip()
     password = str(password).strip()
     display_name = str(display_name).strip()
-    
+
     if len(password) < 6:
         return {"success": False, "message": "Пароль должен быть не короче 6 символов!"}
     if len(username) < 3:
         return {"success": False, "message": "Логин должен быть не короче 3 символов!"}
     if not display_name:
         return {"success": False, "message": "Введите отображаемый ник!"}
-    
+
     conn = get_connection()
     c = conn.cursor()
     try:
         hashed = hash_password(password)
         print(f"✅ Регистрация: {username} -> хеш {hashed[:30]}...")
-        
-        c.execute("""INSERT INTO users (username, password_hash, display_name, balance) 
+        c.execute("""INSERT INTO users (username, password_hash, display_name, balance)
                      VALUES (%s, %s, %s, %s) RETURNING id""",
                   (username, hashed, display_name, 1000))
         user_id = c.fetchone()[0]
@@ -283,36 +283,30 @@ def register_user(username, password, display_name):
 def login_user(username, password):
     username = str(username).strip()
     password = str(password).strip()
-    
+
     conn = get_connection()
     c = conn.cursor()
     c.execute("SELECT id, password_hash, balance, display_name FROM users WHERE username = %s", (username,))
     user = c.fetchone()
-    
+
     if not user:
         conn.close()
         print(f"❌ Пользователь '{username}' не найден")
         return {"success": False, "message": "Неверный логин или пароль!"}
-    
+
     user_id, stored_hash, balance, display_name = user
-    
-    print(f"🔍 Вход: {username}, хеш в БД: {stored_hash[:30]}...")
-    print(f"🔍 Введён пароль: '{password}' (длина: {len(password)})")
-    
+
     ok = verify_password(stored_hash, password)
-    print(f"🔍 Результат проверки: {ok}")
-    
     if not ok:
         conn.close()
         return {"success": False, "message": "Неверный логин или пароль!"}
-    
+
     # Миграция: если старый хеш — пересчитываем
     if needs_rehash(stored_hash):
         new_hash = hash_password(password)
         c.execute("UPDATE users SET password_hash = %s WHERE id = %s", (new_hash, user_id))
         conn.commit()
-        print(f"✅ Миграция хеша для {username}")
-    
+
     conn.close()
     print(f"✅ Успешный вход: {username} (id={user_id})")
     return {"success": True, "user_id": user_id, "balance": balance, "display_name": display_name}
@@ -888,14 +882,23 @@ def record_battle_drop(battle_id, rnd, user_id, item):
     conn = get_connection()
     c = conn.cursor()
     try:
-        c.execute("""INSERT INTO battle_drops (battle_id, round, user_id, item_name, item_price, item_image, rarity)
-                     VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (battle_id, round, user_id) DO NOTHING""",
-                  (battle_id, rnd, user_id, item['name'], item['price'], item.get('image', ''), item['rarity']))
+        c.execute("""INSERT INTO battle_drops (battle_id, round, user_id, item_name, item_price, item_image, rarity, dropped_at)
+                     VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (battle_id, round, user_id) DO NOTHING""",
+                  (battle_id, rnd, user_id, item['name'], item['price'], item.get('image', ''), item['rarity'], time.time()))
         inserted = c.rowcount == 1
         conn.commit()
         return inserted
     finally:
         conn.close()
+
+def get_last_drop_time(battle_id, rnd):
+    """Время последнего дропа в раунде — для grace-периода перед резолвом."""
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute("SELECT MAX(dropped_at) FROM battle_drops WHERE battle_id=%s AND round=%s", (battle_id, rnd))
+    r = c.fetchone()
+    conn.close()
+    return r[0] if r else None
 
 def get_players_without_drop(battle_id, rnd):
     conn = get_connection()
