@@ -835,8 +835,9 @@
         const item=equippedFull[slot]; const layer=document.getElementById('char-'+slot);
         if (item){
           equippedIds.add(item.id);
-          const src = overlayFor(item) || item.image;
-          layer.onerror = ()=>{ layer.onerror=null; layer.src=item.image; };  // страховка от 404 ассета
+                    const src = overlayFor(item) || item.image;
+          layer.onerror = ()=>{ layer.onerror=null; layer.dataset.fb='1'; applyFallback(layer, slot); layer.src=item.image; };
+          layer.onload = ()=>{ if (layer.dataset.fb !== '1') clearFallback(layer); };
           layer.src = src;
           layer.style.display='block';
           layer.style.filter='drop-shadow(0 0 8px '+(RARITY_GLOW[item.rarity]||'#00f2fe')+'99)';
