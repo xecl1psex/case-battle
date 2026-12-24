@@ -284,16 +284,35 @@
     });
   }
 
-  async function equipItem(itemId) {
-    const r = await fetch('/api/equip', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({item_id: itemId}) });
-    const d = await r.json();
-    if (d.success) {
-      if (window.sound) window.sound.equip();
-      await loadEquipped();
-      const card = document.querySelector(`[data-item-id="${itemId}"]`);
-      if (card) { card.style.boxShadow = '0 0 20px rgba(0, 242, 254, 0.6)'; setTimeout(() => card.style.boxShadow = '', 1000); }
-    } else { if (window.sound) window.sound.error(); alert(d.message); }
-  }
+  async function    async function equipItem(itemId) {
+      try {
+        const r = await fetch('/api/equip', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({item_id: itemId})
+        });
+        if (!r.ok) {
+          alert('Ошибка сервера: ' + r.status);
+          if (window.sound) window.sound.error();
+          return;
+        }
+        const d = await r.json();
+        if (d.success) {
+          if (window.sound) window.sound.equip();
+          await loadEquipped();
+          const card = document.querySelector(`[data-item-id="${itemId}"]`);
+          if (card) {
+            card.style.boxShadow = '0 0 20px rgba(0, 242, 254, 0.6)';
+            setTimeout(() => card.style.boxShadow = '', 1000);
+          }
+        } else {
+          if (window.sound) window.sound.error();
+          alert(d.message);
+        }
+      } catch (e) {
+        alert('Ошибка соединения с сервером');
+      }
+    }
 
   async function unequipItem(slot) {
     const r = await fetch('/api/unequip', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({slot: slot}) });
