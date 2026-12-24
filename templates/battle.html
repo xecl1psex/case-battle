@@ -40,7 +40,6 @@
     .lobby-btn:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(0,242,254,0.5); }
     .join-input { text-transform: uppercase; letter-spacing: 0.3em; text-align: center; font-size: 20px !important; font-weight: 800; }
 
-    /* ===== КОМНАТА-АРЕНА ===== */
     .room-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; padding: 28px; }
     .room-top {
       display: flex; justify-content: space-between; align-items: center;
@@ -73,7 +72,6 @@
     .p-ready.yes { background: rgba(16,185,129,0.2); color: var(--success); }
     .p-ready.no { background: rgba(148,163,184,0.15); color: var(--text-muted); }
 
-    /* мини-рулетка внутри карточки */
     .breel-window {
       position: relative; height: 96px; overflow: hidden;
       border-radius: 10px; background: rgba(0,0,0,0.5);
@@ -100,7 +98,6 @@
       box-shadow: 0 0 10px rgba(241,7,163,0.7); z-index: 5;
     }
 
-    /* слот результата — хранит дроп раунда */
     .bresult {
       min-height: 92px; border-radius: 10px; padding: 8px;
       background: rgba(0,0,0,0.3); border: 1px solid var(--border-color);
@@ -306,7 +303,7 @@
       else { alert(d.message); if (window.sound) window.sound.error(); }
     }
 
-    /* ===== СИНХРОННАЯ ПРОКРУТКА ВСЕХ ЛЕНТ ===== */
+    /* ===== СИНХРОННАЯ ПРОКРУТКА ВСЕХ ЛЕНТ ОДНОВРЕМЕННО ===== */
     async function openMyCase() {
       if (isSpinning) return;
       isSpinning = true;
@@ -322,7 +319,6 @@
 
       if (window.sound) window.sound.open();
 
-      // Запускаем прокрутку ВСЕХ лент одновременно
       const spinDuration = 3800;
       Object.keys(d.reels).forEach(function(uidStr) {
         const uid = parseInt(uidStr);
@@ -335,18 +331,14 @@
           animatedDone.add(keyOf(currentRound, uid));
           spinningNow.delete(uid);
           showResult(uid, item);
-          // Звук победы — только для своего предмета
           if (uid === MY_ID && window.sound) window.sound.win(item.rarity);
         });
       });
 
-      // Разблокировка после завершения анимации
-      setTimeout(function() {
-        isSpinning = false;
-      }, spinDuration + 300);
+      setTimeout(function() { isSpinning = false; }, spinDuration + 300);
     }
 
-    /* ===== ДВИЖОК ЛЕНТЫ ===== */
+    /* ===== ДВИЖОК ЛЕНТЫ (rAF + дроссель тиков) ===== */
     function spinCard(uid, idxs, winPos, item, dur, cb) {
       const reel = document.getElementById('reel-' + uid);
       const winEl = document.getElementById('bwindow-' + uid);
@@ -378,6 +370,25 @@
         else cb();
       }
       requestAnimationFrame(frame);
+    }
+
+    /* ===== АВТОСПИН для дропов, появившихся через поллинг ===== */
+    function startAutoSpin(uid, drop) {
+      if (!CASE_ITEMS || !CASE_ITEMS.length) return;
+      spinningNow.add(uid);
+      let winIdx = -1;
+      for (let i = 0; i < CASE_ITEMS.length; i++) {
+        if (CASE_ITEMS[i].name === drop.name && CASE_ITEMS[i].price === drop.price) { winIdx = i; break; }
+      }
+      if (winIdx < 0) winIdx = 0;
+      const idxs = [];
+      for (let i = 0; i < 50; i++) idxs.push(Math.floor(Math.random() * CASE_ITEMS.length));
+      idxs[40] = winIdx;
+      spinCard(uid, idxs, 40, drop, 3000, function() {
+        animatedDone.add(keyOf(currentRound, uid));
+        spinningNow.delete(uid);
+        showResult(uid, drop);
+      });
     }
 
     function showResult(uid, item) {
@@ -446,6 +457,15 @@
         if (slot) {
           const isWin = b.status === 'finished' && p.score === Math.max.apply(null, s.players.map(x => x.score));
           slot.classList.toggle('winner', !!isWin);
+        }
+        if (b.status !== 'active') return;
+        const drop = s.drops.find(function(d) { return d.round === b.current_round && d.user_id === p.user_id; });
+        if (!drop) return;
+        const k = keyOf(b.current_round, p.user_id);
+        if (animatedDone.has(k)) {
+          showResult(p.user_id, drop);
+        } else if (!spinningNow.has(p.user_id)) {
+          startAutoSpin(p.user_id, drop);
         }
       });
     }
