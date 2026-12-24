@@ -33,11 +33,26 @@
     .stage-char { position: relative; height: 430px; animation: breathe var(--idle) ease-in-out infinite; }
     @keyframes breathe { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
     .char-stack { position: absolute; inset: 0; transform: scaleX(var(--flip)) scale(var(--scale)); transform-origin: 50% 100%; transition: transform .5s cubic-bezier(.34,1.4,.4,1); filter: drop-shadow(0 0 var(--glow) var(--aura)); }
-    .char-stack img, .char-reflection .ref-inner img { position: absolute; pointer-events: none; object-fit: contain; }
-    .char-base { left: 0; top: 0; width: 100%; height: 100%; }
+
+    /* Слои: полнокадровые, со-регистрация через общий viewBox 300x450 */
+    .char-stack img, .char-reflection .ref-inner img {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: contain; pointer-events: none;
+    }
+    .char-base { z-index: 1; }
+    #char-legs { z-index: 2; }
+    #char-torso { z-index: 3; }
+    #char-gloves { z-index: 4; }
+    #char-weapon { z-index: 5; }
+    #char-headgear { z-index: 6; }
+    #char-cal {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+      pointer-events: none; z-index: 9; display: none; opacity: .9;
+    }
+
     .char-reflection { height: 120px; overflow: hidden; pointer-events: none; opacity: var(--refl-op); filter: blur(var(--refl-blur)); -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.65), transparent 85%); mask-image: linear-gradient(to bottom, rgba(0,0,0,.65), transparent 85%); }
     .char-reflection .ref-inner { height: 430px; position: relative; transform-origin: top center; transition: transform .5s cubic-bezier(.34,1.4,.4,1); transform: translateY(calc(430px * var(--scale))) scaleY(-1) scaleX(var(--flip)) scale(var(--scale)); }
-    .stage-tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 8px; z-index: 6; }
+    .stage-tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 8px; z-index: 10; }
     .stage-tools button { background: rgba(0,0,0,.5); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700; backdrop-filter: blur(6px); }
     .stage-tools button.on { color: var(--accent-cyan); border-color: var(--border-glow); }
 
@@ -58,7 +73,7 @@
     .sa-rand { background: var(--gradient-accent); color: #fff; }
     .sa-export { background: var(--gradient-primary); color: var(--ink-on-cyan); }
 
-    /* ===== СЛОТЫ ЭКИПИРОВКИ ===== */
+    /* ===== СЛОТЫ ===== */
     .equipped-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
     .equipped-slot { display: flex; align-items: center; gap: 12px; background: rgba(0,0,0,.3); border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 14px; }
     .equipped-slot.filled { border-color: var(--slot-color, var(--border-glow)); box-shadow: 0 0 12px color-mix(in srgb, var(--slot-color, #00f2fe) 22%, transparent); }
@@ -262,11 +277,20 @@
             <div class="stage-aura"></div>
             <div class="stage-particles" id="stage-particles"></div>
             <div class="stage-floor"></div>
-            <div class="stage-tools"><button id="flip-btn" onclick="toggleFlip()" title="Развернуть персонажа">⇋ Разворот</button></div>
+            <div class="stage-tools">
+              <button id="cal-btn" onclick="toggleCal()" title="Калибровочная сетка">🎯</button>
+              <button id="flip-btn" onclick="toggleFlip()" title="Развернуть персонажа">⇋ Разворот</button>
+            </div>
             <div class="stage-char">
               <div class="char-stack" id="char-stack">
                 <img src="/static/character/body_base.svg" class="char-base" alt="">
+                <img id="char-legs" style="display:none" alt="">
+                <img id="char-torso" style="display:none" alt="">
+                <img id="char-gloves" style="display:none" alt="">
+                <img id="char-weapon" style="display:none" alt="">
+                <img id="char-headgear" style="display:none" alt="">
               </div>
+              <img id="char-cal" src="/static/character/grid_cal.svg" alt="">
             </div>
             <div class="char-reflection" id="char-reflection"><div class="ref-inner" id="ref-inner"></div></div>
           </div>
@@ -459,6 +483,29 @@
       ['Перчатки','gloves'], ['Торс','torso'], ['Ноги','legs'], ['Голова','head']
     ];
     function slotOf(name){ for (const [p,s] of SLOT_PREFIX) if (name.startsWith(p)) return s; return ''; }
+
+    /* Маршрутизация SVG-оверлеев (все в канве 300x450) */
+    const OVERLAY_BY_SLOT = {
+      torso: '/static/character/torso_vest.svg',
+      legs: '/static/character/legs_greaves.svg',
+      headgear: '/static/character/headgear_helmet.svg',
+      gloves: '/static/character/gloves_neon.svg'
+    };
+    const WEAPON_OVERLAY = [
+      ['Снайперская', '/static/character/weapon_sniper.svg'],
+      ['Штурмовая винтовка', '/static/character/weapon_rifle.svg'],
+      ['Пистолет-пулемёт', '/static/character/weapon_smg.svg'],
+      ['Дробовик', '/static/character/weapon_shotgun.svg'],
+      ['Винтовка', '/static/character/weapon_rifle.svg'],
+      ['Пистолет', '/static/character/weapon_pistol.svg'],
+      ['Нож', '/static/character/weapon_knife.svg']
+    ];
+    function overlayFor(item){
+      const s = slotOf(item.name);
+      if (s === 'weapon'){ for (const [p,f] of WEAPON_OVERLAY) if (item.name.startsWith(p)) return f; return null; }
+      return OVERLAY_BY_SLOT[s] || null;
+    }
+
     function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
     function relTime(ts){
       const d = Math.max(0, Date.now()/1000 - ts);
@@ -728,6 +775,13 @@
     }
     function toggleScene(k){ S[k]=!S[k]; applyScene(); if(window.sound) window.sound.click(); }
     function toggleFlip(){ S.flip=S.flip===1?-1:1; applyScene(); if(window.sound) window.sound.click(); }
+    function toggleCal(){
+      const c=document.getElementById('char-cal');
+      const on = c.style.display==='block';
+      c.style.display = on ? 'none' : 'block';
+      document.getElementById('cal-btn').classList.toggle('on', !on);
+      if (window.sound) window.sound.click();
+    }
     function resetScene(){ S=Object.assign({},SCENE_DEFAULT); spawnParticles(S.part); applyScene(); toast('Сцена сброшена','warning','↺'); }
     function randomScene(){
       S.scale=+(0.85+Math.random()*0.4).toFixed(2); S.aura=+(0.3+Math.random()*0.7).toFixed(2);
@@ -752,7 +806,7 @@
     }
     function syncReflection(){ document.getElementById('ref-inner').innerHTML=document.getElementById('char-stack').innerHTML; }
 
-    /* ===== ЭКИПИРОВКА (без визуальных слоёв на теле) ===== */
+    /* ===== ЭКИПИРОВКА С ОВЕРЛЕЯМИ ===== */
     async function loadEquipped(){
       const r=await fetch('/api/get_equipped'); const d=await r.json();
       equippedFull=d.equipped||{};
@@ -760,11 +814,18 @@
       const names={weapon:'Оружие',gloves:'Перчатки',torso:'Торс',legs:'Ноги',headgear:'Голова'};
       const info=document.getElementById('equipped-info'); info.innerHTML=''; equippedIds=new Set();
       slots.forEach(slot=>{
-        const item=equippedFull[slot];
+        const item=equippedFull[slot]; const layer=document.getElementById('char-'+slot);
         if (item){
           equippedIds.add(item.id);
+          const src = overlayFor(item) || item.image;
+          layer.onerror = ()=>{ layer.onerror=null; layer.src=item.image; };  // страховка от 404 ассета
+          layer.src = src;
+          layer.style.display='block';
+          layer.style.filter='drop-shadow(0 0 8px '+(RARITY_GLOW[item.rarity]||'#00f2fe')+'99)';
           info.innerHTML+='<div class="equipped-slot filled" id="slot-row-'+slot+'" style="--slot-color:'+(RARITY_GLOW[item.rarity]||'#00f2fe')+'"><img src="'+item.image+'" alt=""><div class="grow"><div class="slot-name">'+names[slot]+'</div><div class="item-name">'+item.name+'</div></div><button class="unequip-btn" onclick="unequipItem(\''+slot+'\')">Снять</button></div>';
         } else {
+          layer.style.display='none';
+          layer.removeAttribute('src');
           info.innerHTML+='<div class="equipped-slot empty-slot" id="slot-row-'+slot+'"><div class="grow"><div class="slot-name">'+names[slot]+'</div><div class="item-name" style="color:var(--text-muted)">＋ надень предмет</div></div></div>';
         }
       });
