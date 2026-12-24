@@ -60,14 +60,18 @@
     .lb-row.me {
       background: rgba(0, 242, 254, 0.08);
       border-left: 4px solid var(--accent-cyan);
-      position: relative;
     }
-    .lb-row.me::after {
-      content: '← ТЫ'; position: absolute; right: 28px; top: 50%;
-      transform: translateY(-50%);
-      font-size: 10px; font-weight: 800; color: var(--accent-cyan);
-      letter-spacing: 0.1em;
+    
+    /* Бейдж «ТЫ» — стоит в потоке рядом с ником, не перекрывает число */
+    .me-badge {
+      margin-left: 10px; padding: 3px 10px; border-radius: 10px;
+      background: rgba(0, 242, 254, 0.15); color: var(--accent-cyan);
+      font-size: 10px; font-weight: 800; letter-spacing: 0.1em;
+      border: 1px solid rgba(0, 242, 254, 0.4);
+      white-space: nowrap; flex-shrink: 0;
     }
+    .lb-name { min-width: 0; }
+    .lb-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     
     .lb-rank {
       font-size: 22px; font-weight: 800; color: var(--text-muted);
@@ -97,6 +101,7 @@
       background: var(--gradient-primary);
       display: flex; align-items: center; justify-content: center;
       font-weight: 800; font-size: 14px; color: #fff;
+      flex-shrink: 0;
     }
     
     .lb-value {
@@ -148,7 +153,7 @@
       .lb-name { font-size: 14px; }
       .lb-name .avatar { width: 30px; height: 30px; font-size: 12px; }
       .lb-value { font-size: 14px; }
-      .lb-row.me::after { display: none; }
+      .me-badge { margin-left: 6px; padding: 2px 8px; font-size: 9px; }
       .lb-my-rank .val { font-size: 36px; }
     }
   </style>
@@ -187,7 +192,6 @@
         <div class="lb-row {{ 'me' if p.id == session['user_id'] }}">
           <div class="lb-rank">
             {% if loop.index <= 3 %}
-              <!-- Медаль добавляется через CSS ::before -->
               <span style="visibility:hidden;">{{ loop.index }}</span>
             {% else %}
               #{{ loop.index }}
@@ -195,7 +199,8 @@
           </div>
           <div class="lb-name">
             <div class="avatar">{{ p.name[0]|upper }}</div>
-            {{ p.name }}
+            <span class="lb-name-text">{{ p.name }}</span>
+            {% if p.id == session['user_id'] %}<span class="me-badge">ТЫ</span>{% endif %}
           </div>
           <div class="lb-value">{{ p.value|thousands }}</div>
         </div>
@@ -212,10 +217,9 @@
     </div>
   </div>
   
-  <script src="/static/js/sound.js" defer></script>
+  <script src="/static/js/sound.js"></script>
   <script>
-    // Инициализация кнопки звука
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', function() {
       const btn = document.getElementById('sound-toggle');
       if (btn && window.sound) {
         btn.textContent = window.sound.muted ? '🔇' : '🔊';
@@ -224,10 +228,10 @@
       
       // Анимация появления строк
       const rows = document.querySelectorAll('.lb-row');
-      rows.forEach((row, i) => {
+      rows.forEach(function(row, i) {
         row.style.opacity = '0';
         row.style.transform = 'translateY(10px)';
-        setTimeout(() => {
+        setTimeout(function() {
           row.style.transition = 'all 0.4s ease';
           row.style.opacity = '1';
           row.style.transform = 'translateY(0)';
@@ -244,8 +248,8 @@
       if (!window.sound.muted) window.sound.click();
     }
     
-    // Клик по строке — звук
-    document.addEventListener('click', (e) => {
+    // Клик по своей строке — акцент, по чужой — обычный клик
+    document.addEventListener('click', function(e) {
       const row = e.target.closest('.lb-row');
       if (row && window.sound && !window.sound.muted) {
         if (row.classList.contains('me')) {
