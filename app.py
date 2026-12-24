@@ -49,26 +49,23 @@ try:
     conn = database.get_connection()
     c = conn.cursor()
     migrations = [
-        # статистика баттлов (из-за её отсутствия падала вкладка «По победам»)
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS xp INTEGER DEFAULT 0",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS battle_wins INTEGER DEFAULT 0",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS battle_losses INTEGER DEFAULT 0",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS consecutive_battle_wins INTEGER DEFAULT 0",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS best_battle_streak INTEGER DEFAULT 0",
-        # серии и счётчики апгрейдов/контрактов/продаж
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS upgrade_wins INTEGER DEFAULT 0",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS upgrade_losses INTEGER DEFAULT 0",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS consecutive_upgrade_wins INTEGER DEFAULT 0",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS contract_wins INTEGER DEFAULT 0",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS items_sold INTEGER DEFAULT 0",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS money_earned DOUBLE PRECISION DEFAULT 0",
-        # рекорды и ежедневки
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS highest_balance DOUBLE PRECISION DEFAULT 0",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS hardest_upgrade_chance DOUBLE PRECISION DEFAULT 100",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS days_played INTEGER DEFAULT 0",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_date TEXT",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS best_win_streak INTEGER DEFAULT 0",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS current_win_streak INTEGER DEFAULT 0",
-        # баттлы: боты и время дропа
         "ALTER TABLE battles ADD COLUMN IF NOT EXISTS bots_enabled BOOLEAN DEFAULT TRUE",
         "ALTER TABLE battle_drops ADD COLUMN IF NOT EXISTS dropped_at DOUBLE PRECISION DEFAULT 0",
     ]
@@ -234,6 +231,13 @@ SLOT_MAP = {
     "Нож": "weapon", "Перчатки": "gloves", "Торс": "torso",
     "Ноги": "legs", "Голова": "headgear"
 }
+
+def item_type_from_name(name):
+    """Инвентарь не хранит тип — определяем по префиксу имени."""
+    for t in sorted(SLOT_MAP.keys(), key=len, reverse=True):
+        if name.startswith(t):
+            return t
+    return None
 
 # ===== ГЕНЕРАЦИЯ ПРЕДМЕТОВ =====
 ALL_ITEMS = []
@@ -410,7 +414,7 @@ CASES = {
 }
 
 AUTO_OPEN_AFTER = 45
-SPIN_GRACE = 6.0   # секунды на анимацию лент перед завершением раунда
+SPIN_GRACE = 6.0
 
 def roll_case_drop(case_type):
     case = CASES[case_type]
@@ -424,7 +428,6 @@ def roll_case_drop(case_type):
 
 # ===== БОТЫ =====
 def bot_tick(battle_id):
-    """Боты открывают кейс в активном раунде через 2-7 секунд."""
     try:
         meta = database.get_battle_meta(battle_id)
     except Exception:
@@ -452,7 +455,8 @@ def index():
         return redirect(url_for('login_page'))
     return render_template('index.html', balance=user_data['balance'], feed=database.get_drop_feed(15),
                            now=time.time(), online_users=database.get_online_users(),
-                           display_name=user_data['display_name'], page='home')
+                           display_name=user_data['display_name'], page='home',
+                           lvl=database.level_info(user_data['xp']))
 
 @app.route('/login', methods=['GET', 'POST'])
 def login_page():
@@ -534,7 +538,8 @@ def profile():
                            balance=user_data['balance'], feed=database.get_drop_feed(20),
                            RARITY_COLORS=RARITY_COLORS, RARITY_NAMES=RARITY_NAMES, now=time.time(),
                            online_users=database.get_online_users(), page='profile',
-                           display_name=user_data['display_name'])
+                           display_name=user_data['display_name'],
+                           lvl=database.level_info(user_data['xp']))
 
 @app.route('/battle')
 def battle_lobby():
@@ -631,11 +636,13 @@ def open_case():
     database.update_stats(user_id, spent=case['price'], won=won_item['price'], cases=1, spent_cases=case['price'], won_cases=won_item['price'])
     database.add_transaction(user_id, 'case_win', won_item['price'], new_balance, f"Выбит скин: {won_item['name']}")
     database.add_drop_feed(user_id, user_data['display_name'], won_item['name'], won_item['price'], won_item.get('image', ''), case['name'])
+    database.add_xp(user_id, 10)
     database.run_achievement_checks(user_id, 'case_opened', {'rarity': won_item['rarity'], 'item_price': won_item['price'], 'case_price': case['price']})
     database.run_achievement_checks(user_id, 'inventory_check', {'count': len(database.get_inventory(user_id))})
 
     return jsonify({"success": True, "item": won_item, "item_id": new_item_id,
-                    "balance": database.get_user_data(user_id)['balance'], "reel": reel_items})
+                    "balance": database.get_user_data(user_id)['balance'], "reel": reel_items,
+                    "lvl": database.level_info(database.get_user_data(user_id)['xp'])})
 
 @app.route('/api/open_case_multi', methods=['POST'])
 def open_case_multi():
@@ -677,6 +684,7 @@ def open_case_multi():
         item_id = database.add_item(user_id, won_item['name'], won_item['price'], won_item['rarity'], won_item.get('image', ''))
         database.update_stats(user_id, spent=case['price'], won=won_item['price'], cases=1, spent_cases=case['price'], won_cases=won_item['price'])
         database.add_drop_feed(user_id, user_data['display_name'], won_item['name'], won_item['price'], won_item.get('image', ''), case['name'])
+        database.add_xp(user_id, 10)
         database.run_achievement_checks(user_id, 'case_opened', {'rarity': won_item['rarity'], 'item_price': won_item['price'], 'case_price': case['price']})
         results.append({"id": item_id, "name": won_item['name'], "price": won_item['price'],
                         "rarity": won_item['rarity'], "image": won_item['image']})
@@ -717,7 +725,9 @@ def upgrade_item():
     success = final_roll <= chance
     user_data = database.get_user_data(user_id)
     balance_after = user_data['balance']
+    database.add_xp(user_id, 15)
     if success:
+        database.add_xp(user_id, 25)
         for item in source_items:
             database.remove_item(user_id, item['id'])
         database.add_item(user_id, f"{target_item['name']} (Апгрейд)", target_price, target_item['rarity'], target_item.get('image', ''))
@@ -837,6 +847,7 @@ def contract():
     database.add_transaction(user_id, 'contract', closest_item['price'], user_data['balance'], f"Контракт: {closest_item['name']}")
     database.update_stats(user_id, spent=total_value, won=closest_item['price'], contracts=1, spent_contracts=total_value, won_contracts=closest_item['price'])
     database.add_drop_feed(user_id, user_data['display_name'], closest_item['name'], closest_item['price'], closest_item.get('image', ''), "Контракт")
+    database.add_xp(user_id, 15)
     database.run_achievement_checks(user_id, 'contract_done', {'success': is_success, 'difficulty': difficulty})
     return jsonify({"success": True, "message": message, "old_value": total_value, "new_value": closest_item['price'],
                     "item": closest_item, "balance": database.get_user_data(user_id)['balance'],
@@ -878,14 +889,6 @@ def drop_feed_json():
     return jsonify({"success": True, "html": html})
 
 # ===== API: ЭКИПИРОВКА =====
-def item_type_from_name(name):
-    """Инвентарь не хранит тип — определяем по префиксу имени.
-    Сортировка по длине важна: «Пистолет-пулемёт» проверяется раньше «Пистолет»."""
-    for t in sorted(SLOT_MAP.keys(), key=len, reverse=True):
-        if name.startswith(t):
-            return t
-    return None
-
 @app.route('/api/equip', methods=['POST'])
 def api_equip():
     if 'user_id' not in session:
@@ -1017,6 +1020,7 @@ def battle_start():
                 continue
             ud = database.get_user_data(uid)
             database.add_transaction(uid, 'battle_entry', -entry, ud['balance'], f"Вход в баттл #{b['code']}")
+            database.add_xp(uid, 20)
     return jsonify(res)
 
 @app.route('/api/battle/open', methods=['POST'])
@@ -1038,11 +1042,8 @@ def battle_open():
     items = {}
 
     for p in players:
-        # Проверяем, есть ли уже дроп этого игрока в раунде
         existing = next((d for d in st['drops'] if d['round'] == rnd and d['user_id'] == p['user_id']), None)
-
         if existing:
-            # Дроп уже есть — строим ленту под него
             win_idx = 0
             for i, it in enumerate(case['drop_list']):
                 if it['name'] == existing['name'] and it['price'] == existing['price']:
@@ -1056,7 +1057,6 @@ def battle_open():
                 "rarity": existing['rarity'], "image": existing['image']
             }
         else:
-            # Новый дроп — генерируем
             roll = random.uniform(0, 100)
             cum = 0
             won_item = None
@@ -1069,37 +1069,25 @@ def battle_open():
                     break
             if won_item is None:
                 won_item = case['drop_list'][-1]
-
             reel = [random.randrange(len(case['drop_list'])) for _ in range(60)]
             reel[45] = win_idx
-
-            # Записываем дроп в БД
             database.record_battle_drop(b['id'], rnd, p['user_id'], won_item)
-
-            # Человек получает предмет в инвентарь, бот — нет
             if p['user_id'] > 0:
                 database.add_item(p['user_id'], won_item['name'], won_item['price'],
                                   won_item['rarity'], won_item.get('image', ''))
                 ud = database.get_user_data(p['user_id'])
                 database.add_drop_feed(p['user_id'], ud['display_name'], won_item['name'],
                                        won_item['price'], won_item.get('image', ''), f"Баттл #{b['code']}")
-
             reels[str(p['user_id'])] = reel
             items[str(p['user_id'])] = {
                 "name": won_item['name'], "price": won_item['price'],
                 "rarity": won_item['rarity'], "image": won_item.get('image', '')
             }
 
-    return jsonify({
-        "success": True,
-        "case_type": b['case_type'],
-        "reels": reels,
-        "items": items
-    })
+    return jsonify({"success": True, "case_type": b['case_type'], "reels": reels, "items": items})
 
 @app.route('/api/case_items/<case_type>')
 def case_items(case_type):
-    """Список предметов кейса — клиент строит из него ленты ботов."""
     case = CASES.get(case_type)
     if not case:
         return jsonify({"items": []})
@@ -1115,12 +1103,10 @@ def battle_state(code):
         rnd = b['current_round']
         missing = database.get_players_without_drop(b['id'], rnd)
         if not missing:
-            # Все дропы записаны — даём лентам докрутиться (grace) перед резолвом
             last = database.get_last_drop_time(b['id'], rnd) or 0
             if time.time() - last > SPIN_GRACE:
                 database.resolve_and_advance(b['id'], rnd, b['rounds'])
         elif time.time() - (b['round_started_at'] or 0) > AUTO_OPEN_AFTER:
-            # Авто-открытие за молчунов; резолв произойдёт на следующем поллинге после grace
             for p_uid in missing:
                 item = roll_case_drop(b['case_type'])
                 if database.record_battle_drop(b['id'], rnd, p_uid, item):
