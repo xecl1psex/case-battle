@@ -984,6 +984,7 @@ def battle_start():
 
 @app.route('/api/battle/open', methods=['POST'])
 def battle_open():
+    """Одновременно генерирует дропы и ленты для ВСЕХ участников раунда."""
     if 'user_id' not in session:
         return jsonify({"success": False, "message": "Не авторизован"})
     uid = session['user_id']
@@ -993,37 +994,70 @@ def battle_open():
     rnd = b['current_round']
     case = CASES[b['case_type']]
 
-    roll = random.uniform(0, 100)
-    cum = 0
-    won_item = None
-    win_idx = len(case['drop_list']) - 1
-    for i, it in enumerate(case['drop_list']):
-        cum += it['chance']
-        if roll <= cum:
-            won_item = it
-            win_idx = i
-            break
-    if won_item is None:
-        won_item = case['drop_list'][-1]
+    st = database.get_battle_state(b['id'])
+    players = st['players']
 
-    reel = [random.randrange(len(case['drop_list'])) for _ in range(60)]
-    reel[45] = win_idx
+    reels = {}
+    items = {}
 
-    if not database.record_battle_drop(b['id'], rnd, uid, won_item):
-        return jsonify({"success": False, "message": "Ты уже открыл в этом раунде"})
+    for p in players:
+        # Проверяем, есть ли уже дроп этого игрока в раунде
+        existing = next((d for d in st['drops'] if d['round'] == rnd and d['user_id'] == p['user_id']), None)
 
-    database.add_item(uid, won_item['name'], won_item['price'], won_item['rarity'], won_item.get('image', ''))
-    ud = database.get_user_data(uid)
-    database.add_drop_feed(uid, ud['display_name'], won_item['name'], won_item['price'],
-                           won_item.get('image', ''), f"Баттл #{b['code']}")
+        if existing:
+            # Дроп уже есть — строим ленту под него
+            win_idx = 0
+            for i, it in enumerate(case['drop_list']):
+                if it['name'] == existing['name'] and it['price'] == existing['price']:
+                    win_idx = i
+                    break
+            reel = [random.randrange(len(case['drop_list'])) for _ in range(60)]
+            reel[45] = win_idx
+            reels[str(p['user_id'])] = reel
+            items[str(p['user_id'])] = {
+                "name": existing['name'], "price": existing['price'],
+                "rarity": existing['rarity'], "image": existing['image']
+            }
+        else:
+            # Новый дроп — генерируем
+            roll = random.uniform(0, 100)
+            cum = 0
+            won_item = None
+            win_idx = len(case['drop_list']) - 1
+            for i, it in enumerate(case['drop_list']):
+                cum += it['chance']
+                if roll <= cum:
+                    won_item = it
+                    win_idx = i
+                    break
+            if won_item is None:
+                won_item = case['drop_list'][-1]
+
+            reel = [random.randrange(len(case['drop_list'])) for _ in range(60)]
+            reel[45] = win_idx
+
+            # Записываем дроп в БД
+            database.record_battle_drop(b['id'], rnd, p['user_id'], won_item)
+
+            # Человек получает предмет в инвентарь, бот — нет
+            if p['user_id'] > 0:
+                database.add_item(p['user_id'], won_item['name'], won_item['price'],
+                                  won_item['rarity'], won_item.get('image', ''))
+                ud = database.get_user_data(p['user_id'])
+                database.add_drop_feed(p['user_id'], ud['display_name'], won_item['name'],
+                                       won_item['price'], won_item.get('image', ''), f"Баттл #{b['code']}")
+
+            reels[str(p['user_id'])] = reel
+            items[str(p['user_id'])] = {
+                "name": won_item['name'], "price": won_item['price'],
+                "rarity": won_item['rarity'], "image": won_item.get('image', '')
+            }
 
     return jsonify({
         "success": True,
         "case_type": b['case_type'],
-        "win_pos": 45,
-        "reel": reel,
-        "item": {"name": won_item['name'], "price": won_item['price'],
-                 "rarity": won_item['rarity'], "image": won_item['image']}
+        "reels": reels,
+        "items": items
     })
 
 @app.route('/api/case_items/<case_type>')
