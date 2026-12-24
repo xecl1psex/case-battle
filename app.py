@@ -233,7 +233,6 @@ SLOT_MAP = {
 }
 
 def item_type_from_name(name):
-    """Инвентарь не хранит тип — определяем по префиксу имени."""
     for t in sorted(SLOT_MAP.keys(), key=len, reverse=True):
         if name.startswith(t):
             return t
@@ -858,6 +857,103 @@ def get_transactions():
     if 'user_id' not in session:
         return jsonify({"success": False, "message": "Не авторизован"})
     return jsonify({"success": True, "transactions": database.get_transactions(session['user_id'], limit=30)})
+
+# ===== API: СТАТИСТИКА ПРОФИЛЯ (ЭТАП 4) =====
+@app.route('/api/profile_stats')
+def profile_stats():
+    if 'user_id' not in session:
+        return jsonify({"success": False, "message": "Не авторизован"}), 401
+    uid = session['user_id']
+    ud = database.get_user_data(uid)
+    if not ud:
+        return jsonify({"success": False, "message": "Пользователь не найден"}), 404
+
+    inv = database.get_inventory(uid)
+    conn = database.get_connection()
+    c = conn.cursor()
+
+    # --- Серия баланса за 14 дней (последний баланс каждого дня) ---
+    day = 86400.0
+    now = time.time()
+    start = now - 13 * day
+    c.execute("SELECT balance_after FROM transactions WHERE user_id=%s AND timestamp < %s ORDER BY timestamp DESC LIMIT 1", (uid, start))
+    base_row = c.fetchone()
+    c.execute("SELECT timestamp, balance_after FROM transactions WHERE user_id=%s AND timestamp >= %s ORDER BY timestamp ASC", (uid, start))
+    rows = c.fetchall()
+    buckets = {}
+    for ts, bal in rows:
+        buckets[time.strftime('%Y-%m-%d', time.localtime(ts))] = bal
+    cur = base_row[0] if base_row else (rows[0][1] if rows else ud['balance'])
+    series = []
+    for i in range(14):
+        ts = start + i * day
+        key = time.strftime('%Y-%m-%d', time.localtime(ts))
+        if key in buckets:
+            cur = buckets[key]
+        series.append({"day": time.strftime('%d.%m', time.localtime(ts)), "value": round(float(cur), 2)})
+    series[-1]["value"] = round(float(ud['balance']), 2)
+
+    # --- Распределение редкостей + стоимость инвентаря ---
+    rarity = {}
+    inv_value = 0.0
+    for it in inv:
+        rarity[it['rarity']] = rarity.get(it['rarity'], 0) + 1
+        inv_value += float(it['price'])
+
+    # --- Счётчики режимов ---
+    c.execute("""SELECT COALESCE(upgrade_wins,0), COALESCE(upgrade_losses,0),
+                        COALESCE(battle_wins,0), COALESCE(battle_losses,0),
+                        COALESCE(items_sold,0), COALESCE(money_earned,0), COALESCE(days_played,0)
+                 FROM users WHERE id=%s""", (uid,))
+    ur = c.fetchone()
+    up_w, up_l, bt_w, bt_l, sold, earned, days = ur
+
+    c.execute("SELECT COALESCE(SUM(ABS(amount)),0) FROM transactions WHERE user_id=%s AND type='battle_entry'", (uid,))
+    battle_volume = c.fetchone()[0]
+
+    # --- Лучший дроп за всю историю (переживает продажу) ---
+    c.execute("""SELECT description, amount FROM transactions
+                 WHERE user_id=%s AND type IN ('case_win','upgrade_win','contract')
+                 ORDER BY amount DESC LIMIT 1""", (uid,))
+    tr = c.fetchone()
+    top_drop = {"name": tr[0], "price": float(tr[1])} if tr else None
+    conn.close()
+
+    total_up = up_w + up_l
+    total_bt = bt_w + bt_l
+    spent = float(ud['spent'] or 0)
+    won = float(ud['won'] or 0)
+
+    activity = [
+        {"key": "cases",    "label": "Кейсы",     "count": int(ud['opened'] or 0), "volume": float(ud['spent_cases'] or 0)},
+        {"key": "upgrades", "label": "Апгрейды",  "count": total_up,               "volume": float(ud['spent_upgrades'] or 0)},
+        {"key": "contracts","label": "Контракты", "count": int(ud['contracts'] or 0), "volume": float(ud['spent_contracts'] or 0)},
+        {"key": "battles",  "label": "Баттлы",    "count": total_bt,               "volume": float(battle_volume or 0)},
+        {"key": "sells",    "label": "Продажи",   "count": int(sold or 0),         "volume": float(earned or 0)},
+    ]
+
+    return jsonify({
+        "success": True,
+        "kpi": {
+            "opened": int(ud['opened'] or 0),
+            "spent": spent,
+            "won": won,
+            "profit": won - spent,
+            "upgrade_winrate": round(up_w / total_up * 100, 1) if total_up else 0,
+            "battle_winrate": round(bt_w / total_bt * 100, 1) if total_bt else 0,
+            "battle_wins": bt_w, "battle_losses": bt_l,
+            "items_sold": int(sold or 0),
+            "money_earned": float(earned or 0),
+            "days_played": int(days or 0),
+            "inv_count": len(inv),
+            "inv_value": round(inv_value, 2),
+            "case_return": round(float(ud['won_cases'] or 0) / float(ud['spent_cases'] or 1) * 100, 1),
+        },
+        "series": series,
+        "rarity": rarity,
+        "activity": activity,
+        "top_drop": top_drop,
+    })
 
 @app.route('/api/reset_account', methods=['POST'])
 def reset_account():
