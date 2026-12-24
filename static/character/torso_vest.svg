@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450">
+  <defs>
+    <linearGradient id="tv-m" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#23233c"/><stop offset="1" stop-color="#15152a"/>
+    </linearGradient>
+    <filter id="tv-g" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <circle cx="108" cy="116" r="14" fill="url(#tv-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <circle cx="192" cy="116" r="14" fill="url(#tv-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <path d="M98 112a14 14 0 0 1 20 0 M182 112a14 14 0 0 1 20 0" fill="none" stroke="#00f2fe" stroke-width="1.2" opacity=".7"/>
+  <rect x="108" y="112" width="84" height="88" rx="6" fill="url(#tv-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <rect x="132" y="112" width="36" height="6" rx="3" fill="#20203a" stroke="#0b0b16" stroke-width="1"/>
+  <path d="M150 118 V196" stroke="#0b0b16" stroke-width="2"/>
+  <g fill="#20203a" stroke="#0b0b16" stroke-width="1.2">
+    <rect x="120" y="150" width="24" height="18" rx="2"/><rect x="156" y="150" width="24" height="18" rx="2"/>
+    <rect x="120" y="172" width="24" height="18" rx="2"/><rect x="156" y="172" width="24" height="18" rx="2"/>
+  </g>
+  <circle cx="150" cy="140" r="9" fill="none" stroke="#00f2fe" stroke-width="1" opacity=".6"/>
+  <circle cx="150" cy="140" r="6" fill="#00f2fe" filter="url(#tv-g)"/>
+  <rect x="112" y="196" width="76" height="4" rx="2" fill="#f107a3" opacity=".55"/>
+</svg>
