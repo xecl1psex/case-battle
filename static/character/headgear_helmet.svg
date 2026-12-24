@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450">
+  <defs>
+    <linearGradient id="hv-m" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#23233c"/><stop offset="1" stop-color="#15152a"/>
+    </linearGradient>
+    <filter id="hv-g" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <path d="M118 58 Q118 26 150 26 Q182 26 182 58 Z" fill="url(#hv-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <rect x="124" y="52" width="52" height="6" rx="3" fill="#20203a" stroke="#0b0b16" stroke-width="1"/>
+  <rect x="112" y="48" width="8" height="20" rx="3" fill="#20203a" stroke="#0b0b16" stroke-width="1.2"/>
+  <rect x="180" y="48" width="8" height="20" rx="3" fill="#20203a" stroke="#0b0b16" stroke-width="1.2"/>
+  <path d="M114 54h4 M114 60h4 M182 54h4 M182 60h4" stroke="#f107a3" stroke-width="1" opacity=".8"/>
+  <path d="M124 40 Q150 30 176 40" fill="none" stroke="#00f2fe" stroke-width="2" filter="url(#hv-g)"/>
+  <path d="M172 26 L176 14" stroke="#20203a" stroke-width="2"/>
+  <circle cx="176" cy="13" r="2" fill="#00f2fe" filter="url(#hv-g)"/>
+</svg>
