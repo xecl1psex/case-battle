@@ -5,7 +5,6 @@ import urllib.parse
 import random
 import os
 import time
-import secrets
 
 def install_and_import(package):
     try:
@@ -921,7 +920,6 @@ def battle_create():
         res = database.create_battle(uid, ud['display_name'], case_type, rounds, max_players, bots)
     except TypeError:
         res = database.create_battle(uid, ud['display_name'], case_type, rounds, max_players)
-    # Боты заходят СРАЗУ при создании комнаты
     if bots:
         for _ in range(max_players - 1):
             database.add_bot(res['id'])
@@ -1008,27 +1006,49 @@ def battle_open():
     if not b or b['status'] != 'active':
         return jsonify({"success": False, "message": "Баттл не идёт"})
     rnd = b['current_round']
-    
-    # Определяем выигрыш СРАЗУ (сервер решает до анимации)
-    item = roll_case_drop(b['case_type'])
-    
-    # Генерируем ленту для анимации (60 предметов, выигрышный на позиции 45)
-    reel = []
-    for i in range(60):
-        reel.append(item if i == 45 else random.choice(CASES[b['case_type']]['drop_list']))
-    
-    # Записываем дроп в БД (но показываем после анимации)
-    if not database.record_battle_drop(b['id'], rnd, uid, item):
+    case = CASES[b['case_type']]
+
+    roll = random.uniform(0, 100)
+    cum = 0
+    won_item = None
+    win_idx = len(case['drop_list']) - 1
+    for i, it in enumerate(case['drop_list']):
+        cum += it['chance']
+        if roll <= cum:
+            won_item = it
+            win_idx = i
+            break
+    if won_item is None:
+        won_item = case['drop_list'][-1]
+
+    reel = [random.randrange(len(case['drop_list'])) for _ in range(60)]
+    reel[45] = win_idx
+
+    if not database.record_battle_drop(b['id'], rnd, uid, won_item):
         return jsonify({"success": False, "message": "Ты уже открыл в этом раунде"})
-    
+
+    database.add_item(uid, won_item['name'], won_item['price'], won_item['rarity'], won_item.get('image', ''))
     ud = database.get_user_data(uid)
-    database.add_drop_feed(uid, ud['display_name'], item['name'], item['price'], item.get('image', ''), f"Баттл #{b['code']}")
-    
+    database.add_drop_feed(uid, ud['display_name'], won_item['name'], won_item['price'],
+                           won_item.get('image', ''), f"Баттл #{b['code']}")
+
     return jsonify({
         "success": True,
-        "item": {"name": item['name'], "price": item['price'], "rarity": item['rarity'], "image": item['image']},
-        "reel": reel
+        "case_type": b['case_type'],
+        "win_pos": 45,
+        "reel": reel,
+        "item": {"name": won_item['name'], "price": won_item['price'],
+                 "rarity": won_item['rarity'], "image": won_item['image']}
     })
+
+@app.route('/api/case_items/<case_type>')
+def case_items(case_type):
+    """Список предметов кейса — клиент строит из него ленты ботов."""
+    case = CASES.get(case_type)
+    if not case:
+        return jsonify({"items": []})
+    return jsonify({"items": case['drop_list']})
+
 @app.route('/api/battle/state/<code>')
 def battle_state(code):
     b = database.get_battle_by_code(code.upper())
@@ -1042,7 +1062,13 @@ def battle_state(code):
             database.resolve_and_advance(b['id'], rnd, b['rounds'])
         elif time.time() - (b['round_started_at'] or 0) > AUTO_OPEN_AFTER:
             for p_uid in missing:
-                database.record_battle_drop(b['id'], rnd, p_uid, roll_case_drop(b['case_type']))
+                item = roll_case_drop(b['case_type'])
+                if database.record_battle_drop(b['id'], rnd, p_uid, item):
+                    if p_uid > 0:
+                        database.add_item(p_uid, item['name'], item['price'], item['rarity'], item.get('image', ''))
+                        ud = database.get_user_data(p_uid)
+                        database.add_drop_feed(p_uid, ud['display_name'], item['name'], item['price'],
+                                               item.get('image', ''), f"Баттл #{b['code']} (авто)")
             database.resolve_and_advance(b['id'], rnd, b['rounds'])
     st = database.get_battle_state(b['id'])
     c = CASES[b['case_type']]
