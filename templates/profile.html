@@ -13,37 +13,30 @@
     .profile-wrap { max-width: 1400px; margin: 0 auto; padding: 28px 24px; }
     .pf-online { color: var(--success); font-weight: 700; }
     .pf-online::before { content: '●'; margin-right: 5px; animation: glow 2s ease-in-out infinite; }
-    .left-col { display: flex; flex-direction: column; gap: 20px; }
+    .left-col, .right-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 
-    /* СЦЕНА (этап 2) */
+    /* СЦЕНА */
     .stage { --aura:#00f2fe; --aura-int:.55; --glow:10px; --scale:1; --flip:1; --refl-op:.28; --refl-blur:1px; --idle:4s;
       position: relative; overflow: hidden; border-radius: 18px;
       background: radial-gradient(circle at 50% 30%, rgba(255,255,255,.03), transparent 60%), rgba(0,0,0,.35);
       border: 1px solid var(--border-color); padding: 10px 0 0; }
-    .stage-aura { position: absolute; inset: -18%; pointer-events: none;
-      background: radial-gradient(circle at 50% 42%, var(--aura) 0%, transparent 62%);
-      opacity: var(--aura-int); filter: blur(6px); transition: opacity .3s ease; }
+    .stage-aura { position: absolute; inset: -18%; pointer-events: none; background: radial-gradient(circle at 50% 42%, var(--aura) 0%, transparent 62%); opacity: var(--aura-int); filter: blur(6px); transition: opacity .3s ease; }
     .stage.pulse .stage-aura { animation: auraPulse 2.6s ease-in-out infinite; }
     @keyframes auraPulse { 0%,100%{transform:scale(1);opacity:var(--aura-int)} 50%{transform:scale(1.12);opacity:calc(var(--aura-int)*1.35)} }
     .stage-particles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
     .stage-particles span { position: absolute; bottom: -8px; border-radius: 50%; background: var(--aura); box-shadow: 0 0 8px var(--aura); animation: particleUp linear infinite; opacity: 0; }
     @keyframes particleUp { 0%{transform:translateY(0);opacity:0} 12%{opacity:.85} 100%{transform:translateY(-520px);opacity:0} }
-    .stage-floor { position: absolute; left: 50%; top: 416px; transform: translateX(-50%); width: 230px; height: 44px; pointer-events: none;
-      background: radial-gradient(ellipse at center, var(--aura) 0%, transparent 70%); opacity: calc(var(--aura-int)*.8); filter: blur(4px); }
+    .stage-floor { position: absolute; left: 50%; top: 416px; transform: translateX(-50%); width: 230px; height: 44px; pointer-events: none; background: radial-gradient(ellipse at center, var(--aura) 0%, transparent 70%); opacity: calc(var(--aura-int)*.8); filter: blur(4px); }
     .stage-floor::after { content:''; position:absolute; inset:8px 30px; border-radius:50%; border:1px solid var(--aura); opacity:.5; }
     .stage-char { position: relative; height: 430px; animation: breathe var(--idle) ease-in-out infinite; }
     @keyframes breathe { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
-    .char-stack { position: absolute; inset: 0; transform: scaleX(var(--flip)) scale(var(--scale)); transform-origin: 50% 100%;
-      transition: transform .5s cubic-bezier(.34,1.4,.4,1); filter: drop-shadow(0 0 var(--glow) var(--aura)); }
+    .char-stack { position: absolute; inset: 0; transform: scaleX(var(--flip)) scale(var(--scale)); transform-origin: 50% 100%; transition: transform .5s cubic-bezier(.34,1.4,.4,1); filter: drop-shadow(0 0 var(--glow) var(--aura)); }
     .char-stack img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    .char-reflection { height: 120px; overflow: hidden; pointer-events: none; opacity: var(--refl-op); filter: blur(var(--refl-blur));
-      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.65), transparent 85%); mask-image: linear-gradient(to bottom, rgba(0,0,0,.65), transparent 85%); }
-    .char-reflection .ref-inner { height: 430px; position: relative; transform-origin: top center; transition: transform .5s cubic-bezier(.34,1.4,.4,1);
-      transform: translateY(calc(430px * var(--scale))) scaleY(-1) scaleX(var(--flip)) scale(var(--scale)); }
+    .char-reflection { height: 120px; overflow: hidden; pointer-events: none; opacity: var(--refl-op); filter: blur(var(--refl-blur)); -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.65), transparent 85%); mask-image: linear-gradient(to bottom, rgba(0,0,0,.65), transparent 85%); }
+    .char-reflection .ref-inner { height: 430px; position: relative; transform-origin: top center; transition: transform .5s cubic-bezier(.34,1.4,.4,1); transform: translateY(calc(430px * var(--scale))) scaleY(-1) scaleX(var(--flip)) scale(var(--scale)); }
     .char-reflection .ref-inner img { position: absolute; inset: 0; width: 100%; height: 100%; }
     .stage-tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 8px; z-index: 6; }
     .stage-tools button { background: rgba(0,0,0,.5); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700; backdrop-filter: blur(6px); }
-    .stage-tools button:hover { color: var(--text-primary); border-color: var(--border-glow); }
     .stage-tools button.on { color: var(--accent-cyan); border-color: var(--border-glow); }
 
     .scene-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
@@ -63,7 +56,7 @@
     .sa-export { background: var(--gradient-primary); color: var(--ink-on-cyan); }
 
     .equipped-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
-    .equipped-slot { display: flex; align-items: center; gap: 12px; background: rgba(0,0,0,.3); border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 14px; transition: border-color .3s, box-shadow .3s; }
+    .equipped-slot { display: flex; align-items: center; gap: 12px; background: rgba(0,0,0,.3); border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 14px; }
     .equipped-slot.filled { border-color: var(--slot-color, var(--border-glow)); }
     .equipped-slot.empty-slot { border-style: dashed; opacity: .6; }
     .equipped-slot.flash { animation: slotFlash .6s ease; }
@@ -74,18 +67,22 @@
     .equipped-slot .grow { flex: 1; min-width: 0; }
     .unequip-btn { background: rgba(239,68,68,.15); color: var(--danger); border: 1px solid rgba(239,68,68,.4); padding: 5px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
 
-    /* ===== ИНВЕНТАРЬ ЭТАП 3 ===== */
+    /* ТАБЫ */
+    .tabs-bar { display: flex; gap: 8px; }
+    .tab-btn { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-secondary); font-weight: 800; font-size: 13px; cursor: pointer; text-transform: uppercase; letter-spacing: .06em; transition: all .25s; }
+    .tab-btn.active { background: var(--gradient-primary); color: var(--ink-on-cyan); border-color: transparent; box-shadow: var(--shadow-glow-cyan); }
+    .tab-pane { display: none; animation: slideUp .3s ease; }
+    .tab-pane.active { display: block; }
+
+    /* ИНВЕНТАРЬ */
     .inv-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
     .inv-search { flex: 1 1 180px; padding: 9px 14px; }
     .inv-select { width: auto; padding: 9px 12px; font-size: 13px; }
     .rar-chips { display: flex; gap: 6px; flex-wrap: wrap; }
     .rar-chip { padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); font-size: 11px; font-weight: 700; cursor: pointer; }
-    .rar-chip.on { color: #fff; border-color: transparent; }
     .sel-toggle { margin-left: auto; }
     .sel-toggle.on { background: var(--gradient-accent); color: #fff; border-color: transparent; }
-
-    .bulk-bar { display: none; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; padding: 12px 16px;
-      background: rgba(241,7,163,.08); border: 1px solid rgba(241,7,163,.35); border-radius: 12px; }
+    .bulk-bar { display: none; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; padding: 12px 16px; background: rgba(241,7,163,.08); border: 1px solid rgba(241,7,163,.35); border-radius: 12px; }
     .bulk-bar.show { display: flex; }
     .bulk-bar .bb-info { font-size: 13px; font-weight: 700; }
     .bulk-bar .bb-info b { color: var(--accent-cyan); }
@@ -93,7 +90,6 @@
     .bb-sell { background: var(--gradient-gold); color: #fff; }
     .bb-page { background: rgba(255,255,255,.08); color: var(--text-primary); }
     .bb-clear { background: transparent; color: var(--text-secondary); border: 1px solid var(--border-color) !important; }
-
     .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
     .inv-card { position: relative; background: var(--bg-card); border: 2px solid var(--border-color); border-radius: 12px; padding: 12px; text-align: center; transition: transform .25s, box-shadow .25s; }
     .inv-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
@@ -113,12 +109,45 @@
     .inv-card.selected { border-color: var(--accent-magenta); box-shadow: 0 0 14px rgba(241,7,163,.4); }
     .inv-card.selling { transform: scale(.6); opacity: 0; transition: all .35s ease; }
     .inv-empty { text-align: center; padding: 40px; color: var(--text-muted); font-size: 14px; }
-
     .page-bar { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 18px; }
     .page-btn { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(255,255,255,.05); color: var(--text-secondary); cursor: pointer; font-weight: 700; font-size: 13px; }
     .page-btn:disabled { opacity: .35; cursor: not-allowed; }
-    .page-btn:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border-glow); }
     .page-info { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+    /* СТАТИСТИКА */
+    .stats-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .stat-refresh { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(255,255,255,.05); color: var(--text-secondary); cursor: pointer; font-size: 12px; font-weight: 700; }
+    .stat-refresh:hover { color: var(--text-primary); border-color: var(--border-glow); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .kpi-card { background: rgba(0,0,0,.3); border: 1px solid var(--border-color); border-radius: 12px; padding: 14px; text-align: center; }
+    .kpi-val { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .kpi-val.pos { background: none; -webkit-text-fill-color: var(--success); color: var(--success); }
+    .kpi-val.neg { background: none; -webkit-text-fill-color: var(--danger); color: var(--danger); }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .07em; margin-top: 4px; }
+    .chart-card { background: rgba(0,0,0,.3); border: 1px solid var(--border-color); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+    .chart-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--text-secondary); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .chart-title small { color: var(--text-muted); font-weight: 600; text-transform: none; letter-spacing: 0; }
+    .chart-svg { width: 100%; height: auto; display: block; }
+    .donut-wrap { display: grid; grid-template-columns: 200px 1fr; gap: 20px; align-items: center; }
+    .legend { display: flex; flex-direction: column; gap: 8px; }
+    .lg-row { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .lg-sw { width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0; }
+    .lg-row .lg-name { flex: 1; color: var(--text-secondary); }
+    .lg-row b { font-variant-numeric: tabular-nums; }
+    .lg-row small { color: var(--text-muted); }
+    .bar-row { display: grid; grid-template-columns: 90px 1fr auto; gap: 12px; align-items: center; margin-bottom: 10px; font-size: 13px; }
+    .bar-row .bl { color: var(--text-secondary); font-weight: 600; }
+    .bar-track { height: 12px; border-radius: 6px; background: rgba(255,255,255,.06); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 6px; width: 0; transition: width .8s cubic-bezier(.22,1,.36,1); }
+    .bar-val { font-variant-numeric: tabular-nums; color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
+    .topdrop-card { display: flex; align-items: center; gap: 14px; background: rgba(0,0,0,.3); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; }
+    .topdrop-card .td-ico { font-size: 30px; }
+    .topdrop-card .td-name { font-weight: 700; font-size: 14px; }
+    .topdrop-card .td-price { color: var(--gold); font-weight: 800; font-size: 18px; }
+    .skeleton { border-radius: 12px; background: linear-gradient(90deg, rgba(255,255,255,.05), rgba(255,255,255,.12), rgba(255,255,255,.05)); background-size: 200% 100%; animation: skel 1.2s infinite; }
+    @keyframes skel { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+    #chart-tip { position: fixed; z-index: 1600; pointer-events: none; display: none; background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 700; box-shadow: var(--shadow-md); backdrop-filter: blur(8px); }
+    #chart-tip small { display: block; color: var(--text-muted); font-weight: 600; }
 
     .fly-clone { position: fixed; z-index: 1500; pointer-events: none; width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 0 14px rgba(0,242,254,.7)); transition: transform .45s cubic-bezier(.5,-0.1,.3,1), opacity .45s ease; }
     .modal-overlay { position: fixed; inset: 0; z-index: 1400; display: none; align-items: center; justify-content: center; background: var(--bg-overlay); backdrop-filter: blur(8px); }
@@ -130,6 +159,7 @@
     .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
     .modal-actions .btn { flex: 1; }
 
+    @media (max-width: 900px) { .donut-wrap { grid-template-columns: 1fr; } }
     @media (max-width: 768px) {
       .stage-char { height: 360px; }
       .char-reflection .ref-inner { height: 360px; transform: translateY(calc(360px * var(--scale))) scaleY(-1) scaleX(var(--flip)) scale(var(--scale)); }
@@ -137,6 +167,7 @@
       .scene-panel { grid-template-columns: 1fr; }
       .inv-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
       .sel-toggle { margin-left: 0; }
+      .bar-row { grid-template-columns: 70px 1fr auto; }
     }
   </style>
 </head>
@@ -231,46 +262,62 @@
         </div>
       </div>
 
-      <!-- ===== ИНВЕНТАРЬ ===== -->
-      <div class="card">
-        <div class="inv-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-          <div class="card-header" style="margin:0">🎒 Инвентарь (<span id="inv-count">0</span>)</div>
+      <div class="right-col">
+        <div class="tabs-bar">
+          <button class="tab-btn active" id="tab-inv" onclick="switchTab('inv')">🎒 Инвентарь</button>
+          <button class="tab-btn" id="tab-stats" onclick="switchTab('stats')">📊 Статистика</button>
         </div>
 
-        <div class="inv-toolbar">
-          <input type="text" id="inv-q" class="inv-search" placeholder="🔍 Поиск по названию..." oninput="onFilter()">
-          <select id="inv-type" class="inv-select" onchange="onFilter()">
-            <option value="">Все типы</option>
-            <option value="weapon">Оружие</option>
-            <option value="gloves">Перчатки</option>
-            <option value="torso">Торс</option>
-            <option value="legs">Ноги</option>
-            <option value="head">Голова</option>
-          </select>
-          <select id="inv-sort" class="inv-select" onchange="onFilter()">
-            <option value="price_desc">Цена ↓</option>
-            <option value="price_asc">Цена ↑</option>
-            <option value="rarity_desc">Редкость ↓</option>
-            <option value="name_asc">Имя А–Я</option>
-            <option value="new_desc">Сначала новые</option>
-          </select>
-          <div class="rar-chips" id="rar-chips"></div>
-          <button class="btn btn-secondary sel-toggle" id="sel-toggle" onclick="toggleSelectMode()" style="padding:9px 16px;font-size:12px">☑ Режим выбора</button>
+        <!-- ИНВЕНТАРЬ -->
+        <div class="card tab-pane active" id="pane-inv">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+            <div class="card-header" style="margin:0">🎒 Инвентарь (<span id="inv-count">0</span>)</div>
+          </div>
+          <div class="inv-toolbar">
+            <input type="text" id="inv-q" class="inv-search" placeholder="🔍 Поиск по названию..." oninput="onFilter()">
+            <select id="inv-type" class="inv-select" onchange="onFilter()">
+              <option value="">Все типы</option>
+              <option value="weapon">Оружие</option>
+              <option value="gloves">Перчатки</option>
+              <option value="torso">Торс</option>
+              <option value="legs">Ноги</option>
+              <option value="head">Голова</option>
+            </select>
+            <select id="inv-sort" class="inv-select" onchange="onFilter()">
+              <option value="price_desc">Цена ↓</option>
+              <option value="price_asc">Цена ↑</option>
+              <option value="rarity_desc">Редкость ↓</option>
+              <option value="name_asc">Имя А–Я</option>
+              <option value="new_desc">Сначала новые</option>
+            </select>
+            <div class="rar-chips" id="rar-chips"></div>
+            <button class="btn btn-secondary sel-toggle" id="sel-toggle" onclick="toggleSelectMode()" style="padding:9px 16px;font-size:12px">☑ Режим выбора</button>
+          </div>
+          <div class="bulk-bar" id="bulk-bar">
+            <span class="bb-info">Выбрано: <b id="bb-count">0</b> · <b id="bb-sum">0</b> ₽</span>
+            <button class="bb-sell" onclick="bulkSell()">💰 Продать выбранные</button>
+            <button class="bb-page" onclick="selectPage()">Выбрать страницу</button>
+            <button class="bb-clear" onclick="clearSelection()">Снять выделение</button>
+          </div>
+          <div class="inv-grid" id="inv-grid"></div>
+          <div class="page-bar">
+            <button class="page-btn" id="pg-prev" onclick="goPage(-1)">‹ Назад</button>
+            <span class="page-info" id="pg-info">стр. 1 / 1</span>
+            <button class="page-btn" id="pg-next" onclick="goPage(1)">Вперёд ›</button>
+          </div>
         </div>
 
-        <div class="bulk-bar" id="bulk-bar">
-          <span class="bb-info">Выбрано: <b id="bb-count">0</b> · <b id="bb-sum">0</b> ₽</span>
-          <button class="bb-sell" onclick="bulkSell()">💰 Продать выбранные</button>
-          <button class="bb-page" onclick="selectPage()">Выбрать страницу</button>
-          <button class="bb-clear" onclick="clearSelection()">Снять выделение</button>
-        </div>
-
-        <div class="inv-grid" id="inv-grid"></div>
-
-        <div class="page-bar">
-          <button class="page-btn" id="pg-prev" onclick="goPage(-1)">‹ Назад</button>
-          <span class="page-info" id="pg-info">стр. 1 / 1</span>
-          <button class="page-btn" id="pg-next" onclick="goPage(1)">Вперёд ›</button>
+        <!-- СТАТИСТИКА -->
+        <div class="card tab-pane" id="pane-stats">
+          <div class="stats-head">
+            <div class="card-header" style="margin:0">📊 Приборная панель</div>
+            <button class="stat-refresh" onclick="loadStats(true)">⟳ Обновить</button>
+          </div>
+          <div id="stats-body">
+            <div class="skeleton" style="height:110px;margin-bottom:16px"></div>
+            <div class="skeleton" style="height:220px;margin-bottom:16px"></div>
+            <div class="skeleton" style="height:200px"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -293,24 +340,24 @@
   </div>
 
   <div class="toast-stack" id="toast-stack"></div>
+  <div id="chart-tip"></div>
 
   <script src="/static/js/sound.js"></script>
   <script>
     const INV = {{ inventory|tojson }};
     const PAGE_SIZE = 24;
     const fmt = n => Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' ');
+    const fmtC = v => Math.abs(v)>=1e6 ? (v/1e6).toFixed(1)+'M' : (Math.abs(v)>=1e3 ? (v/1e3).toFixed(0)+'K' : Math.round(v));
     let currentBalance = {{ balance }};
     let equippedIds = new Set();
     let equippedFull = {};
-    let page = 1;
-    let selectMode = false;
-    let selected = new Set();
-    let rarOn = new Set();
-    let filtered = [];
+    let page = 1, selectMode = false, selected = new Set(), rarOn = new Set(), filtered = [];
+    let statsLoaded = false, statsDirty = false;
 
     const RARITY_GLOW = { common:'#cbd5e1', uncommon:'#10b981', rare:'#3b82f6', epic:'#a855f7', legendary:'#f59e0b', mythic:'#ef4444' };
     const RARITY_RANK = { common:0, uncommon:1, rare:2, epic:3, legendary:4, mythic:5 };
     const RARITY_RU = { common:'Обычный', uncommon:'Необычный', rare:'Редкий', epic:'Эпический', legendary:'Легендарный', mythic:'Мифический' };
+    const BAR_COLORS = ['#00f2fe','#f107a3','#f59e0b','#10b981','#3b82f6','#8b5cf6'];
     const SLOT_PREFIX = [
       ['Штурмовая винтовка','weapon'], ['Пистолет-пулемёт','weapon'], ['Снайперская','weapon'],
       ['Дробовик','weapon'], ['Винтовка','weapon'], ['Пистолет','weapon'], ['Нож','weapon'],
@@ -351,6 +398,138 @@
       const t0 = performance.now(), dur = 600;
       (function frame(now){ const t=Math.min((now-t0)/dur,1), e=1-Math.pow(1-t,3);
         el.textContent = fmt(from+(to-from)*e)+' ₽'; if (t<1) requestAnimationFrame(frame); })(performance.now());
+      statsDirty = true;
+    }
+
+    /* ===== ТАБЫ ===== */
+    function switchTab(t){
+      document.getElementById('tab-inv').classList.toggle('active', t==='inv');
+      document.getElementById('tab-stats').classList.toggle('active', t==='stats');
+      document.getElementById('pane-inv').classList.toggle('active', t==='inv');
+      document.getElementById('pane-stats').classList.toggle('active', t==='stats');
+      if (t==='stats' && (!statsLoaded || statsDirty)) loadStats(false);
+      if (window.sound) window.sound.click();
+    }
+
+    /* ===== СТАТИСТИКА ===== */
+    async function loadStats(force){
+      const body = document.getElementById('stats-body');
+      if (force || !statsLoaded) {
+        body.innerHTML = '<div class="skeleton" style="height:110px;margin-bottom:16px"></div><div class="skeleton" style="height:220px;margin-bottom:16px"></div><div class="skeleton" style="height:200px"></div>';
+      }
+      try {
+        const r = await fetch('/api/profile_stats');
+        const d = await r.json();
+        if (!d.success){ body.innerHTML = '<div class="inv-empty">Не удалось загрузить статистику</div>'; return; }
+        statsLoaded = true; statsDirty = false;
+        renderStats(d);
+      } catch(e){ body.innerHTML = '<div class="inv-empty">Ошибка соединения</div>'; }
+    }
+
+    function renderStats(d){
+      const k = d.kpi;
+      const profitCls = k.profit >= 0 ? 'pos' : 'neg';
+      let html = '<div class="kpi-grid">'
+        + kpi(k.opened, 'Кейсов открыто')
+        + kpi(fmt(k.spent), 'Потрачено ₽')
+        + kpi(fmt(k.won), 'Выиграно ₽')
+        + kpi((k.profit>=0?'+':'')+fmt(k.profit), 'Профит ₽', profitCls)
+        + kpi(k.upgrade_winrate+'%', 'Винрейт апгрейдов')
+        + kpi(k.battle_winrate+'%', 'Винрейт баттлов')
+        + kpi(k.inv_count+' / '+fmtC(k.inv_value), 'Инвентарь шт / ₽')
+        + kpi(k.case_return+'%', 'Отдача кейсов')
+        + kpi(k.items_sold+' / '+fmtC(k.money_earned), 'Продано шт / ₽')
+        + kpi(k.days_played, 'Дней в игре')
+        + '</div>';
+
+      html += '<div class="chart-card"><div class="chart-title">Баланс за 14 дней <small>наведи на точку</small></div><div id="chart-balance"></div></div>';
+      html += '<div class="chart-card"><div class="chart-title">Редкости инвентаря <small>доли по количеству</small></div><div class="donut-wrap"><div id="chart-donut"></div><div class="legend" id="donut-legend"></div></div></div>';
+      html += '<div class="chart-card"><div class="chart-title">Активность по режимам <small>операций · оборот ₽</small></div><div id="chart-bars"></div></div>';
+      if (d.top_drop) {
+        html += '<div class="topdrop-card"><span class="td-ico">💎</span><div><div class="td-name">'+esc(d.top_drop.name)+'</div><div class="td-price">'+fmt(d.top_drop.price)+' ₽</div></div><span style="margin-left:auto;color:var(--text-muted);font-size:12px">лучший дроп за всю историю</span></div>';
+      }
+      document.getElementById('stats-body').innerHTML = html;
+      drawBalance(d.series);
+      drawDonut(d.rarity);
+      drawBars(d.activity);
+    }
+    function kpi(val, lbl, cls){ return '<div class="kpi-card"><div class="kpi-val '+(cls||'')+'">'+val+'</div><div class="kpi-lbl">'+lbl+'</div></div>'; }
+    function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+    const tip = () => document.getElementById('chart-tip');
+    function showTip(e, html){ const t=tip(); t.innerHTML=html; t.style.display='block';
+      t.style.left = Math.min(window.innerWidth-160, e.clientX+14)+'px'; t.style.top = (e.clientY+14)+'px'; }
+    function hideTip(){ tip().style.display='none'; }
+
+    function drawBalance(series){
+      const W=600, H=220, L=46, R=14, T=16, B=30;
+      const vals = series.map(s=>s.value);
+      let mn=Math.min(...vals), mx=Math.max(...vals);
+      if (mx===mn){ mx+=1; mn-=1; }
+      const pad=(mx-mn)*0.12; mn-=pad; mx+=pad;
+      const x = i => L + i*(W-L-R)/(series.length-1);
+      const y = v => T + (1-(v-mn)/(mx-mn))*(H-T-B);
+      let grid='';
+      for (let g=0; g<=4; g++){
+        const v = mn + (mx-mn)*g/4, yy = y(v);
+        grid += '<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="rgba(148,163,184,.12)" stroke-width="1"/>'
+             +  '<text x="'+(L-8)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10" fill="#64748b">'+fmtC(v)+'</text>';
+      }
+      let xl='';
+      series.forEach((s,i)=>{ if (i%3===0 || i===series.length-1) xl += '<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="#64748b">'+s.day+'</text>'; });
+      const pts = series.map((s,i)=>x(i)+','+y(s.value)).join(' ');
+      const area = 'M'+x(0)+','+y(series[0].value)+' ' + series.map((s,i)=>'L'+x(i)+','+y(s.value)).join(' ') + ' L'+x(series.length-1)+','+(H-B)+' L'+x(0)+','+(H-B)+' Z';
+      let dots='';
+      series.forEach((s,i)=>{ dots += '<circle class="bal-dot" data-i="'+i+'" cx="'+x(i)+'" cy="'+y(s.value)+'" r="4" fill="#00f2fe" stroke="#0e0e16" stroke-width="2" style="cursor:pointer"/>'; });
+      document.getElementById('chart-balance').innerHTML =
+        '<svg class="chart-svg" viewBox="0 0 '+W+' '+H+'">'
+        + '<defs><linearGradient id="balLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#00f2fe"/><stop offset="1" stop-color="#f107a3"/></linearGradient>'
+        + '<linearGradient id="balArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00f2fe" stop-opacity=".28"/><stop offset="1" stop-color="#00f2fe" stop-opacity="0"/></linearGradient></defs>'
+        + grid + '<path d="'+area+'" fill="url(#balArea)"/>'
+        + '<polyline points="'+pts+'" fill="none" stroke="url(#balLine)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'
+        + dots + xl + '</svg>';
+      document.querySelectorAll('.bal-dot').forEach(c=>{
+        c.addEventListener('mousemove', e=>{ const s=series[+c.dataset.i]; showTip(e, '<small>'+s.day+'</small>'+fmt(s.value)+' ₽'); });
+        c.addEventListener('mouseleave', hideTip);
+      });
+    }
+
+    function drawDonut(rarity){
+      const order = Object.keys(RARITY_RANK).sort((a,b)=>RARITY_RANK[a]-RARITY_RANK[b]);
+      const entries = order.filter(r=>rarity[r]).map(r=>({r, n:rarity[r]}));
+      const total = entries.reduce((s,e)=>s+e.n,0);
+      const box = document.getElementById('chart-donut');
+      const leg = document.getElementById('donut-legend');
+      if (!total){ box.innerHTML='<div class="inv-empty" style="padding:20px">Инвентарь пуст</div>'; leg.innerHTML=''; return; }
+      const C = 2*Math.PI*70;
+      let acc = 0, segs='';
+      entries.forEach(e=>{
+        const frac = e.n/total, dash = frac*C;
+        segs += '<circle class="don-seg" data-r="'+e.r+'" cx="100" cy="100" r="70" fill="none" stroke="'+RARITY_GLOW[e.r]+'" stroke-width="26" stroke-dasharray="'+dash+' '+(C-dash)+'" stroke-dashoffset="'+(-acc)+'" style="cursor:pointer;transition:stroke-width .2s"/>';
+        acc += dash;
+      });
+      box.innerHTML = '<svg class="chart-svg" viewBox="0 0 200 200" style="max-width:200px;margin:0 auto">'
+        + '<g transform="rotate(-90 100 100)">'+segs+'</g>'
+        + '<text x="100" y="96" text-anchor="middle" font-size="26" font-weight="800" fill="#f8fafc">'+total+'</text>'
+        + '<text x="100" y="116" text-anchor="middle" font-size="11" fill="#64748b">предметов</text></svg>';
+      leg.innerHTML = entries.map(e=>'<div class="lg-row"><span class="lg-sw" style="background:'+RARITY_GLOW[e.r]+'"></span><span class="lg-name">'+RARITY_RU[e.r]+'</span><b>'+e.n+'</b><small>'+(e.n/total*100).toFixed(1)+'%</small></div>').join('');
+      document.querySelectorAll('.don-seg').forEach(c=>{
+        c.addEventListener('mousemove', e=>{ const r=c.dataset.r; showTip(e, '<small>'+RARITY_RU[r]+'</small>'+rarity[r]+' шт · '+(rarity[r]/total*100).toFixed(1)+'%'); c.setAttribute('stroke-width','32'); });
+        c.addEventListener('mouseleave', ()=>{ hideTip(); c.setAttribute('stroke-width','26'); });
+      });
+    }
+
+    function drawBars(activity){
+      const max = Math.max(1, ...activity.map(a=>a.count));
+      document.getElementById('chart-bars').innerHTML = activity.map((a,i)=>{
+        const col = BAR_COLORS[i % BAR_COLORS.length];
+        return '<div class="bar-row"><span class="bl">'+a.label+'</span>'
+          + '<div class="bar-track"><div class="bar-fill" data-w="'+(a.count/max*100)+'" style="background:'+col+';box-shadow:0 0 10px '+col+'66"></div></div>'
+          + '<span class="bar-val"><b style="color:'+col+'">'+a.count+'</b> · '+fmtC(a.volume)+' ₽</span></div>';
+      }).join('');
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        document.querySelectorAll('.bar-fill').forEach(b=>{ b.style.width = b.dataset.w+'%'; });
+      }));
     }
 
     /* ===== СЦЕНА ===== */
@@ -494,46 +673,42 @@
       } else toast(d.message,'danger','⚠️');
     }
 
-    /* ===== ИНВЕНТАРЬ: ФИЛЬТР/СОРТ/ПАГИНАЦИЯ ===== */
+    /* ===== ИНВЕНТАРЬ ===== */
     function buildRarChips(){
       const counts = {};
-      INV.forEach(i=>{ counts[i.rarity] = (counts[i.rarity]||0)+1; });
+      INV.forEach(i=>{ counts[i.rarity]=(counts[i.rarity]||0)+1; });
       const box = document.getElementById('rar-chips'); box.innerHTML='';
       Object.keys(RARITY_RANK).sort((a,b)=>RARITY_RANK[a]-RARITY_RANK[b]).forEach(r=>{
         if (!counts[r]) return;
         const b = document.createElement('button');
-        b.className = 'rar-chip'; b.dataset.rar = r;
-        b.textContent = RARITY_RU[r]+' '+counts[r];
+        b.className='rar-chip'; b.textContent = RARITY_RU[r]+' '+counts[r];
         b.style.borderColor = RARITY_GLOW[r];
-        b.onclick = ()=>{ if (rarOn.has(r)) rarOn.delete(r); else rarOn.add(r); b.classList.toggle('on', rarOn.has(r)); b.style.background = rarOn.has(r)?RARITY_GLOW[r]:'transparent'; b.style.color = rarOn.has(r)?'#fff':''; onFilter(); };
+        b.onclick = ()=>{ if (rarOn.has(r)) rarOn.delete(r); else rarOn.add(r);
+          b.classList.toggle('on', rarOn.has(r)); b.style.background = rarOn.has(r)?RARITY_GLOW[r]:'transparent'; b.style.color = rarOn.has(r)?'#fff':''; onFilter(); };
         box.appendChild(b);
       });
     }
-    function onFilter(){ page = 1; renderInventory(); }
-    function goPage(d){ page += d; renderInventory(); }
-
+    function onFilter(){ page=1; renderInventory(); }
+    function goPage(d){ page+=d; renderInventory(); }
     function renderInventory(){
       const q = (document.getElementById('inv-q').value||'').trim().toLowerCase();
       const type = document.getElementById('inv-type').value;
       const sort = document.getElementById('inv-sort').value;
       filtered = INV.filter(i=>{
         if (q && !i.name.toLowerCase().includes(q)) return false;
-        if (type && slotOf(i.name) !== type) return false;
+        if (type && slotOf(i.name)!==type) return false;
         if (rarOn.size && !rarOn.has(i.rarity)) return false;
         return true;
       });
       const sorters = {
-        price_desc: (a,b)=>b.price-a.price, price_asc: (a,b)=>a.price-b.price,
-        rarity_desc: (a,b)=>RARITY_RANK[b.rarity]-RARITY_RANK[a.rarity] || b.price-a.price,
-        name_asc: (a,b)=>a.name.localeCompare(b.name,'ru'), new_desc: (a,b)=>b.id-a.id
+        price_desc:(a,b)=>b.price-a.price, price_asc:(a,b)=>a.price-b.price,
+        rarity_desc:(a,b)=>RARITY_RANK[b.rarity]-RARITY_RANK[a.rarity] || b.price-a.price,
+        name_asc:(a,b)=>a.name.localeCompare(b.name,'ru'), new_desc:(a,b)=>b.id-a.id
       };
       filtered.sort(sorters[sort]||sorters.price_desc);
-
-      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-      if (page > totalPages) page = totalPages;
-      if (page < 1) page = 1;
+      const totalPages = Math.max(1, Math.ceil(filtered.length/PAGE_SIZE));
+      page = Math.min(Math.max(1,page), totalPages);
       const slice = filtered.slice((page-1)*PAGE_SIZE, page*PAGE_SIZE);
-
       const grid = document.getElementById('inv-grid');
       grid.classList.toggle('selecting', selectMode);
       if (!slice.length){
@@ -556,32 +731,21 @@
       document.getElementById('pg-info').textContent = 'стр. '+page+' / '+totalPages+' · показано '+slice.length+' из '+filtered.length;
       document.getElementById('pg-prev').disabled = page<=1;
       document.getElementById('pg-next').disabled = page>=totalPages;
-      markEquippedCards();
-      updateBulk();
+      markEquippedCards(); updateBulk();
     }
-
-    /* ===== РЕЖИМ ВЫБОРА / МАССОВЫЕ ===== */
     function toggleSelectMode(){
       selectMode = !selectMode;
       document.getElementById('sel-toggle').classList.toggle('on', selectMode);
       if (!selectMode) selected.clear();
-      renderInventory();
-      if (window.sound) window.sound.click();
+      renderInventory(); if (window.sound) window.sound.click();
     }
-    function toggleSel(id, on){ if (on) selected.add(id); else selected.delete(id); 
-      const card = document.querySelector('[data-item-id="'+id+'"]'); if (card) card.classList.toggle('selected', on);
-      updateBulk(); }
-    function selectPage(){
-      const q = (document.getElementById('inv-q').value||'').trim().toLowerCase();
-      const slice = filtered.slice((page-1)*PAGE_SIZE, page*PAGE_SIZE);
-      slice.forEach(i=>selected.add(i.id));
-      renderInventory();
-    }
+    function toggleSel(id,on){ if(on) selected.add(id); else selected.delete(id);
+      const card=document.querySelector('[data-item-id="'+id+'"]'); if(card) card.classList.toggle('selected',on); updateBulk(); }
+    function selectPage(){ filtered.slice((page-1)*PAGE_SIZE, page*PAGE_SIZE).forEach(i=>selected.add(i.id)); renderInventory(); }
     function clearSelection(){ selected.clear(); renderInventory(); }
     function updateBulk(){
-      const bar = document.getElementById('bulk-bar');
-      bar.classList.toggle('show', selectMode);
-      let sum = 0; selected.forEach(id=>{ const it = INV.find(i=>i.id===id); if (it) sum += it.price; });
+      document.getElementById('bulk-bar').classList.toggle('show', selectMode);
+      let sum=0; selected.forEach(id=>{ const it=INV.find(i=>i.id===id); if(it) sum+=it.price; });
       document.getElementById('bb-count').textContent = selected.size;
       document.getElementById('bb-sum').textContent = fmt(sum);
     }
@@ -593,17 +757,15 @@
       const d = await r.json();
       if (d.success){
         if (window.sound) window.sound.sell();
-        ids.forEach(id=>{ const idx = INV.findIndex(i=>i.id===id); if (idx>=0) INV.splice(idx,1); });
-        selected.clear();
-        countUp(d.balance);
-        buildRarChips(); renderInventory();
+        ids.forEach(id=>{ const idx=INV.findIndex(i=>i.id===id); if(idx>=0) INV.splice(idx,1); });
+        selected.clear(); countUp(d.balance); buildRarChips(); renderInventory();
         toast('Продано '+d.sold+' шт. за '+fmt(d.total)+' ₽','gold','💰');
       } else toast(d.message,'danger','⚠️');
     }
 
     function openDeposit(){ document.getElementById('deposit-modal').classList.add('open'); }
     function closeDeposit(){ document.getElementById('deposit-modal').classList.remove('open'); }
-    function setDep(v){ document.getElementById('dep-amount').value = v; }
+    function setDep(v){ document.getElementById('dep-amount').value=v; }
     async function doDeposit(){
       const amt = parseInt(document.getElementById('dep-amount').value||'0');
       if (amt<=0){ toast('Введите сумму','warning','⚠️'); return; }
