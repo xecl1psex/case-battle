@@ -878,6 +878,14 @@ def drop_feed_json():
     return jsonify({"success": True, "html": html})
 
 # ===== API: ЭКИПИРОВКА =====
+def item_type_from_name(name):
+    """Инвентарь не хранит тип — определяем по префиксу имени.
+    Сортировка по длине важна: «Пистолет-пулемёт» проверяется раньше «Пистолет»."""
+    for t in sorted(SLOT_MAP.keys(), key=len, reverse=True):
+        if name.startswith(t):
+            return t
+    return None
+
 @app.route('/api/equip', methods=['POST'])
 def api_equip():
     if 'user_id' not in session:
@@ -890,7 +898,10 @@ def api_equip():
     item = next((i for i in inv if i['id'] == item_id), None)
     if not item:
         return jsonify({"success": False, "message": "Предмет не найден"})
-    result = database.equip_item(uid, item_id, item['type'])
+    item_type = item_type_from_name(item['name'])
+    if not item_type:
+        return jsonify({"success": False, "message": "Этот предмет нельзя надеть"})
+    result = database.equip_item(uid, item_id, item_type)
     if result['success']:
         equipped = database.get_equipped(uid)
         filled = sum(1 for v in equipped.values() if v is not None)
