@@ -1,30 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" width="200" height="400">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450">
   <defs>
-    <linearGradient id="gun" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3a5a6e"/><stop offset="1" stop-color="#12202e"/>
+    <linearGradient id="sn-m" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#23233c"/><stop offset="1" stop-color="#15152a"/>
     </linearGradient>
-    <filter id="gl" x="-80%" y="-80%" width="260%" height="260%">
-      <feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    <filter id="sn-g" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-  <!-- приклад с упором -->
-  <path d="M98 224 L124 222 L124 250 L106 252 Q98 252 98 244 Z" fill="#10202c" stroke="#0a0a16" stroke-width="1.6"/>
-  <rect x="102" y="216" width="14" height="8" rx="3" fill="#10202c" stroke="#0a0a16" stroke-width="1.3"/>
-  <!-- корпус -->
-  <rect x="124" y="224" width="38" height="20" rx="3" fill="url(#gun)" stroke="#0a0a16" stroke-width="1.6"/>
-  <!-- длинный ствол + тормоз -->
-  <rect x="162" y="228" width="34" height="7" rx="2.5" fill="#1c3444" stroke="#0a0a16" stroke-width="1.4"/>
-  <rect x="194" y="226" width="6" height="11" rx="2" fill="#10202c" stroke="#0a0a16" stroke-width="1.3"/>
-  <path d="M196 228 v7 M198 228 v7" stroke="#00f2fe" stroke-width="0.9" opacity=".7"/>
-  <!-- оптика -->
-  <rect x="130" y="206" width="36" height="13" rx="5" fill="#0e1622" stroke="#0a0a16" stroke-width="1.6"/>
-  <circle cx="163" cy="212.5" r="4.4" fill="#00f2fe" filter="url(#gl)"/>
-  <circle cx="134" cy="212.5" r="3" fill="#0a2a34" stroke="#00f2fe" stroke-width="1"/>
-  <path d="M138 219 v5 M156 219 v5" stroke="#0a0a16" stroke-width="2"/>
-  <!-- затвор -->
-  <circle cx="150" cy="234" r="2.6" fill="#f107a3" filter="url(#gl)"/>
-  <!-- магазин и рукоять -->
-  <rect x="140" y="244" width="14" height="16" rx="2" fill="#10202c" stroke="#0a0a16" stroke-width="1.4"/>
-  <path d="M128 244 L138 244 L135 262 L126 260 Z" fill="#0e1622" stroke="#0a0a16" stroke-width="1.5"/>
-  <path d="M126 228 h34" stroke="#00f2fe" stroke-width="1.3" opacity=".7" filter="url(#gl)"/>
+  <!-- приклад в хвате -->
+  <path d="M200 216 L228 210 L228 238 L200 234 Z" fill="#20203a" stroke="#0b0b16" stroke-width="1.4"/>
+  <path d="M220 218 h10" stroke="#f107a3" stroke-width="1.4" opacity=".8"/>
+  <!-- ресивер -->
+  <rect x="194" y="232" width="28" height="26" rx="3" fill="url(#sn-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <!-- магазин -->
+  <rect x="202" y="256" width="12" height="20" rx="2" fill="#20203a" stroke="#0b0b16" stroke-width="1.3"/>
+  <!-- оптика сбоку -->
+  <rect x="222" y="238" width="14" height="10" rx="3" fill="#0e1622" stroke="#0b0b16" stroke-width="1.4"/>
+  <circle cx="229" cy="243" r="3" fill="#00f2fe" filter="url(#sn-g)"/>
+  <!-- цевьё -->
+  <rect x="198" y="276" width="20" height="16" rx="3" fill="url(#sn-m)" stroke="#0b0b16" stroke-width="1.4"/>
+  <!-- длинный ствол вниз -->
+  <rect x="204" y="290" width="8" height="40" rx="2" fill="url(#sn-m)" stroke="#0b0b16" stroke-width="1.3"/>
+  <!-- дульный тормоз -->
+  <rect x="200" y="328" width="16" height="8" rx="2" fill="#20203a" stroke="#0b0b16" stroke-width="1.3"/>
+  <path d="M204 330 v4 M208 330 v4 M212 330 v4" stroke="#0b0b16" stroke-width="1"/>
+  <!-- сошки -->
+  <path d="M200 290 L192 310 M216 290 L224 310" stroke="#20203a" stroke-width="2"/>
+  <!-- неон-планка -->
+  <rect x="198" y="238" width="20" height="2" fill="#00f2fe" opacity=".8" filter="url(#sn-g)"/>
+  <circle cx="208" cy="336" r="2.4" fill="#00f2fe" filter="url(#sn-g)"/>
 </svg>
