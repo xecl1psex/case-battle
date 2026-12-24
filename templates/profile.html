@@ -14,6 +14,8 @@
     .pf-online { color: var(--success); font-weight: 700; }
     .pf-online::before { content: '●'; margin-right: 5px; animation: glow 2s ease-in-out infinite; }
     .left-col, .right-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+    .hidden-bal { filter: blur(9px); transition: filter .3s ease; }
+    .hidden-bal:hover { filter: none; }
 
     /* СЦЕНА */
     .stage { --aura:#00f2fe; --aura-int:.55; --glow:10px; --scale:1; --flip:1; --refl-op:.28; --refl-blur:1px; --idle:4s;
@@ -68,8 +70,8 @@
     .unequip-btn { background: rgba(239,68,68,.15); color: var(--danger); border: 1px solid rgba(239,68,68,.4); padding: 5px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
 
     /* ТАБЫ */
-    .tabs-bar { display: flex; gap: 8px; }
-    .tab-btn { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-secondary); font-weight: 800; font-size: 13px; cursor: pointer; text-transform: uppercase; letter-spacing: .06em; transition: all .25s; }
+    .tabs-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn { flex: 1; min-width: 110px; padding: 12px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-secondary); font-weight: 800; font-size: 12px; cursor: pointer; text-transform: uppercase; letter-spacing: .05em; transition: all .25s; }
     .tab-btn.active { background: var(--gradient-primary); color: var(--ink-on-cyan); border-color: transparent; box-shadow: var(--shadow-glow-cyan); }
     .tab-pane { display: none; animation: slideUp .3s ease; }
     .tab-pane.active { display: block; }
@@ -117,7 +119,6 @@
     /* СТАТИСТИКА */
     .stats-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .stat-refresh { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(255,255,255,.05); color: var(--text-secondary); cursor: pointer; font-size: 12px; font-weight: 700; }
-    .stat-refresh:hover { color: var(--text-primary); border-color: var(--border-glow); }
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
     .kpi-card { background: rgba(0,0,0,.3); border: 1px solid var(--border-color); border-radius: 12px; padding: 14px; text-align: center; }
     .kpi-val { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
@@ -149,6 +150,41 @@
     #chart-tip { position: fixed; z-index: 1600; pointer-events: none; display: none; background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 700; box-shadow: var(--shadow-md); backdrop-filter: blur(8px); }
     #chart-tip small { display: block; color: var(--text-muted); font-weight: 600; }
 
+    /* ИСТОРИЯ */
+    .hist-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .f-chip { padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); font-size: 11px; font-weight: 700; cursor: pointer; }
+    .f-chip.on { background: var(--gradient-primary); color: var(--ink-on-cyan); border-color: transparent; }
+    .hist-list { display: flex; flex-direction: column; gap: 8px; }
+    .hist-row { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; background: rgba(0,0,0,.3); border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 14px; animation: slideUp .3s ease; }
+    .hist-ico { font-size: 20px; text-align: center; }
+    .hist-desc { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hist-sub { font-size: 11px; color: var(--text-muted); }
+    .hist-right { text-align: right; }
+    .hist-amt { font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .hist-amt.pos { color: var(--success); }
+    .hist-amt.neg { color: var(--danger); }
+    .hist-time { font-size: 11px; color: var(--text-muted); }
+    .hist-more { display: block; margin: 16px auto 0; padding: 10px 28px; border-radius: 10px; border: 1px solid var(--border-glow); background: rgba(0,242,254,.08); color: var(--accent-cyan); font-weight: 800; font-size: 13px; cursor: pointer; }
+    .hist-more:disabled { opacity: .4; cursor: not-allowed; }
+    .hist-count { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+
+    /* НАСТРОЙКИ */
+    .set-group { background: rgba(0,0,0,.3); border: 1px solid var(--border-color); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+    .set-group h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--text-secondary); margin-bottom: 14px; }
+    .set-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; flex-wrap: wrap; }
+    .set-row .sl { font-size: 14px; font-weight: 600; }
+    .set-row .sh { font-size: 11px; color: var(--text-muted); display: block; }
+    .set-row input[type=range] { width: 180px; accent-color: var(--accent-cyan); }
+    .set-row input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent-cyan); cursor: pointer; }
+    .seg { display: flex; border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; }
+    .seg-btn { padding: 8px 18px; background: transparent; border: none; color: var(--text-secondary); font-weight: 700; font-size: 12px; cursor: pointer; }
+    .seg-btn.on { background: var(--gradient-primary); color: var(--ink-on-cyan); }
+    .danger-zone { border-color: rgba(239,68,68,.45); background: rgba(239,68,68,.06); }
+    .danger-zone h4 { color: var(--danger); }
+    .btn-danger-lg { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid rgba(239,68,68,.5); background: rgba(239,68,68,.15); color: var(--danger); font-weight: 800; font-size: 13px; cursor: pointer; text-transform: uppercase; letter-spacing: .06em; transition: all .25s; }
+    .btn-danger-lg:hover { background: rgba(239,68,68,.3); }
+    .btn-danger-lg.armed { background: var(--danger); color: #fff; animation: glowPulse 1s infinite; }
+
     .fly-clone { position: fixed; z-index: 1500; pointer-events: none; width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 0 14px rgba(0,242,254,.7)); transition: transform .45s cubic-bezier(.5,-0.1,.3,1), opacity .45s ease; }
     .modal-overlay { position: fixed; inset: 0; z-index: 1400; display: none; align-items: center; justify-content: center; background: var(--bg-overlay); backdrop-filter: blur(8px); }
     .modal-overlay.open { display: flex; }
@@ -168,6 +204,7 @@
       .inv-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
       .sel-toggle { margin-left: 0; }
       .bar-row { grid-template-columns: 70px 1fr auto; }
+      .hist-row { grid-template-columns: 32px 1fr auto; }
     }
   </style>
 </head>
@@ -266,6 +303,8 @@
         <div class="tabs-bar">
           <button class="tab-btn active" id="tab-inv" onclick="switchTab('inv')">🎒 Инвентарь</button>
           <button class="tab-btn" id="tab-stats" onclick="switchTab('stats')">📊 Статистика</button>
+          <button class="tab-btn" id="tab-hist" onclick="switchTab('hist')">🕘 История</button>
+          <button class="tab-btn" id="tab-set" onclick="switchTab('set')">⚙️ Настройки</button>
         </div>
 
         <!-- ИНВЕНТАРЬ -->
@@ -319,6 +358,57 @@
             <div class="skeleton" style="height:200px"></div>
           </div>
         </div>
+
+        <!-- ИСТОРИЯ -->
+        <div class="card tab-pane" id="pane-hist">
+          <div class="stats-head">
+            <div class="card-header" style="margin:0">🕘 История операций</div>
+          </div>
+          <div class="hist-filters" id="hist-filters"></div>
+          <div class="hist-count" id="hist-count"></div>
+          <div class="hist-list" id="hist-list"></div>
+          <button class="hist-more" id="hist-more" onclick="loadHistory(false)">Показать ещё</button>
+        </div>
+
+        <!-- НАСТРОЙКИ -->
+        <div class="card tab-pane" id="pane-set">
+          <div class="card-header">⚙️ Настройки</div>
+
+          <div class="set-group">
+            <h4>🔊 Звук</h4>
+            <div class="set-row">
+              <div><span class="sl">Звуковые эффекты</span><span class="sh">синтез Web Audio, без файлов</span></div>
+              <input type="checkbox" id="set-mute" onchange="setMute(!this.checked)">
+            </div>
+            <div class="set-row">
+              <div><span class="sl">Громкость</span><span class="sh" id="set-vol-lbl">50%</span></div>
+              <input type="range" id="set-vol" min="0" max="1" step="0.05" oninput="setVol(this.value)">
+            </div>
+          </div>
+
+          <div class="set-group">
+            <h4>🎨 Оформление</h4>
+            <div class="set-row">
+              <div><span class="sl">Тема интерфейса</span><span class="sh">применяется ко всему сайту мгновенно</span></div>
+              <div class="seg">
+                <button class="seg-btn" id="th-neon" onclick="pickTheme('neon')">⚡ Neon</button>
+                <button class="seg-btn" id="th-mid" onclick="pickTheme('midnight')">🌙 Midnight</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <div><span class="sl">Скрывать баланс</span><span class="sh">размытие до наведения — удобно для стримов</span></div>
+              <input type="checkbox" id="set-hidebal" onchange="setHideBal(this.checked)">
+            </div>
+          </div>
+
+          <div class="set-group danger-zone">
+            <h4>⚠️ Опасная зона</h4>
+            <div class="set-row" style="display:block">
+              <span class="sh" style="margin-bottom:10px">Сброс удаляет инвентарь, обнуляет статистику и выдаёт 1000 монет. Действие необратимо.</span>
+              <button class="btn-danger-lg" id="reset-btn" onclick="armReset()">Сбросить аккаунт</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -353,11 +443,18 @@
     let equippedFull = {};
     let page = 1, selectMode = false, selected = new Set(), rarOn = new Set(), filtered = [];
     let statsLoaded = false, statsDirty = false;
+    let histLoaded = false, histDirty = false, histOffset = 0, histType = '', histTotal = 0;
 
     const RARITY_GLOW = { common:'#cbd5e1', uncommon:'#10b981', rare:'#3b82f6', epic:'#a855f7', legendary:'#f59e0b', mythic:'#ef4444' };
     const RARITY_RANK = { common:0, uncommon:1, rare:2, epic:3, legendary:4, mythic:5 };
     const RARITY_RU = { common:'Обычный', uncommon:'Необычный', rare:'Редкий', epic:'Эпический', legendary:'Легендарный', mythic:'Мифический' };
     const BAR_COLORS = ['#00f2fe','#f107a3','#f59e0b','#10b981','#3b82f6','#8b5cf6'];
+    const TX_META = {
+      case_spend:{i:'🎁',l:'Открытие кейса'}, case_win:{i:'🎁',l:'Дроп из кейса'},
+      upgrade_win:{i:'⬆️',l:'Апгрейд — успех'}, upgrade_fail:{i:'⬆️',l:'Апгрейд — провал'},
+      sell:{i:'💰',l:'Продажа'}, deposit:{i:'💳',l:'Пополнение'},
+      contract:{i:'📜',l:'Контракт'}, battle_entry:{i:'⚔️',l:'Вход в баттл'}
+    };
     const SLOT_PREFIX = [
       ['Штурмовая винтовка','weapon'], ['Пистолет-пулемёт','weapon'], ['Снайперская','weapon'],
       ['Дробовик','weapon'], ['Винтовка','weapon'], ['Пистолет','weapon'], ['Нож','weapon'],
@@ -370,6 +467,15 @@
       ['Нож','weapon_knife'], ['Перчатки','gloves_neon']
     ];
     function overlaySrc(item){ for (const [p,f] of OVERLAY_BY_PREFIX) if (item.name.startsWith(p)) return '/static/character/'+f+'.svg'; return item.image; }
+    function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+    function relTime(ts){
+      const d = Math.max(0, Date.now()/1000 - ts);
+      if (d < 60) return 'только что';
+      if (d < 3600) return Math.floor(d/60)+' мин назад';
+      if (d < 86400) return Math.floor(d/3600)+' ч назад';
+      if (d < 86400*7) return Math.floor(d/86400)+' дн назад';
+      return new Date(ts*1000).toLocaleDateString('ru-RU');
+    }
 
     function toast(msg, type='success', icon='✅'){
       const stack = document.getElementById('toast-stack');
@@ -398,25 +504,24 @@
       const t0 = performance.now(), dur = 600;
       (function frame(now){ const t=Math.min((now-t0)/dur,1), e=1-Math.pow(1-t,3);
         el.textContent = fmt(from+(to-from)*e)+' ₽'; if (t<1) requestAnimationFrame(frame); })(performance.now());
-      statsDirty = true;
+      statsDirty = true; histDirty = true;
     }
 
     /* ===== ТАБЫ ===== */
     function switchTab(t){
-      document.getElementById('tab-inv').classList.toggle('active', t==='inv');
-      document.getElementById('tab-stats').classList.toggle('active', t==='stats');
-      document.getElementById('pane-inv').classList.toggle('active', t==='inv');
-      document.getElementById('pane-stats').classList.toggle('active', t==='stats');
+      ['inv','stats','hist','set'].forEach(k=>{
+        document.getElementById('tab-'+k).classList.toggle('active', k===t);
+        document.getElementById('pane-'+k).classList.toggle('active', k===t);
+      });
       if (t==='stats' && (!statsLoaded || statsDirty)) loadStats(false);
+      if (t==='hist' && (!histLoaded || histDirty)) loadHistory(true);
       if (window.sound) window.sound.click();
     }
 
     /* ===== СТАТИСТИКА ===== */
     async function loadStats(force){
       const body = document.getElementById('stats-body');
-      if (force || !statsLoaded) {
-        body.innerHTML = '<div class="skeleton" style="height:110px;margin-bottom:16px"></div><div class="skeleton" style="height:220px;margin-bottom:16px"></div><div class="skeleton" style="height:200px"></div>';
-      }
+      if (force || !statsLoaded) body.innerHTML = '<div class="skeleton" style="height:110px;margin-bottom:16px"></div><div class="skeleton" style="height:220px;margin-bottom:16px"></div><div class="skeleton" style="height:200px"></div>';
       try {
         const r = await fetch('/api/profile_stats');
         const d = await r.json();
@@ -425,136 +530,191 @@
         renderStats(d);
       } catch(e){ body.innerHTML = '<div class="inv-empty">Ошибка соединения</div>'; }
     }
-
     function renderStats(d){
       const k = d.kpi;
       const profitCls = k.profit >= 0 ? 'pos' : 'neg';
       let html = '<div class="kpi-grid">'
-        + kpi(k.opened, 'Кейсов открыто')
-        + kpi(fmt(k.spent), 'Потрачено ₽')
-        + kpi(fmt(k.won), 'Выиграно ₽')
-        + kpi((k.profit>=0?'+':'')+fmt(k.profit), 'Профит ₽', profitCls)
-        + kpi(k.upgrade_winrate+'%', 'Винрейт апгрейдов')
-        + kpi(k.battle_winrate+'%', 'Винрейт баттлов')
-        + kpi(k.inv_count+' / '+fmtC(k.inv_value), 'Инвентарь шт / ₽')
-        + kpi(k.case_return+'%', 'Отдача кейсов')
-        + kpi(k.items_sold+' / '+fmtC(k.money_earned), 'Продано шт / ₽')
-        + kpi(k.days_played, 'Дней в игре')
-        + '</div>';
-
+        + kpi(k.opened,'Кейсов открыто') + kpi(fmt(k.spent),'Потрачено ₽') + kpi(fmt(k.won),'Выиграно ₽')
+        + kpi((k.profit>=0?'+':'')+fmt(k.profit),'Профит ₽',profitCls) + kpi(k.upgrade_winrate+'%','Винрейт апгрейдов')
+        + kpi(k.battle_winrate+'%','Винрейт баттлов') + kpi(k.inv_count+' / '+fmtC(k.inv_value),'Инвентарь шт / ₽')
+        + kpi(k.case_return+'%','Отдача кейсов') + kpi(k.items_sold+' / '+fmtC(k.money_earned),'Продано шт / ₽')
+        + kpi(k.days_played,'Дней в игре') + '</div>';
       html += '<div class="chart-card"><div class="chart-title">Баланс за 14 дней <small>наведи на точку</small></div><div id="chart-balance"></div></div>';
       html += '<div class="chart-card"><div class="chart-title">Редкости инвентаря <small>доли по количеству</small></div><div class="donut-wrap"><div id="chart-donut"></div><div class="legend" id="donut-legend"></div></div></div>';
       html += '<div class="chart-card"><div class="chart-title">Активность по режимам <small>операций · оборот ₽</small></div><div id="chart-bars"></div></div>';
-      if (d.top_drop) {
-        html += '<div class="topdrop-card"><span class="td-ico">💎</span><div><div class="td-name">'+esc(d.top_drop.name)+'</div><div class="td-price">'+fmt(d.top_drop.price)+' ₽</div></div><span style="margin-left:auto;color:var(--text-muted);font-size:12px">лучший дроп за всю историю</span></div>';
-      }
+      if (d.top_drop) html += '<div class="topdrop-card"><span class="td-ico">💎</span><div><div class="td-name">'+esc(d.top_drop.name)+'</div><div class="td-price">'+fmt(d.top_drop.price)+' ₽</div></div><span style="margin-left:auto;color:var(--text-muted);font-size:12px">лучший дроп за всю историю</span></div>';
       document.getElementById('stats-body').innerHTML = html;
-      drawBalance(d.series);
-      drawDonut(d.rarity);
-      drawBars(d.activity);
+      drawBalance(d.series); drawDonut(d.rarity); drawBars(d.activity);
     }
-    function kpi(val, lbl, cls){ return '<div class="kpi-card"><div class="kpi-val '+(cls||'')+'">'+val+'</div><div class="kpi-lbl">'+lbl+'</div></div>'; }
-    function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
-
+    function kpi(val,lbl,cls){ return '<div class="kpi-card"><div class="kpi-val '+(cls||'')+'">'+val+'</div><div class="kpi-lbl">'+lbl+'</div></div>'; }
     const tip = () => document.getElementById('chart-tip');
-    function showTip(e, html){ const t=tip(); t.innerHTML=html; t.style.display='block';
-      t.style.left = Math.min(window.innerWidth-160, e.clientX+14)+'px'; t.style.top = (e.clientY+14)+'px'; }
+    function showTip(e,html){ const t=tip(); t.innerHTML=html; t.style.display='block'; t.style.left=Math.min(window.innerWidth-160,e.clientX+14)+'px'; t.style.top=(e.clientY+14)+'px'; }
     function hideTip(){ tip().style.display='none'; }
-
     function drawBalance(series){
-      const W=600, H=220, L=46, R=14, T=16, B=30;
-      const vals = series.map(s=>s.value);
-      let mn=Math.min(...vals), mx=Math.max(...vals);
+      const W=600,H=220,L=46,R=14,T=16,B=30;
+      const vals=series.map(s=>s.value); let mn=Math.min(...vals), mx=Math.max(...vals);
       if (mx===mn){ mx+=1; mn-=1; }
       const pad=(mx-mn)*0.12; mn-=pad; mx+=pad;
-      const x = i => L + i*(W-L-R)/(series.length-1);
-      const y = v => T + (1-(v-mn)/(mx-mn))*(H-T-B);
+      const x=i=>L+i*(W-L-R)/(series.length-1), y=v=>T+(1-(v-mn)/(mx-mn))*(H-T-B);
       let grid='';
-      for (let g=0; g<=4; g++){
-        const v = mn + (mx-mn)*g/4, yy = y(v);
-        grid += '<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="rgba(148,163,184,.12)" stroke-width="1"/>'
-             +  '<text x="'+(L-8)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10" fill="#64748b">'+fmtC(v)+'</text>';
-      }
+      for (let g=0; g<=4; g++){ const v=mn+(mx-mn)*g/4, yy=y(v);
+        grid += '<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="rgba(148,163,184,.12)"/>'
+             +  '<text x="'+(L-8)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10" fill="#64748b">'+fmtC(v)+'</text>'; }
       let xl='';
-      series.forEach((s,i)=>{ if (i%3===0 || i===series.length-1) xl += '<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="#64748b">'+s.day+'</text>'; });
-      const pts = series.map((s,i)=>x(i)+','+y(s.value)).join(' ');
-      const area = 'M'+x(0)+','+y(series[0].value)+' ' + series.map((s,i)=>'L'+x(i)+','+y(s.value)).join(' ') + ' L'+x(series.length-1)+','+(H-B)+' L'+x(0)+','+(H-B)+' Z';
+      series.forEach((s,i)=>{ if (i%3===0||i===series.length-1) xl+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="#64748b">'+s.day+'</text>'; });
+      const pts=series.map((s,i)=>x(i)+','+y(s.value)).join(' ');
+      const area='M'+x(0)+','+y(series[0].value)+' '+series.map((s,i)=>'L'+x(i)+','+y(s.value)).join(' ')+' L'+x(series.length-1)+','+(H-B)+' L'+x(0)+','+(H-B)+' Z';
       let dots='';
-      series.forEach((s,i)=>{ dots += '<circle class="bal-dot" data-i="'+i+'" cx="'+x(i)+'" cy="'+y(s.value)+'" r="4" fill="#00f2fe" stroke="#0e0e16" stroke-width="2" style="cursor:pointer"/>'; });
+      series.forEach((s,i)=>{ dots+='<circle class="bal-dot" data-i="'+i+'" cx="'+x(i)+'" cy="'+y(s.value)+'" r="4" fill="#00f2fe" stroke="#0e0e16" stroke-width="2" style="cursor:pointer"/>'; });
       document.getElementById('chart-balance').innerHTML =
-        '<svg class="chart-svg" viewBox="0 0 '+W+' '+H+'">'
-        + '<defs><linearGradient id="balLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#00f2fe"/><stop offset="1" stop-color="#f107a3"/></linearGradient>'
-        + '<linearGradient id="balArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00f2fe" stop-opacity=".28"/><stop offset="1" stop-color="#00f2fe" stop-opacity="0"/></linearGradient></defs>'
-        + grid + '<path d="'+area+'" fill="url(#balArea)"/>'
-        + '<polyline points="'+pts+'" fill="none" stroke="url(#balLine)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'
-        + dots + xl + '</svg>';
+        '<svg class="chart-svg" viewBox="0 0 '+W+' '+H+'"><defs>'
+        +'<linearGradient id="balLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#00f2fe"/><stop offset="1" stop-color="#f107a3"/></linearGradient>'
+        +'<linearGradient id="balArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00f2fe" stop-opacity=".28"/><stop offset="1" stop-color="#00f2fe" stop-opacity="0"/></linearGradient></defs>'
+        +grid+'<path d="'+area+'" fill="url(#balArea)"/><polyline points="'+pts+'" fill="none" stroke="url(#balLine)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+dots+xl+'</svg>';
       document.querySelectorAll('.bal-dot').forEach(c=>{
-        c.addEventListener('mousemove', e=>{ const s=series[+c.dataset.i]; showTip(e, '<small>'+s.day+'</small>'+fmt(s.value)+' ₽'); });
+        c.addEventListener('mousemove', e=>{ const s=series[+c.dataset.i]; showTip(e,'<small>'+s.day+'</small>'+fmt(s.value)+' ₽'); });
         c.addEventListener('mouseleave', hideTip);
       });
     }
-
     function drawDonut(rarity){
-      const order = Object.keys(RARITY_RANK).sort((a,b)=>RARITY_RANK[a]-RARITY_RANK[b]);
-      const entries = order.filter(r=>rarity[r]).map(r=>({r, n:rarity[r]}));
-      const total = entries.reduce((s,e)=>s+e.n,0);
-      const box = document.getElementById('chart-donut');
-      const leg = document.getElementById('donut-legend');
+      const order=Object.keys(RARITY_RANK).sort((a,b)=>RARITY_RANK[a]-RARITY_RANK[b]);
+      const entries=order.filter(r=>rarity[r]).map(r=>({r,n:rarity[r]}));
+      const total=entries.reduce((s,e)=>s+e.n,0);
+      const box=document.getElementById('chart-donut'), leg=document.getElementById('donut-legend');
       if (!total){ box.innerHTML='<div class="inv-empty" style="padding:20px">Инвентарь пуст</div>'; leg.innerHTML=''; return; }
-      const C = 2*Math.PI*70;
-      let acc = 0, segs='';
-      entries.forEach(e=>{
-        const frac = e.n/total, dash = frac*C;
-        segs += '<circle class="don-seg" data-r="'+e.r+'" cx="100" cy="100" r="70" fill="none" stroke="'+RARITY_GLOW[e.r]+'" stroke-width="26" stroke-dasharray="'+dash+' '+(C-dash)+'" stroke-dashoffset="'+(-acc)+'" style="cursor:pointer;transition:stroke-width .2s"/>';
-        acc += dash;
-      });
-      box.innerHTML = '<svg class="chart-svg" viewBox="0 0 200 200" style="max-width:200px;margin:0 auto">'
-        + '<g transform="rotate(-90 100 100)">'+segs+'</g>'
-        + '<text x="100" y="96" text-anchor="middle" font-size="26" font-weight="800" fill="#f8fafc">'+total+'</text>'
-        + '<text x="100" y="116" text-anchor="middle" font-size="11" fill="#64748b">предметов</text></svg>';
-      leg.innerHTML = entries.map(e=>'<div class="lg-row"><span class="lg-sw" style="background:'+RARITY_GLOW[e.r]+'"></span><span class="lg-name">'+RARITY_RU[e.r]+'</span><b>'+e.n+'</b><small>'+(e.n/total*100).toFixed(1)+'%</small></div>').join('');
+      const C=2*Math.PI*70; let acc=0, segs='';
+      entries.forEach(e=>{ const dash=e.n/total*C;
+        segs+='<circle class="don-seg" data-r="'+e.r+'" cx="100" cy="100" r="70" fill="none" stroke="'+RARITY_GLOW[e.r]+'" stroke-width="26" stroke-dasharray="'+dash+' '+(C-dash)+'" stroke-dashoffset="'+(-acc)+'" style="cursor:pointer;transition:stroke-width .2s"/>';
+        acc+=dash; });
+      box.innerHTML='<svg class="chart-svg" viewBox="0 0 200 200" style="max-width:200px;margin:0 auto"><g transform="rotate(-90 100 100)">'+segs+'</g>'
+        +'<text x="100" y="96" text-anchor="middle" font-size="26" font-weight="800" fill="#f8fafc">'+total+'</text>'
+        +'<text x="100" y="116" text-anchor="middle" font-size="11" fill="#64748b">предметов</text></svg>';
+      leg.innerHTML=entries.map(e=>'<div class="lg-row"><span class="lg-sw" style="background:'+RARITY_GLOW[e.r]+'"></span><span class="lg-name">'+RARITY_RU[e.r]+'</span><b>'+e.n+'</b><small>'+(e.n/total*100).toFixed(1)+'%</small></div>').join('');
       document.querySelectorAll('.don-seg').forEach(c=>{
-        c.addEventListener('mousemove', e=>{ const r=c.dataset.r; showTip(e, '<small>'+RARITY_RU[r]+'</small>'+rarity[r]+' шт · '+(rarity[r]/total*100).toFixed(1)+'%'); c.setAttribute('stroke-width','32'); });
+        c.addEventListener('mousemove', e=>{ const r=c.dataset.r; showTip(e,'<small>'+RARITY_RU[r]+'</small>'+rarity[r]+' шт · '+(rarity[r]/total*100).toFixed(1)+'%'); c.setAttribute('stroke-width','32'); });
         c.addEventListener('mouseleave', ()=>{ hideTip(); c.setAttribute('stroke-width','26'); });
       });
     }
-
     function drawBars(activity){
-      const max = Math.max(1, ...activity.map(a=>a.count));
-      document.getElementById('chart-bars').innerHTML = activity.map((a,i)=>{
-        const col = BAR_COLORS[i % BAR_COLORS.length];
-        return '<div class="bar-row"><span class="bl">'+a.label+'</span>'
-          + '<div class="bar-track"><div class="bar-fill" data-w="'+(a.count/max*100)+'" style="background:'+col+';box-shadow:0 0 10px '+col+'66"></div></div>'
-          + '<span class="bar-val"><b style="color:'+col+'">'+a.count+'</b> · '+fmtC(a.volume)+' ₽</span></div>';
+      const max=Math.max(1,...activity.map(a=>a.count));
+      document.getElementById('chart-bars').innerHTML=activity.map((a,i)=>{
+        const col=BAR_COLORS[i%BAR_COLORS.length];
+        return '<div class="bar-row"><span class="bl">'+a.label+'</span><div class="bar-track"><div class="bar-fill" data-w="'+(a.count/max*100)+'" style="background:'+col+';box-shadow:0 0 10px '+col+'66"></div></div><span class="bar-val"><b style="color:'+col+'">'+a.count+'</b> · '+fmtC(a.volume)+' ₽</span></div>';
       }).join('');
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{
-        document.querySelectorAll('.bar-fill').forEach(b=>{ b.style.width = b.dataset.w+'%'; });
-      }));
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{ document.querySelectorAll('.bar-fill').forEach(b=>{ b.style.width=b.dataset.w+'%'; }); }));
+    }
+
+    /* ===== ИСТОРИЯ ===== */
+    function buildHistFilters(){
+      const box=document.getElementById('hist-filters');
+      const chips=[['','Все']].concat(Object.keys(TX_META).map(k=>[k,TX_META[k].i+' '+TX_META[k].l]));
+      box.innerHTML='';
+      chips.forEach(([k,label])=>{
+        const b=document.createElement('button');
+        b.className='f-chip'+(k===histType?' on':''); b.textContent=label;
+        b.onclick=()=>{ histType=k; buildHistFilters(); loadHistory(true); if(window.sound) window.sound.click(); };
+        box.appendChild(b);
+      });
+    }
+    async function loadHistory(reset){
+      const list=document.getElementById('hist-list');
+      if (reset){ histOffset=0; list.innerHTML='<div class="skeleton" style="height:60px"></div>'; }
+      try {
+        const url='/api/transactions?offset='+histOffset+'&limit=30'+(histType?'&type='+encodeURIComponent(histType):'');
+        const r=await fetch(url); const d=await r.json();
+        if (!d.success){ list.innerHTML='<div class="inv-empty">Не удалось загрузить историю</div>'; return; }
+        histLoaded=true; histDirty=false; histTotal=d.total;
+        if (reset) list.innerHTML='';
+        if (!d.transactions.length && reset){ list.innerHTML='<div class="inv-empty">Операций пока нет — начни с первого кейса 🎁</div>'; }
+        d.transactions.forEach(t=>{ list.insertAdjacentHTML('beforeend', histRow(t)); });
+        histOffset += d.transactions.length;
+        document.getElementById('hist-count').textContent='показано '+Math.min(histOffset,histTotal)+' из '+histTotal;
+        const more=document.getElementById('hist-more');
+        more.style.display = histOffset < histTotal ? 'block' : 'none';
+      } catch(e){ list.innerHTML='<div class="inv-empty">Ошибка соединения</div>'; }
+    }
+    function histRow(t){
+      const m=TX_META[t.type]||{i:'•',l:t.type};
+      const pos=t.amount>=0;
+      return '<div class="hist-row"><div class="hist-ico">'+m.i+'</div>'
+        +'<div style="min-width:0"><div class="hist-desc">'+esc(t.description||m.l)+'</div>'
+        +'<div class="hist-sub">'+m.l+' · баланс после: '+fmt(t.balance_after)+' ₽</div></div>'
+        +'<div class="hist-right"><div class="hist-amt '+(pos?'pos':'neg')+'">'+(pos?'+':'')+fmt(t.amount)+' ₽</div>'
+        +'<div class="hist-time">'+relTime(t.time)+'</div></div></div>';
+    }
+
+    /* ===== НАСТРОЙКИ ===== */
+    function initSettings(){
+      const snd=window.sound;
+      document.getElementById('set-mute').checked = !snd.muted;
+      document.getElementById('set-vol').value = snd.volume;
+      document.getElementById('set-vol-lbl').textContent = Math.round(snd.volume*100)+'%';
+      syncThemeButtons();
+      const hb = localStorage.getItem('cb_hidebal')==='true';
+      document.getElementById('set-hidebal').checked = hb;
+      applyHideBal(hb);
+      document.addEventListener('cbthemechange', syncThemeButtons);
+    }
+    function syncThemeButtons(){
+      const t=window.CBTheme.get();
+      document.getElementById('th-neon').classList.toggle('on', t==='neon');
+      document.getElementById('th-mid').classList.toggle('on', t==='midnight');
+    }
+    function pickTheme(t){ window.CBTheme.set(t); if(window.sound&&!window.sound.muted) window.sound.click(); }
+    function setMute(muted){
+      window.sound.setMuted(muted);
+      const b=document.getElementById('sound-toggle');
+      if (b){ b.textContent=muted?'🔇':'🔊'; b.classList.toggle('muted',muted); }
+      if (!muted) window.sound.click();
+    }
+    function setVol(v){
+      window.sound.setVolume(parseFloat(v));
+      document.getElementById('set-vol-lbl').textContent=Math.round(window.sound.volume*100)+'%';
+    }
+    function setHideBal(on){
+      localStorage.setItem('cb_hidebal', on?'true':'false');
+      applyHideBal(on);
+    }
+    function applyHideBal(on){ document.getElementById('pf-balance-val').classList.toggle('hidden-bal', on); }
+    let resetArmed=false, resetTimer=null;
+    function armReset(){
+      const b=document.getElementById('reset-btn');
+      if (!resetArmed){
+        resetArmed=true; b.classList.add('armed'); b.textContent='⚠️ Точно сбросить? Нажми ещё раз';
+        resetTimer=setTimeout(()=>{ resetArmed=false; b.classList.remove('armed'); b.textContent='Сбросить аккаунт'; }, 4000);
+        return;
+      }
+      clearTimeout(resetTimer);
+      if (!confirm('Последнее подтверждение: инвентарь и статистика будут удалены.')) { resetArmed=false; b.classList.remove('armed'); b.textContent='Сбросить аккаунт'; return; }
+      fetch('/api/reset_account',{method:'POST'}).then(r=>r.json()).then(d=>{
+        if (d.success){ toast('Аккаунт сброшен','warning','♻️'); setTimeout(()=>location.reload(), 900); }
+        else toast(d.message,'danger','⚠️');
+      }).catch(()=>toast('Ошибка соединения','danger','⚠️'));
     }
 
     /* ===== СЦЕНА ===== */
-    const SCENE_DEFAULT = { scale:1, aura:.55, glow:10, part:12, refl:.28, rblur:1, idle:4, particles:true, reflection:true, pulse:true, flip:1 };
-    let S = Object.assign({}, SCENE_DEFAULT);
-    try { Object.assign(S, JSON.parse(localStorage.getItem('cb_scene')||'{}')); } catch(e){}
+    const SCENE_DEFAULT={scale:1,aura:.55,glow:10,part:12,refl:.28,rblur:1,idle:4,particles:true,reflection:true,pulse:true,flip:1};
+    let S=Object.assign({},SCENE_DEFAULT);
+    try{ Object.assign(S, JSON.parse(localStorage.getItem('cb_scene')||'{}')); }catch(e){}
     function saveScene(){ try{ localStorage.setItem('cb_scene', JSON.stringify(S)); }catch(e){} }
     function spawnParticles(n){
-      const box = document.getElementById('stage-particles'); box.innerHTML='';
-      for (let i=0;i<n;i++){ const s=document.createElement('span'); const sz=2+Math.random()*3;
+      const box=document.getElementById('stage-particles'); box.innerHTML='';
+      for(let i=0;i<n;i++){ const s=document.createElement('span'); const sz=2+Math.random()*3;
         s.style.left=(4+Math.random()*92)+'%'; s.style.width=sz+'px'; s.style.height=sz+'px';
         s.style.animationDuration=(6+Math.random()*7)+'s'; s.style.animationDelay=(-Math.random()*10)+'s'; box.appendChild(s); }
     }
     function applyScene(){
-      const st = document.getElementById('stage');
-      st.style.setProperty('--scale', S.scale); st.style.setProperty('--aura-int', S.aura);
-      st.style.setProperty('--glow', S.glow+'px'); st.style.setProperty('--refl-op', S.reflection?S.refl:0);
-      st.style.setProperty('--refl-blur', S.rblur+'px'); st.style.setProperty('--idle', S.idle+'s');
-      st.style.setProperty('--flip', S.flip); st.classList.toggle('pulse', S.pulse);
-      document.getElementById('stage-particles').style.display = S.particles?'block':'none';
-      document.getElementById('char-reflection').style.display = S.reflection?'block':'none';
-      document.getElementById('flip-btn').classList.toggle('on', S.flip===-1);
-      document.getElementById('t-part').classList.toggle('on', S.particles);
-      document.getElementById('t-refl').classList.toggle('on', S.reflection);
-      document.getElementById('t-pulse').classList.toggle('on', S.pulse);
+      const st=document.getElementById('stage');
+      st.style.setProperty('--scale',S.scale); st.style.setProperty('--aura-int',S.aura);
+      st.style.setProperty('--glow',S.glow+'px'); st.style.setProperty('--refl-op',S.reflection?S.refl:0);
+      st.style.setProperty('--refl-blur',S.rblur+'px'); st.style.setProperty('--idle',S.idle+'s');
+      st.style.setProperty('--flip',S.flip); st.classList.toggle('pulse',S.pulse);
+      document.getElementById('stage-particles').style.display=S.particles?'block':'none';
+      document.getElementById('char-reflection').style.display=S.reflection?'block':'none';
+      document.getElementById('flip-btn').classList.toggle('on',S.flip===-1);
+      document.getElementById('t-part').classList.toggle('on',S.particles);
+      document.getElementById('t-refl').classList.toggle('on',S.reflection);
+      document.getElementById('t-pulse').classList.toggle('on',S.pulse);
       document.getElementById('v-scale').textContent=(+S.scale).toFixed(2);
       document.getElementById('v-aura').textContent=(+S.aura).toFixed(2);
       document.getElementById('v-glow').textContent=S.glow;
@@ -572,11 +732,11 @@
       [['c-scale','scale',parseFloat],['c-aura','aura',parseFloat],['c-glow','glow',parseInt],
        ['c-part','part',parseInt],['c-refl','refl',parseFloat],['c-rblur','rblur',parseFloat],['c-idle','idle',parseFloat]]
       .forEach(([id,key,parse])=>{
-        document.getElementById(id).addEventListener('input', e=>{ S[key]=parse(e.target.value); if(key==='part') spawnParticles(S.part); applyScene(); });
+        document.getElementById(id).addEventListener('input',e=>{ S[key]=parse(e.target.value); if(key==='part') spawnParticles(S.part); applyScene(); });
       });
     }
     function toggleScene(k){ S[k]=!S[k]; applyScene(); if(window.sound) window.sound.click(); }
-    function toggleFlip(){ S.flip = S.flip===1?-1:1; applyScene(); if(window.sound) window.sound.click(); }
+    function toggleFlip(){ S.flip=S.flip===1?-1:1; applyScene(); if(window.sound) window.sound.click(); }
     function resetScene(){ S=Object.assign({},SCENE_DEFAULT); spawnParticles(S.part); applyScene(); toast('Сцена сброшена','warning','↺'); }
     function randomScene(){
       S.scale=+(0.85+Math.random()*0.4).toFixed(2); S.aura=+(0.3+Math.random()*0.7).toFixed(2);
@@ -586,88 +746,86 @@
       spawnParticles(S.part); applyScene(); if(window.sound) window.sound.click(); toast('Сцена рандомизирована','success','🎲');
     }
     function exportLoadout(){
-      const txt = JSON.stringify({ operator:'{{ display_name }}', level:{{ lvl.level }}, equipped: equippedFull, scene: S }, null, 2);
-      const done = ()=> toast('Лук скопирован в буфер','success','📋');
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt,done));
+      const txt=JSON.stringify({operator:'{{ display_name }}',level:{{ lvl.level }},equipped:equippedFull,scene:S},null,2);
+      const done=()=>toast('Лук скопирован в буфер','success','📋');
+      if (navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt,done));
       else fallbackCopy(txt,done);
     }
     function fallbackCopy(txt,done){ const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select();
       try{ document.execCommand('copy'); done(); }catch(e){ toast('Не удалось скопировать','danger','⚠️'); } ta.remove(); }
     function updateAura(){
       let best=null;
-      Object.values(equippedFull).forEach(it=>{ if(it && (!best || RARITY_RANK[it.rarity]>RARITY_RANK[best.rarity])) best=it; });
-      const color = best ? (RARITY_GLOW[best.rarity]||'#00f2fe') : (getComputedStyle(document.documentElement).getPropertyValue('--accent-cyan').trim()||'#00f2fe');
-      document.getElementById('stage').style.setProperty('--aura', color);
+      Object.values(equippedFull).forEach(it=>{ if(it&&(!best||RARITY_RANK[it.rarity]>RARITY_RANK[best.rarity])) best=it; });
+      const color=best?(RARITY_GLOW[best.rarity]||'#00f2fe'):(getComputedStyle(document.documentElement).getPropertyValue('--accent-cyan').trim()||'#00f2fe');
+      document.getElementById('stage').style.setProperty('--aura',color);
     }
-    function syncReflection(){ document.getElementById('ref-inner').innerHTML = document.getElementById('char-stack').innerHTML; }
+    function syncReflection(){ document.getElementById('ref-inner').innerHTML=document.getElementById('char-stack').innerHTML; }
 
     /* ===== ЭКИПИРОВКА ===== */
     async function loadEquipped(){
-      const r = await fetch('/api/get_equipped'); const d = await r.json();
-      equippedFull = d.equipped || {};
-      const slots = ['weapon','gloves','torso','legs','headgear'];
-      const names = { weapon:'Оружие', gloves:'Перчатки', torso:'Торс', legs:'Ноги', headgear:'Голова' };
-      const info = document.getElementById('equipped-info'); info.innerHTML=''; equippedIds = new Set();
+      const r=await fetch('/api/get_equipped'); const d=await r.json();
+      equippedFull=d.equipped||{};
+      const slots=['weapon','gloves','torso','legs','headgear'];
+      const names={weapon:'Оружие',gloves:'Перчатки',torso:'Торс',legs:'Ноги',headgear:'Голова'};
+      const info=document.getElementById('equipped-info'); info.innerHTML=''; equippedIds=new Set();
       slots.forEach(slot=>{
-        const item = equippedFull[slot]; const layer = document.getElementById('char-'+slot);
-        if (item) {
-          equippedIds.add(item.id); layer.src = overlaySrc(item); layer.style.display='block';
-          layer.style.filter = 'drop-shadow(0 0 6px '+(RARITY_GLOW[item.rarity]||'#00f2fe')+'66)';
-          info.innerHTML += '<div class="equipped-slot filled" id="slot-row-'+slot+'" style="--slot-color:'+(RARITY_GLOW[item.rarity]||'#00f2fe')+'">'
-            +'<img src="'+item.image+'" alt=""><div class="grow"><div class="slot-name">'+names[slot]+'</div><div class="item-name">'+item.name+'</div></div>'
-            +'<button class="unequip-btn" onclick="unequipItem(\''+slot+'\')">Снять</button></div>';
+        const item=equippedFull[slot]; const layer=document.getElementById('char-'+slot);
+        if (item){
+          equippedIds.add(item.id); layer.src=overlaySrc(item); layer.style.display='block';
+          layer.style.filter='drop-shadow(0 0 6px '+(RARITY_GLOW[item.rarity]||'#00f2fe')+'66)';
+          info.innerHTML+='<div class="equipped-slot filled" id="slot-row-'+slot+'" style="--slot-color:'+(RARITY_GLOW[item.rarity]||'#00f2fe')+'"><img src="'+item.image+'" alt=""><div class="grow"><div class="slot-name">'+names[slot]+'</div><div class="item-name">'+item.name+'</div></div><button class="unequip-btn" onclick="unequipItem(\''+slot+'\')">Снять</button></div>';
         } else {
           layer.style.display='none';
-          info.innerHTML += '<div class="equipped-slot empty-slot" id="slot-row-'+slot+'"><div class="grow"><div class="slot-name">'+names[slot]+'</div><div class="item-name" style="color:var(--text-muted)">＋ надень предмет</div></div></div>';
+          info.innerHTML+='<div class="equipped-slot empty-slot" id="slot-row-'+slot+'"><div class="grow"><div class="slot-name">'+names[slot]+'</div><div class="item-name" style="color:var(--text-muted)">＋ надень предмет</div></div></div>';
         }
       });
       syncReflection(); updateAura(); markEquippedCards();
     }
     function markEquippedCards(){
       document.querySelectorAll('.inv-card').forEach(card=>{
-        const id = parseInt(card.dataset.itemId); const on = equippedIds.has(id);
-        card.classList.toggle('is-equipped', on);
-        let tag = card.querySelector('.equipped-tag');
-        if (on && !tag){ tag=document.createElement('span'); tag.className='equipped-tag'; tag.textContent='НАДЕТО'; card.appendChild(tag); }
-        if (!on && tag) tag.remove();
-        const sellBtn = card.querySelector('[data-act="sell"]');
-        if (sellBtn){ sellBtn.disabled = on; sellBtn.title = on ? 'Сначала снимите предмет' : ''; }
+        const id=parseInt(card.dataset.itemId); const on=equippedIds.has(id);
+        card.classList.toggle('is-equipped',on);
+        let tag=card.querySelector('.equipped-tag');
+        if (on&&!tag){ tag=document.createElement('span'); tag.className='equipped-tag'; tag.textContent='НАДЕТО'; card.appendChild(tag); }
+        if (!on&&tag) tag.remove();
+        const sellBtn=card.querySelector('[data-act="sell"]');
+        if (sellBtn){ sellBtn.disabled=on; sellBtn.title=on?'Сначала снимите предмет':''; }
       });
     }
     async function equipItem(itemId){
-      const card = document.querySelector('[data-item-id="'+itemId+'"]');
-      try {
-        const r = await fetch('/api/equip', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({item_id: itemId}) });
+      const card=document.querySelector('[data-item-id="'+itemId+'"]');
+      try{
+        const r=await fetch('/api/equip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({item_id:itemId})});
         if (!r.ok){ toast('Ошибка сервера: '+r.status,'danger','⚠️'); return; }
-        const d = await r.json();
+        const d=await r.json();
         if (d.success){
           if (window.sound) window.sound.equip();
-          const img = card ? card.querySelector('img.thumb').src : '';
+          const img=card?card.querySelector('img.thumb').src:'';
           await loadEquipped();
-          const row = document.getElementById('slot-row-'+d.slot);
-          flyClone(card, row, img, ()=>{ if(row){ row.classList.add('flash'); setTimeout(()=>row.classList.remove('flash'),650); } });
+          const row=document.getElementById('slot-row-'+d.slot);
+          flyClone(card,row,img,()=>{ if(row){ row.classList.add('flash'); setTimeout(()=>row.classList.remove('flash'),650); } });
           toast('Предмет надет','success','🛡️');
         } else { toast(d.message,'danger','⚠️'); if(window.sound) window.sound.error(); }
-      } catch(e){ toast('Ошибка соединения','danger','⚠️'); }
+      }catch(e){ toast('Ошибка соединения','danger','⚠️'); }
     }
     async function unequipItem(slot){
-      const r = await fetch('/api/unequip', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({slot}) });
-      const d = await r.json();
+      const r=await fetch('/api/unequip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot})});
+      const d=await r.json();
       if (d.success){ if(window.sound) window.sound.unequip(); await loadEquipped(); toast('Предмет снят','warning','📤'); }
       else toast(d.message,'danger','⚠️');
     }
     async function sellItem(itemId){
       if (!confirm('Продать предмет?')) return;
-      const card = document.querySelector('[data-item-id="'+itemId+'"]');
-      const r = await fetch('/api/sell_item', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({item_id: itemId}) });
-      const d = await r.json();
+      const card=document.querySelector('[data-item-id="'+itemId+'"]');
+      const r=await fetch('/api/sell_item',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({item_id:itemId})});
+      const d=await r.json();
       if (d.success){
         if (window.sound) window.sound.sell();
-        const img = card ? card.querySelector('img.thumb').src : '';
-        flyClone(card, document.getElementById('pf-balance-val'), img);
-        const idx = INV.findIndex(i=>i.id===itemId); if (idx>=0) INV.splice(idx,1);
+        const img=card?card.querySelector('img.thumb').src:'';
+        flyClone(card,document.getElementById('pf-balance-val'),img);
+        const idx=INV.findIndex(i=>i.id===itemId); if (idx>=0) INV.splice(idx,1);
         selected.delete(itemId);
-        if (card){ card.classList.add('selling'); setTimeout(()=>{ renderInventory(); }, 360); } else renderInventory();
+        if (card){ card.classList.add('selling'); setTimeout(()=>{ renderInventory(); },360); } else renderInventory();
         countUp(d.balance);
         toast('Продано за '+fmt(d.price)+' ₽','gold','💰');
       } else toast(d.message,'danger','⚠️');
@@ -675,86 +833,86 @@
 
     /* ===== ИНВЕНТАРЬ ===== */
     function buildRarChips(){
-      const counts = {};
+      const counts={};
       INV.forEach(i=>{ counts[i.rarity]=(counts[i.rarity]||0)+1; });
-      const box = document.getElementById('rar-chips'); box.innerHTML='';
+      const box=document.getElementById('rar-chips'); box.innerHTML='';
       Object.keys(RARITY_RANK).sort((a,b)=>RARITY_RANK[a]-RARITY_RANK[b]).forEach(r=>{
         if (!counts[r]) return;
-        const b = document.createElement('button');
-        b.className='rar-chip'; b.textContent = RARITY_RU[r]+' '+counts[r];
-        b.style.borderColor = RARITY_GLOW[r];
-        b.onclick = ()=>{ if (rarOn.has(r)) rarOn.delete(r); else rarOn.add(r);
-          b.classList.toggle('on', rarOn.has(r)); b.style.background = rarOn.has(r)?RARITY_GLOW[r]:'transparent'; b.style.color = rarOn.has(r)?'#fff':''; onFilter(); };
+        const b=document.createElement('button');
+        b.className='rar-chip'; b.textContent=RARITY_RU[r]+' '+counts[r];
+        b.style.borderColor=RARITY_GLOW[r];
+        b.onclick=()=>{ if (rarOn.has(r)) rarOn.delete(r); else rarOn.add(r);
+          b.classList.toggle('on',rarOn.has(r)); b.style.background=rarOn.has(r)?RARITY_GLOW[r]:'transparent'; b.style.color=rarOn.has(r)?'#fff':''; onFilter(); };
         box.appendChild(b);
       });
     }
     function onFilter(){ page=1; renderInventory(); }
     function goPage(d){ page+=d; renderInventory(); }
     function renderInventory(){
-      const q = (document.getElementById('inv-q').value||'').trim().toLowerCase();
-      const type = document.getElementById('inv-type').value;
-      const sort = document.getElementById('inv-sort').value;
-      filtered = INV.filter(i=>{
-        if (q && !i.name.toLowerCase().includes(q)) return false;
-        if (type && slotOf(i.name)!==type) return false;
-        if (rarOn.size && !rarOn.has(i.rarity)) return false;
+      const q=(document.getElementById('inv-q').value||'').trim().toLowerCase();
+      const type=document.getElementById('inv-type').value;
+      const sort=document.getElementById('inv-sort').value;
+      filtered=INV.filter(i=>{
+        if (q&&!i.name.toLowerCase().includes(q)) return false;
+        if (type&&slotOf(i.name)!==type) return false;
+        if (rarOn.size&&!rarOn.has(i.rarity)) return false;
         return true;
       });
-      const sorters = {
+      const sorters={
         price_desc:(a,b)=>b.price-a.price, price_asc:(a,b)=>a.price-b.price,
-        rarity_desc:(a,b)=>RARITY_RANK[b.rarity]-RARITY_RANK[a.rarity] || b.price-a.price,
+        rarity_desc:(a,b)=>RARITY_RANK[b.rarity]-RARITY_RANK[a.rarity]||b.price-a.price,
         name_asc:(a,b)=>a.name.localeCompare(b.name,'ru'), new_desc:(a,b)=>b.id-a.id
       };
       filtered.sort(sorters[sort]||sorters.price_desc);
-      const totalPages = Math.max(1, Math.ceil(filtered.length/PAGE_SIZE));
-      page = Math.min(Math.max(1,page), totalPages);
-      const slice = filtered.slice((page-1)*PAGE_SIZE, page*PAGE_SIZE);
-      const grid = document.getElementById('inv-grid');
-      grid.classList.toggle('selecting', selectMode);
+      const totalPages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
+      page=Math.min(Math.max(1,page),totalPages);
+      const slice=filtered.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE);
+      const grid=document.getElementById('inv-grid');
+      grid.classList.toggle('selecting',selectMode);
       if (!slice.length){
-        grid.innerHTML = '<div class="inv-empty" style="grid-column:1/-1">Ничего не найдено. Сбрось фильтры или открой пару кейсов 🎁</div>';
+        grid.innerHTML='<div class="inv-empty" style="grid-column:1/-1">Ничего не найдено. Сбрось фильтры или открой пару кейсов 🎁</div>';
       } else {
-        grid.innerHTML = slice.map(i=>{
-          const sel = selected.has(i.id);
+        grid.innerHTML=slice.map(i=>{
+          const sel=selected.has(i.id);
           return '<div class="inv-card rarity-'+i.rarity+(sel?' selected':'')+'" data-item-id="'+i.id+'">'
-            + '<input type="checkbox" class="sel-box" '+(sel?'checked':'')+' onchange="toggleSel('+i.id+', this.checked)">'
-            + '<img class="thumb" src="'+i.image+'" alt="">'
-            + '<div class="item-name" title="'+i.name+'">'+i.name+'</div>'
-            + '<div class="item-price">'+fmt(i.price)+' ₽</div>'
-            + '<div class="item-actions">'
-            + '<button class="btn" style="padding:6px;font-size:11px" onclick="equipItem('+i.id+')">Надеть</button>'
-            + '<button class="btn btn-secondary" data-act="sell" style="padding:6px;font-size:11px" onclick="sellItem('+i.id+')">Продать</button>'
-            + '</div></div>';
+            +'<input type="checkbox" class="sel-box" '+(sel?'checked':'')+' onchange="toggleSel('+i.id+', this.checked)">'
+            +'<img class="thumb" src="'+i.image+'" alt="">'
+            +'<div class="item-name" title="'+i.name+'">'+i.name+'</div>'
+            +'<div class="item-price">'+fmt(i.price)+' ₽</div>'
+            +'<div class="item-actions">'
+            +'<button class="btn" style="padding:6px;font-size:11px" onclick="equipItem('+i.id+')">Надеть</button>'
+            +'<button class="btn btn-secondary" data-act="sell" style="padding:6px;font-size:11px" onclick="sellItem('+i.id+')">Продать</button>'
+            +'</div></div>';
         }).join('');
       }
-      document.getElementById('inv-count').textContent = INV.length;
-      document.getElementById('pg-info').textContent = 'стр. '+page+' / '+totalPages+' · показано '+slice.length+' из '+filtered.length;
-      document.getElementById('pg-prev').disabled = page<=1;
-      document.getElementById('pg-next').disabled = page>=totalPages;
+      document.getElementById('inv-count').textContent=INV.length;
+      document.getElementById('pg-info').textContent='стр. '+page+' / '+totalPages+' · показано '+slice.length+' из '+filtered.length;
+      document.getElementById('pg-prev').disabled=page<=1;
+      document.getElementById('pg-next').disabled=page>=totalPages;
       markEquippedCards(); updateBulk();
     }
     function toggleSelectMode(){
-      selectMode = !selectMode;
-      document.getElementById('sel-toggle').classList.toggle('on', selectMode);
+      selectMode=!selectMode;
+      document.getElementById('sel-toggle').classList.toggle('on',selectMode);
       if (!selectMode) selected.clear();
       renderInventory(); if (window.sound) window.sound.click();
     }
     function toggleSel(id,on){ if(on) selected.add(id); else selected.delete(id);
       const card=document.querySelector('[data-item-id="'+id+'"]'); if(card) card.classList.toggle('selected',on); updateBulk(); }
-    function selectPage(){ filtered.slice((page-1)*PAGE_SIZE, page*PAGE_SIZE).forEach(i=>selected.add(i.id)); renderInventory(); }
+    function selectPage(){ filtered.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE).forEach(i=>selected.add(i.id)); renderInventory(); }
     function clearSelection(){ selected.clear(); renderInventory(); }
     function updateBulk(){
-      document.getElementById('bulk-bar').classList.toggle('show', selectMode);
+      document.getElementById('bulk-bar').classList.toggle('show',selectMode);
       let sum=0; selected.forEach(id=>{ const it=INV.find(i=>i.id===id); if(it) sum+=it.price; });
-      document.getElementById('bb-count').textContent = selected.size;
-      document.getElementById('bb-sum').textContent = fmt(sum);
+      document.getElementById('bb-count').textContent=selected.size;
+      document.getElementById('bb-sum').textContent=fmt(sum);
     }
     async function bulkSell(){
       if (!selected.size){ toast('Сначала выбери предметы','warning','⚠️'); return; }
       if (!confirm('Продать '+selected.size+' предм. за '+document.getElementById('bb-sum').textContent+' ₽?')) return;
-      const ids = Array.from(selected);
-      const r = await fetch('/api/sell_items', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({item_ids: ids}) });
-      const d = await r.json();
+      const ids=Array.from(selected);
+      const r=await fetch('/api/sell_items',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({item_ids:ids})});
+      const d=await r.json();
       if (d.success){
         if (window.sound) window.sound.sell();
         ids.forEach(id=>{ const idx=INV.findIndex(i=>i.id===id); if(idx>=0) INV.splice(idx,1); });
@@ -767,22 +925,22 @@
     function closeDeposit(){ document.getElementById('deposit-modal').classList.remove('open'); }
     function setDep(v){ document.getElementById('dep-amount').value=v; }
     async function doDeposit(){
-      const amt = parseInt(document.getElementById('dep-amount').value||'0');
+      const amt=parseInt(document.getElementById('dep-amount').value||'0');
       if (amt<=0){ toast('Введите сумму','warning','⚠️'); return; }
-      const r = await fetch('/api/deposit', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({amount: amt}) });
-      const d = await r.json();
+      const r=await fetch('/api/deposit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:amt})});
+      const d=await r.json();
       if (d.success){ countUp(d.balance); closeDeposit(); if(window.sound) window.sound.deposit(); toast('Баланс пополнен на '+fmt(amt)+' ₽','gold','💳'); }
       else toast(d.message,'danger','⚠️');
     }
 
     document.addEventListener('DOMContentLoaded', function(){
-      const btn = document.getElementById('sound-toggle');
-      if (btn && window.sound){ btn.textContent = window.sound.muted?'🔇':'🔊'; btn.classList.toggle('muted', window.sound.muted); }
+      const btn=document.getElementById('sound-toggle');
+      if (btn&&window.sound){ btn.textContent=window.sound.muted?'🔇':'🔊'; btn.classList.toggle('muted',window.sound.muted); }
       bindScene(); spawnParticles(S.part); applyScene();
-      buildRarChips(); renderInventory(); loadEquipped();
-      const fill = document.getElementById('xp-fill');
-      const target = parseFloat(fill.dataset.progress)||0;
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{ fill.style.width = target+'%'; }));
+      buildRarChips(); renderInventory(); loadEquipped(); buildHistFilters(); initSettings();
+      const fill=document.getElementById('xp-fill');
+      const target=parseFloat(fill.dataset.progress)||0;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{ fill.style.width=target+'%'; }));
     });
   </script>
 </body>
