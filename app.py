@@ -48,13 +48,38 @@ database.init_achievements_db()
 try:
     conn = database.get_connection()
     c = conn.cursor()
-    c.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS consecutive_upgrade_wins INTEGER DEFAULT 0")
-    c.execute("ALTER TABLE battles ADD COLUMN IF NOT EXISTS bots_enabled BOOLEAN DEFAULT TRUE")
+    migrations = [
+        # статистика баттлов (из-за её отсутствия падала вкладка «По победам»)
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS battle_wins INTEGER DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS battle_losses INTEGER DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS consecutive_battle_wins INTEGER DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS best_battle_streak INTEGER DEFAULT 0",
+        # серии и счётчики апгрейдов/контрактов/продаж
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS upgrade_wins INTEGER DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS upgrade_losses INTEGER DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS consecutive_upgrade_wins INTEGER DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS contract_wins INTEGER DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS items_sold INTEGER DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS money_earned DOUBLE PRECISION DEFAULT 0",
+        # рекорды и ежедневки
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS highest_balance DOUBLE PRECISION DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS hardest_upgrade_chance DOUBLE PRECISION DEFAULT 100",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS days_played INTEGER DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_date TEXT",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS best_win_streak INTEGER DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS current_win_streak INTEGER DEFAULT 0",
+        # баттлы: боты и время дропа
+        "ALTER TABLE battles ADD COLUMN IF NOT EXISTS bots_enabled BOOLEAN DEFAULT TRUE",
+        "ALTER TABLE battle_drops ADD COLUMN IF NOT EXISTS dropped_at DOUBLE PRECISION DEFAULT 0",
+    ]
+    for sql in migrations:
+        c.execute(sql)
     c.execute("UPDATE battles SET bots_enabled = TRUE WHERE bots_enabled IS NULL")
     conn.commit()
     conn.close()
-except Exception:
-    pass
+    print("✅ Миграции БД применены")
+except Exception as e:
+    print("⚠️ migration skipped:", e)
 
 def check_rate_limit(user_id, action, max_requests=30, window_seconds=60):
     key = f"rate_{action}_{user_id}"
