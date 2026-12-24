@@ -852,13 +852,38 @@ def contract():
                     "item": closest_item, "balance": database.get_user_data(user_id)['balance'],
                     "inventory": database.get_inventory(user_id)})
 
+# ===== API: ТРАНЗАКЦИИ (ЭТАП 5: offset + type + total) =====
 @app.route('/api/transactions', methods=['GET'])
 def get_transactions():
     if 'user_id' not in session:
         return jsonify({"success": False, "message": "Не авторизован"})
-    return jsonify({"success": True, "transactions": database.get_transactions(session['user_id'], limit=30)})
+    uid = session['user_id']
+    try:
+        offset = max(0, int(request.args.get('offset', 0)))
+        limit = min(200, max(1, int(request.args.get('limit', 30))))
+    except (TypeError, ValueError):
+        offset, limit = 0, 30
+    ttype = (request.args.get('type') or '').strip()
+    conn = database.get_connection()
+    c = conn.cursor()
+    if ttype:
+        c.execute("SELECT COUNT(*) FROM transactions WHERE user_id=%s AND type=%s", (uid, ttype))
+        total = c.fetchone()[0]
+        c.execute("""SELECT type, amount, balance_after, description, timestamp FROM transactions
+                     WHERE user_id=%s AND type=%s ORDER BY timestamp DESC LIMIT %s OFFSET %s""",
+                  (uid, ttype, limit, offset))
+    else:
+        c.execute("SELECT COUNT(*) FROM transactions WHERE user_id=%s", (uid,))
+        total = c.fetchone()[0]
+        c.execute("""SELECT type, amount, balance_after, description, timestamp FROM transactions
+                     WHERE user_id=%s ORDER BY timestamp DESC LIMIT %s OFFSET %s""",
+                  (uid, limit, offset))
+    rows = c.fetchall()
+    conn.close()
+    tx = [{"type": r[0], "amount": r[1], "balance_after": r[2], "description": r[3], "time": r[4]} for r in rows]
+    return jsonify({"success": True, "transactions": tx, "total": total, "offset": offset, "limit": limit})
 
-# ===== API: СТАТИСТИКА ПРОФИЛЯ (ЭТАП 4) =====
+# ===== API: СТАТИСТИКА ПРОФИЛЯ =====
 @app.route('/api/profile_stats')
 def profile_stats():
     if 'user_id' not in session:
@@ -872,7 +897,6 @@ def profile_stats():
     conn = database.get_connection()
     c = conn.cursor()
 
-    # --- Серия баланса за 14 дней (последний баланс каждого дня) ---
     day = 86400.0
     now = time.time()
     start = now - 13 * day
@@ -893,14 +917,12 @@ def profile_stats():
         series.append({"day": time.strftime('%d.%m', time.localtime(ts)), "value": round(float(cur), 2)})
     series[-1]["value"] = round(float(ud['balance']), 2)
 
-    # --- Распределение редкостей + стоимость инвентаря ---
     rarity = {}
     inv_value = 0.0
     for it in inv:
         rarity[it['rarity']] = rarity.get(it['rarity'], 0) + 1
         inv_value += float(it['price'])
 
-    # --- Счётчики режимов ---
     c.execute("""SELECT COALESCE(upgrade_wins,0), COALESCE(upgrade_losses,0),
                         COALESCE(battle_wins,0), COALESCE(battle_losses,0),
                         COALESCE(items_sold,0), COALESCE(money_earned,0), COALESCE(days_played,0)
@@ -911,7 +933,6 @@ def profile_stats():
     c.execute("SELECT COALESCE(SUM(ABS(amount)),0) FROM transactions WHERE user_id=%s AND type='battle_entry'", (uid,))
     battle_volume = c.fetchone()[0]
 
-    # --- Лучший дроп за всю историю (переживает продажу) ---
     c.execute("""SELECT description, amount FROM transactions
                  WHERE user_id=%s AND type IN ('case_win','upgrade_win','contract')
                  ORDER BY amount DESC LIMIT 1""", (uid,))
