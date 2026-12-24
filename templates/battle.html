@@ -306,47 +306,44 @@
       else { alert(d.message); if (window.sound) window.sound.error(); }
     }
 
-    /* ===== МОЯ ПРОКРУТКА ===== */
+    /* ===== СИНХРОННАЯ ПРОКРУТКА ВСЕХ ЛЕНТ ===== */
     async function openMyCase() {
       if (isSpinning) return;
       isSpinning = true;
-      spinningNow.add(MY_ID);
       renderActionsPending();
+
       const d = await api('/api/battle/open', { code: roomCode });
       if (!d.success) {
         alert(d.message);
-        isSpinning = false; spinningNow.delete(MY_ID);
+        isSpinning = false;
         if (window.sound) window.sound.error();
         return;
       }
-      if (window.sound) window.sound.open();
-      spinCard(MY_ID, d.reel, d.win_pos, d.item, 3800, function() {
-        animatedDone.add(keyOf(currentRound, MY_ID));
-        spinningNow.delete(MY_ID);
-        isSpinning = false;
-        showResult(MY_ID, d.item);
-        if (window.sound) window.sound.win(d.item.rarity);
-      });
-    }
 
-    /* ===== ПРОКРУТКА ЛЮБОГО ИГРОКА (боты и догоняющие) ===== */
-    function startAutoSpin(uid, drop) {
-      if (!CASE_ITEMS || !CASE_ITEMS.length) return;
-      spinningNow.add(uid);
-      let winIdx = -1;
-      for (let i = 0; i < CASE_ITEMS.length; i++) {
-        if (CASE_ITEMS[i].name === drop.name && CASE_ITEMS[i].price === drop.price) { winIdx = i; break; }
-      }
-      if (winIdx < 0) winIdx = 0;
-      const idxs = [];
-      for (let i = 0; i < 50; i++) idxs.push(Math.floor(Math.random() * CASE_ITEMS.length));
-      idxs[40] = winIdx;
-      spinCard(uid, idxs, 40, drop, 2600, function() {
-        animatedDone.add(keyOf(currentRound, uid));
-        spinningNow.delete(uid);
-        showResult(uid, drop);
-        if (window.sound) window.sound.tick();
+      if (window.sound) window.sound.open();
+
+      // Запускаем прокрутку ВСЕХ лент одновременно
+      const spinDuration = 3800;
+      Object.keys(d.reels).forEach(function(uidStr) {
+        const uid = parseInt(uidStr);
+        const reel = d.reels[uidStr];
+        const item = d.items[uidStr];
+        if (!reel || !item) return;
+
+        spinningNow.add(uid);
+        spinCard(uid, reel, 45, item, spinDuration, function() {
+          animatedDone.add(keyOf(currentRound, uid));
+          spinningNow.delete(uid);
+          showResult(uid, item);
+          // Звук победы — только для своего предмета
+          if (uid === MY_ID && window.sound) window.sound.win(item.rarity);
+        });
       });
+
+      // Разблокировка после завершения анимации
+      setTimeout(function() {
+        isSpinning = false;
+      }, spinDuration + 300);
     }
 
     /* ===== ДВИЖОК ЛЕНТЫ ===== */
@@ -394,7 +391,7 @@
 
     function renderActionsPending() {
       const a = document.getElementById('actions');
-      if (a) a.innerHTML = '<div style="color:var(--text-secondary);font-size:14px">🎰 Кручу ленту...</div>';
+      if (a) a.innerHTML = '<div style="color:var(--text-secondary);font-size:14px">🎰 Крутим ленты...</div>';
     }
 
     /* ===== ПОЛЛИНГ ===== */
@@ -450,16 +447,6 @@
           const isWin = b.status === 'finished' && p.score === Math.max.apply(null, s.players.map(x => x.score));
           slot.classList.toggle('winner', !!isWin);
         }
-        if (b.status !== 'active') return;
-        const drop = s.drops.find(function(d) { return d.round === b.current_round && d.user_id === p.user_id; });
-        const k = keyOf(b.current_round, p.user_id);
-        if (drop) {
-          if (animatedDone.has(k)) {
-            showResult(p.user_id, drop);
-          } else if (!spinningNow.has(p.user_id)) {
-            startAutoSpin(p.user_id, drop);
-          }
-        }
       });
     }
 
@@ -513,7 +500,7 @@
       } else if (b.status === 'active') {
         const myDrop = s.drops.find(d => d.round === b.current_round && d.user_id === MY_ID);
         if (!myDrop && !isSpinning) acts += '<button class="btn-open" onclick="openMyCase()">🎰 Открыть кейс!</button>';
-        else if (isSpinning) acts += '<div style="color:var(--text-secondary);font-size:14px">🎰 Кручу ленту...</div>';
+        else if (isSpinning) acts += '<div style="color:var(--text-secondary);font-size:14px">🎰 Крутим ленты...</div>';
         else acts += '<div style="color:var(--text-secondary);font-size:14px">Твой дроп в слоте — ждём остальных...</div>';
       } else {
         acts += '<button class="btn-ready" onclick="showLobby()">В лобби</button>';
