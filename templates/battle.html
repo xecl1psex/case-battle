@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Баттлы — CaseBattle</title>
   <link rel="stylesheet" href="/static/css/main.css">
+  <link rel="stylesheet" href="/static/css/roulette.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     .battle-container { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
@@ -188,12 +189,29 @@
     </div>
   </div>
 
+  <!-- РУЛЕТКА БАТТЛА -->
+  <div id="battle-roulette" class="roulette-overlay">
+    <div class="roulette-container">
+      <div class="roulette-title">Баттл · Раунд <span id="br-round">1</span></div>
+      <div class="roulette-window">
+        <div class="roulette-pointer"></div>
+        <div class="roulette-reel" id="br-reel"></div>
+      </div>
+      <div class="roulette-result" id="br-result">
+        <img id="br-image" src="" alt="">
+        <div class="result-name" id="br-name"></div>
+        <div class="result-price" id="br-price"></div>
+      </div>
+    </div>
+  </div>
+
   <script src="/static/js/sound.js"></script>
   <script>
     const MY_ID = {{ session['user_id'] }};
     let roomCode = null;
     let pollTimer = null;
     let iAmReady = false;
+    let isSpinning = false;
 
     function fmt(n) { return Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' '); }
     function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
@@ -265,9 +283,89 @@
     }
 
     async function openMyCase() {
-      const d = await api('/api/battle/open', { code: roomCode });
-      if (d.success) { if (window.sound) window.sound.open(); }
-      else { alert(d.message); if (window.sound) window.sound.error(); }
+      if (isSpinning) return;
+      isSpinning = true;
+      const overlay = document.getElementById('battle-roulette');
+      const reel = document.getElementById('br-reel');
+      const result = document.getElementById('br-result');
+      const roundLabel = document.getElementById('br-round');
+
+      result.classList.remove('show');
+      reel.style.transition = 'none';
+      reel.style.transform = 'translateX(0px)';
+      overlay.classList.add('active');
+
+      try {
+        const d = await api('/api/battle/open', { code: roomCode });
+        if (!d.success) {
+          alert(d.message);
+          overlay.classList.remove('active');
+          isSpinning = false;
+          return;
+        }
+
+        roundLabel.textContent = document.getElementById('rRound').textContent.replace('Раунд: ', '').split(' / ')[0];
+        reel.innerHTML = '';
+        d.reel.forEach(function(item) {
+          const div = document.createElement('div');
+          div.className = 'roulette-item rarity-' + item.rarity;
+          div.innerHTML = '<img src="' + item.image + '" alt="' + item.name + '">' +
+            '<div class="item-name">' + item.name + '</div>' +
+            '<div class="item-price">' + fmt(item.price) + ' ₽</div>';
+          reel.appendChild(div);
+        });
+
+        if (window.sound) window.sound.open();
+
+        const itemWidth = 140;
+        const win = document.querySelector('.roulette-window');
+        const windowWidth = win ? win.offsetWidth : 900;
+        const centerOffset = windowWidth / 2 - itemWidth / 2;
+        const randomOffset = (Math.random() - 0.5) * 60;
+        const targetPx = (45 * itemWidth) - centerOffset + randomOffset;
+
+        setTimeout(function() {
+          spinReel(reel, targetPx, 4000, function() {
+            setTimeout(function() {
+              document.getElementById('br-image').src = d.item.image;
+              document.getElementById('br-name').textContent = d.item.name;
+              document.getElementById('br-price').textContent = fmt(d.item.price) + ' ₽';
+              result.classList.add('show');
+              if (window.sound) window.sound.win(d.item.rarity);
+              setTimeout(function() {
+                overlay.classList.remove('active');
+                isSpinning = false;
+              }, 2000);
+            }, 250);
+          });
+        }, 150);
+      } catch (e) {
+        alert('Ошибка соединения');
+        overlay.classList.remove('active');
+        isSpinning = false;
+      }
+    }
+
+    function spinReel(reel, targetPx, durationMs, onDone) {
+      const startTime = performance.now();
+      let lastIndex = -1;
+      function easeOutQuart(t) { return 1 - Math.pow(1 - t, 4); }
+      function frame(now) {
+        const t = Math.min((now - startTime) / durationMs, 1);
+        const x = targetPx * easeOutQuart(t);
+        reel.style.transform = 'translateX(-' + x + 'px)';
+        const idx = Math.floor(x / 140);
+        if (idx !== lastIndex) {
+          lastIndex = idx;
+          if (window.sound) window.sound.tick();
+        }
+        if (t < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          onDone();
+        }
+      }
+      requestAnimationFrame(frame);
     }
 
     function startPoll() {
@@ -356,7 +454,8 @@
         acts += '<button class="btn-leave" onclick="leaveRoom()">Выйти</button>';
       } else if (b.status === 'active') {
         const myDrop = s.drops.find(d => d.round === b.current_round && d.user_id === MY_ID);
-        if (!myDrop) acts += '<button class="btn-open" onclick="openMyCase()">🎰 Открыть кейс!</button>';
+        if (!myDrop && !isSpinning) acts += '<button class="btn-open" onclick="openMyCase()">🎰 Открыть кейс!</button>';
+        else if (isSpinning) acts += '<div style="color:var(--text-secondary);font-size:14px">Открываю...</div>';
         else acts += '<div style="color:var(--text-secondary);font-size:14px">Ждём остальных...</div>';
       } else {
         acts += '<button class="btn-ready" onclick="showLobby()">В лобби</button>';
