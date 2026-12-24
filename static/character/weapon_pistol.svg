@@ -1,24 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" width="200" height="400">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450">
   <defs>
-    <linearGradient id="gun" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3c3c5e"/><stop offset="1" stop-color="#16162a"/>
+    <linearGradient id="wp-m" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#23233c"/><stop offset="1" stop-color="#15152a"/>
     </linearGradient>
-    <filter id="gl" x="-80%" y="-80%" width="260%" height="260%">
-      <feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    <filter id="wp-g" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-  <!-- затвор -->
-  <rect x="134" y="226" width="52" height="13" rx="3" fill="url(#gun)" stroke="#0a0a16" stroke-width="1.6"/>
-  <rect x="186" y="229" width="6" height="7" rx="1.5" fill="#101020"/>
-  <path d="M138 229 h44" stroke="#00f2fe" stroke-width="1.6" opacity=".9" filter="url(#gl)"/>
-  <path d="M176 226 v13 M180 226 v13" stroke="#0a0a16" stroke-width="1.4"/>
-  <!-- рамка и спуск -->
-  <path d="M140 239 h34 v6 h-20 q-2 8 -10 8 h-4 z" fill="#20203a" stroke="#0a0a16" stroke-width="1.5"/>
-  <path d="M156 245 q0 6 -6 6" fill="none" stroke="#0a0a16" stroke-width="2"/>
-  <!-- рукоять -->
-  <path d="M143 239 L155 239 L152 266 L142 264 Z" fill="#14142a" stroke="#0a0a16" stroke-width="1.6"/>
-  <path d="M145 246 h8 M144 252 h8 M144 258 h8" stroke="#00f2fe" stroke-width="1" opacity=".5"/>
-  <!-- прицел -->
-  <circle cx="140" cy="223" r="2.2" fill="#f107a3" filter="url(#gl)"/>
-  <rect x="134" y="238" width="52" height="2" fill="#00f2fe" opacity=".25" filter="url(#gl)"/>
+  <!-- рукоять в хвате -->
+  <rect x="200" y="216" width="16" height="18" rx="3" fill="#20203a" stroke="#0b0b16" stroke-width="1.4"/>
+  <!-- затвор/ствол вниз -->
+  <rect x="202" y="232" width="12" height="42" rx="3" fill="url(#wp-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <rect x="204" y="236" width="8" height="36" fill="#15152a" stroke="#0b0b16" stroke-width="1"/>
+  <!-- неон-полоса -->
+  <rect x="206" y="240" width="4" height="30" fill="#00f2fe" opacity=".85" filter="url(#wp-g)"/>
+  <!-- мушка -->
+  <rect x="204" y="272" width="8" height="4" rx="1" fill="#00f2fe" filter="url(#wp-g)"/>
+  <!-- спуск -->
+  <path d="M200 228 Q196 232 200 236" fill="none" stroke="#0b0b16" stroke-width="1.5"/>
 </svg>
