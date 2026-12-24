@@ -485,9 +485,10 @@
     function slotOf(name){ for (const [p,s] of SLOT_PREFIX) if (name.startsWith(p)) return s; return ''; }
 
     /* Маршрутизация SVG-оверлеев (все в канве 300x450) */
-    const OVERLAY_BY_SLOT = {
+        const OVERLAY_BY_SLOT = {
       torso: '/static/character/torso_vest.svg',
       legs: '/static/character/legs_greaves.svg',
+      head: '/static/character/headgear_helmet.svg',
       headgear: '/static/character/headgear_helmet.svg',
       gloves: '/static/character/gloves_neon.svg'
     };
