@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Профиль — CaseBattle</title>
-  <!-- Ранняя инициализация темы: до первой отрисовки, без мигания -->
   <script>
     (function(){try{var t=localStorage.getItem('cb_theme');if(t==='midnight'||t==='neon')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
   </script>
@@ -12,67 +11,150 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     .profile-wrap { max-width: 1400px; margin: 0 auto; padding: 28px 24px; }
-
     .pf-online { color: var(--success); font-weight: 700; }
     .pf-online::before { content: '●'; margin-right: 5px; animation: glow 2s ease-in-out infinite; }
+    .left-col { display: flex; flex-direction: column; gap: 20px; }
 
-    /* Сцена персонажа */
-    .stage-card { display: flex; flex-direction: column; gap: 18px; }
-    .character-preview { width: 100%; max-width: 300px; height: 430px; }
-    .char-idle { animation: float 4s ease-in-out infinite; }
+    /* ===== СЦЕНА ===== */
+    .stage {
+      --aura: #00f2fe; --aura-int: .55; --glow: 10px; --scale: 1; --flip: 1;
+      --refl-op: .28; --refl-blur: 1px; --idle: 4s;
+      position: relative; overflow: hidden; border-radius: 18px;
+      background: radial-gradient(circle at 50% 30%, rgba(255,255,255,.03), transparent 60%), rgba(0,0,0,.35);
+      border: 1px solid var(--border-color);
+      padding: 10px 0 0;
+    }
+    .stage-aura {
+      position: absolute; inset: -18%; pointer-events: none;
+      background: radial-gradient(circle at 50% 42%, var(--aura) 0%, transparent 62%);
+      opacity: var(--aura-int); filter: blur(6px);
+      transition: opacity .3s ease;
+    }
+    .stage.pulse .stage-aura { animation: auraPulse 2.6s ease-in-out infinite; }
+    @keyframes auraPulse { 0%,100% { transform: scale(1); opacity: var(--aura-int); } 50% { transform: scale(1.12); opacity: calc(var(--aura-int) * 1.35); } }
+    .stage-particles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .stage-particles span {
+      position: absolute; bottom: -8px; border-radius: 50%;
+      background: var(--aura); box-shadow: 0 0 8px var(--aura);
+      animation: particleUp linear infinite; opacity: 0;
+    }
+    @keyframes particleUp {
+      0% { transform: translateY(0); opacity: 0; }
+      12% { opacity: .85; }
+      100% { transform: translateY(-520px); opacity: 0; }
+    }
+    .stage-floor {
+      position: absolute; left: 50%; top: 416px; transform: translateX(-50%);
+      width: 230px; height: 44px; pointer-events: none;
+      background: radial-gradient(ellipse at center, var(--aura) 0%, transparent 70%);
+      opacity: calc(var(--aura-int) * .8); filter: blur(4px);
+    }
+    .stage-floor::after {
+      content: ''; position: absolute; inset: 8px 30px; border-radius: 50%;
+      border: 1px solid var(--aura); opacity: .5;
+    }
+    .stage-char { position: relative; height: 430px; animation: breathe var(--idle) ease-in-out infinite; }
+    @keyframes breathe { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    .char-stack {
+      position: absolute; inset: 0;
+      transform: scaleX(var(--flip)) scale(var(--scale));
+      transform-origin: 50% 100%;
+      transition: transform .5s cubic-bezier(.34,1.4,.4,1);
+      filter: drop-shadow(0 0 var(--glow) var(--aura));
+    }
+    .char-stack img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .char-reflection {
+      height: 120px; overflow: hidden; pointer-events: none;
+      opacity: var(--refl-op); filter: blur(var(--refl-blur));
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.65), transparent 85%);
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,.65), transparent 85%);
+    }
+    .char-reflection .ref-inner {
+      height: 430px; position: relative;
+      transform: translateY(calc(430px * var(--scale))) scaleY(-1) scaleX(var(--flip)) scale(var(--scale));
+      transform-origin: top center;
+      transition: transform .5s cubic-bezier(.34,1.4,.4,1);
+    }
+    .char-reflection .ref-inner img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .stage-tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 8px; z-index: 6; }
+    .stage-tools button {
+      background: rgba(0,0,0,.5); border: 1px solid var(--border-color); color: var(--text-secondary);
+      padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700;
+      backdrop-filter: blur(6px);
+    }
+    .stage-tools button:hover { color: var(--text-primary); border-color: var(--border-glow); }
+    .stage-tools button.on { color: var(--accent-cyan); border-color: var(--border-glow); }
 
-    /* Слоты экипировки */
-    .equipped-list { display: flex; flex-direction: column; gap: 10px; }
+    /* ===== ПУЛЬТ СЦЕНЫ ===== */
+    .scene-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
+    .scene-ctl { display: flex; flex-direction: column; gap: 4px; }
+    .scene-ctl label { font-size: 11px; color: var(--text-secondary); display: flex; justify-content: space-between; text-transform: uppercase; letter-spacing: .05em; }
+    .scene-ctl label b { color: var(--accent-cyan); font-variant-numeric: tabular-nums; }
+    .scene-ctl input[type=range] {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 4px;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple)); outline: none; padding: 0; border: none;
+    }
+    .scene-ctl input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+      background: var(--text-primary); border: 2px solid var(--accent-cyan);
+      box-shadow: 0 0 10px var(--accent-cyan); cursor: pointer;
+    }
+    .scene-ctl input[type=range]::-moz-range-thumb {
+      width: 14px; height: 14px; border-radius: 50%; background: var(--text-primary);
+      border: 2px solid var(--accent-cyan); box-shadow: 0 0 10px var(--accent-cyan); cursor: pointer;
+    }
+    .scene-toggles { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+    .scene-toggles button {
+      flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--border-color);
+      background: rgba(255,255,255,.04); color: var(--text-secondary); cursor: pointer; font-size: 12px; font-weight: 700;
+    }
+    .scene-toggles button.on { color: var(--accent-cyan); border-color: var(--border-glow); background: rgba(0,242,254,.08); }
+    .scene-actions { grid-column: 1 / -1; display: flex; gap: 8px; }
+    .scene-actions button { flex: 1; padding: 9px; border-radius: 8px; border: none; cursor: pointer; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+    .sa-reset { background: rgba(255,255,255,.08); color: var(--text-primary); }
+    .sa-rand { background: var(--gradient-accent); color: #fff; }
+    .sa-export { background: var(--gradient-primary); color: var(--ink-on-cyan); }
+
+    /* ===== СЛОТЫ ===== */
+    .equipped-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
     .equipped-slot {
       display: flex; align-items: center; gap: 12px;
       background: rgba(0,0,0,0.3); border: 1px solid var(--border-color);
       border-radius: 12px; padding: 10px 14px; transition: border-color .3s, box-shadow .3s;
     }
-    .equipped-slot.filled { border-color: var(--border-glow); }
+    .equipped-slot.filled { border-color: var(--slot-color, var(--border-glow)); box-shadow: 0 0 12px color-mix(in srgb, var(--slot-color, #00f2fe) 25%, transparent); }
+    .equipped-slot.empty-slot { border-style: dashed; opacity: .6; }
     .equipped-slot.flash { animation: slotFlash .6s ease; }
     @keyframes slotFlash { 0% { box-shadow: 0 0 0 rgba(0,242,254,0); } 40% { box-shadow: 0 0 26px rgba(0,242,254,.55); } 100% { box-shadow: 0 0 0 rgba(0,242,254,0); } }
     .equipped-slot img { width: 40px; height: 40px; object-fit: contain; }
     .equipped-slot .slot-name { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .08em; }
     .equipped-slot .item-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
     .equipped-slot .grow { flex: 1; min-width: 0; }
-    .unequip-btn {
-      background: rgba(239,68,68,.15); color: var(--danger); border: 1px solid rgba(239,68,68,.4);
-      padding: 5px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;
-    }
+    .unequip-btn { background: rgba(239,68,68,.15); color: var(--danger); border: 1px solid rgba(239,68,68,.4); padding: 5px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
     .unequip-btn:hover { background: rgba(239,68,68,.3); }
 
-    /* Инвентарь */
+    /* ===== ИНВЕНТАРЬ ===== */
     .inv-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .item-card.is-equipped { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
-    .equipped-tag {
-      position: absolute; top: 6px; left: 6px; font-size: 9px; font-weight: 800;
-      background: var(--gradient-primary); color: var(--ink-on-cyan);
-      padding: 2px 8px; border-radius: 6px; letter-spacing: .06em;
-    }
+    .equipped-tag { position: absolute; top: 6px; left: 6px; font-size: 9px; font-weight: 800; background: var(--gradient-primary); color: var(--ink-on-cyan); padding: 2px 8px; border-radius: 6px; letter-spacing: .06em; }
     .item-card.selling { transform: scale(.6); opacity: 0; transition: all .35s ease; }
+    .fly-clone { position: fixed; z-index: 1500; pointer-events: none; width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 0 14px rgba(0,242,254,.7)); transition: transform .45s cubic-bezier(.5,-0.1,.3,1), opacity .45s ease; }
 
-    /* Полёт предмета */
-    .fly-clone {
-      position: fixed; z-index: 1500; pointer-events: none;
-      width: 64px; height: 64px; object-fit: contain;
-      filter: drop-shadow(0 0 14px rgba(0,242,254,.7));
-      transition: transform .45s cubic-bezier(.5,-0.1,.3,1), opacity .45s ease;
-    }
-
-    /* Модалка пополнения */
-    .modal-overlay {
-      position: fixed; inset: 0; z-index: 1400; display: none;
-      align-items: center; justify-content: center; background: var(--bg-overlay);
-      backdrop-filter: blur(8px);
-    }
+    .modal-overlay { position: fixed; inset: 0; z-index: 1400; display: none; align-items: center; justify-content: center; background: var(--bg-overlay); backdrop-filter: blur(8px); }
     .modal-overlay.open { display: flex; }
     .modal-box { width: 92%; max-width: 400px; background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: 18px; padding: 26px; box-shadow: var(--shadow-lg); }
     .modal-box h3 { font-size: 18px; font-weight: 800; margin-bottom: 16px; }
     .dep-quick { display: flex; gap: 8px; margin: 12px 0; }
     .dep-quick button { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(255,255,255,.05); color: var(--text-secondary); cursor: pointer; font-weight: 700; font-size: 12px; }
-    .dep-quick button:hover { border-color: var(--border-glow); color: var(--text-primary); }
     .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
     .modal-actions .btn { flex: 1; }
+
+    @media (max-width: 768px) {
+      .stage-char { height: 360px; }
+      .char-reflection .ref-inner { height: 360px; transform: translateY(calc(360px * var(--scale))) scaleY(-1) scaleX(var(--flip)) scale(var(--scale)); }
+      .stage-floor { top: 348px; }
+      .scene-panel { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -90,7 +172,6 @@
   </nav>
 
   <div class="profile-wrap">
-    <!-- ===== БАННЕР ОПЕРАТОРА ===== -->
     {% set tier = 1 if lvl.level < 5 else (2 if lvl.level < 10 else (3 if lvl.level < 20 else 4)) %}
     <div class="pf-banner">
       <div class="pf-avatar tier-{{ tier }}">{{ display_name[0]|upper }}</div>
@@ -123,18 +204,55 @@
     </div>
 
     <div class="profile-layout" style="padding:0">
-      <!-- ===== СЦЕНА + СЛОТЫ ===== -->
-      <div class="card stage-card">
-        <div class="card-header">🎮 Персонаж</div>
-        <div class="character-preview">
-          <img src="/static/character/body_base.svg" class="char-layer char-base char-idle" alt="">
-          <img id="char-torso" class="char-layer char-torso" style="display:none" alt="">
-          <img id="char-legs" class="char-layer char-legs" style="display:none" alt="">
-          <img id="char-gloves" class="char-layer char-gloves" style="display:none" alt="">
-          <img id="char-weapon" class="char-layer char-weapon" style="display:none" alt="">
-          <img id="char-headgear" class="char-layer char-headgear" style="display:none" alt="">
+      <div class="left-col">
+        <!-- ===== СЦЕНА ===== -->
+        <div class="card" style="padding:16px">
+          <div class="card-header">🎮 Персонаж</div>
+          <div class="stage" id="stage">
+            <div class="stage-aura"></div>
+            <div class="stage-particles" id="stage-particles"></div>
+            <div class="stage-floor"></div>
+            <div class="stage-tools">
+              <button id="flip-btn" onclick="toggleFlip()" title="Развернуть персонажа">⇋ Разворот</button>
+            </div>
+            <div class="stage-char">
+              <div class="char-stack" id="char-stack">
+                <img src="/static/character/body_base.svg" class="char-base" alt="">
+                <img id="char-torso" style="display:none" alt="">
+                <img id="char-legs" style="display:none" alt="">
+                <img id="char-gloves" style="display:none" alt="">
+                <img id="char-weapon" style="display:none" alt="">
+                <img id="char-headgear" style="display:none" alt="">
+              </div>
+            </div>
+            <div class="char-reflection" id="char-reflection"><div class="ref-inner" id="ref-inner"></div></div>
+          </div>
+          <div class="equipped-list" id="equipped-info"></div>
         </div>
-        <div class="equipped-list" id="equipped-info"></div>
+
+        <!-- ===== ПУЛЬТ СЦЕНЫ ===== -->
+        <div class="card">
+          <div class="card-header">🎛 Пульт сцены</div>
+          <div class="scene-panel">
+            <div class="scene-ctl"><label>Масштаб <b id="v-scale">1.00</b></label><input type="range" id="c-scale" min="0.8" max="1.25" step="0.05"></div>
+            <div class="scene-ctl"><label>Аура <b id="v-aura">0.55</b></label><input type="range" id="c-aura" min="0" max="1" step="0.05"></div>
+            <div class="scene-ctl"><label>Свечение <b id="v-glow">10</b></label><input type="range" id="c-glow" min="0" max="24" step="1"></div>
+            <div class="scene-ctl"><label>Частицы <b id="v-part">12</b></label><input type="range" id="c-part" min="0" max="24" step="1"></div>
+            <div class="scene-ctl"><label>Отражение <b id="v-refl">0.28</b></label><input type="range" id="c-refl" min="0" max="0.5" step="0.05"></div>
+            <div class="scene-ctl"><label>Размытие отраж. <b id="v-rblur">1</b></label><input type="range" id="c-rblur" min="0" max="4" step="0.5"></div>
+            <div class="scene-ctl"><label>Период дыхания <b id="v-idle">4s</b></label><input type="range" id="c-idle" min="2" max="8" step="0.5"></div>
+            <div class="scene-toggles">
+              <button id="t-part" class="on" onclick="toggleScene('particles')">✨ Частицы</button>
+              <button id="t-refl" class="on" onclick="toggleScene('reflection')">🪞 Отражение</button>
+              <button id="t-pulse" class="on" onclick="toggleScene('pulse')">💓 Пульс ауры</button>
+            </div>
+            <div class="scene-actions">
+              <button class="sa-reset" onclick="resetScene()">Сброс</button>
+              <button class="sa-rand" onclick="randomScene()">🎲 Рандом</button>
+              <button class="sa-export" onclick="exportLoadout()">📋 Экспорт лука</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- ===== ИНВЕНТАРЬ ===== -->
@@ -159,7 +277,6 @@
     </div>
   </div>
 
-  <!-- ===== МОДАЛКА ПОПОЛНЕНИЯ ===== -->
   <div id="deposit-modal" class="modal-overlay">
     <div class="modal-box">
       <h3>💳 Пополнение баланса</h3>
@@ -183,11 +300,10 @@
     const fmt = n => Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' ');
     let currentBalance = {{ balance }};
     let equippedIds = new Set();
+    let equippedFull = {};
 
-    const RARITY_GLOW = {
-      common:'#cbd5e1', uncommon:'#10b981', rare:'#3b82f6',
-      epic:'#a855f7', legendary:'#f59e0b', mythic:'#ef4444'
-    };
+    const RARITY_GLOW = { common:'#cbd5e1', uncommon:'#10b981', rare:'#3b82f6', epic:'#a855f7', legendary:'#f59e0b', mythic:'#ef4444' };
+    const RARITY_RANK = { common:0, uncommon:1, rare:2, epic:3, legendary:4, mythic:5 };
     const OVERLAY_BY_PREFIX = [
       ['Штурмовая винтовка','weapon_rifle'], ['Пистолет-пулемёт','weapon_smg'],
       ['Снайперская','weapon_sniper'], ['Дробовик','weapon_shotgun'],
@@ -199,85 +315,186 @@
       return item.image;
     }
 
-    /* ===== ТОСТЫ ===== */
-    function toast(msg, type = 'success', icon = '✅') {
+    /* ===== ТОСТЫ / ПОЛЁТ / COUNT-UP ===== */
+    function toast(msg, type='success', icon='✅') {
       const stack = document.getElementById('toast-stack');
       const el = document.createElement('div');
       el.className = 'toast ' + type;
       el.innerHTML = '<span class="toast-icon">' + icon + '</span><span>' + msg + '</span>';
       stack.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .4s'; setTimeout(() => el.remove(), 400); }, 3000);
+      setTimeout(() => { el.style.opacity='0'; el.style.transition='opacity .4s'; setTimeout(()=>el.remove(),400); }, 3000);
     }
-
-    /* ===== ПОЛЁТ ПРЕДМЕТА ===== */
     function flyClone(fromEl, toEl, imgSrc, onDone) {
       if (!fromEl || !toEl) { if (onDone) onDone(); return; }
       const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
       const img = document.createElement('img');
       img.src = imgSrc; img.className = 'fly-clone';
-      img.style.left = (a.left + a.width / 2 - 32) + 'px';
-      img.style.top = (a.top + a.height / 2 - 32) + 'px';
+      img.style.left = (a.left + a.width/2 - 32) + 'px';
+      img.style.top = (a.top + a.height/2 - 32) + 'px';
       document.body.appendChild(img);
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        const dx = (b.left + b.width / 2) - (a.left + a.width / 2);
-        const dy = (b.top + b.height / 2) - (a.top + a.height / 2);
-        img.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.35)';
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        img.style.transform = 'translate(' + ((b.left+b.width/2)-(a.left+a.width/2)) + 'px,' + ((b.top+b.height/2)-(a.top+a.height/2)) + 'px) scale(.35)';
         img.style.opacity = '0.15';
       }));
-      setTimeout(() => { img.remove(); if (onDone) onDone(); }, 480);
+      setTimeout(()=>{ img.remove(); if (onDone) onDone(); }, 480);
     }
-
-    /* ===== COUNT-UP БАЛАНСА ===== */
     function countUp(to) {
       const el = document.getElementById('pf-balance-val');
       const from = currentBalance; currentBalance = to;
       const t0 = performance.now(), dur = 600;
-      function frame(now) {
-        const t = Math.min((now - t0) / dur, 1);
-        const e = 1 - Math.pow(1 - t, 3);
-        el.textContent = fmt(from + (to - from) * e) + ' ₽';
-        if (t < 1) requestAnimationFrame(frame);
+      (function frame(now){
+        const t = Math.min((now-t0)/dur, 1), e = 1-Math.pow(1-t,3);
+        el.textContent = fmt(from + (to-from)*e) + ' ₽';
+        if (t<1) requestAnimationFrame(frame);
+      })(performance.now());
+    }
+
+    /* ===== СЦЕНА: СОСТОЯНИЕ + ПРИМЕНЕНИЕ ===== */
+    const SCENE_DEFAULT = { scale:1, aura:.55, glow:10, part:12, refl:.28, rblur:1, idle:4, particles:true, reflection:true, pulse:true, flip:1 };
+    let S = Object.assign({}, SCENE_DEFAULT);
+    try { Object.assign(S, JSON.parse(localStorage.getItem('cb_scene') || '{}')); } catch(e) {}
+
+    function saveScene(){ try { localStorage.setItem('cb_scene', JSON.stringify(S)); } catch(e) {} }
+
+    function spawnParticles(n) {
+      const box = document.getElementById('stage-particles');
+      box.innerHTML = '';
+      for (let i=0;i<n;i++){
+        const s = document.createElement('span');
+        const size = 2 + Math.random()*3;
+        s.style.left = (4 + Math.random()*92) + '%';
+        s.style.width = size+'px'; s.style.height = size+'px';
+        s.style.animationDuration = (6 + Math.random()*7) + 's';
+        s.style.animationDelay = (-Math.random()*10) + 's';
+        box.appendChild(s);
       }
-      requestAnimationFrame(frame);
+    }
+
+    function applyScene() {
+      const st = document.getElementById('stage');
+      st.style.setProperty('--scale', S.scale);
+      st.style.setProperty('--aura-int', S.aura);
+      st.style.setProperty('--glow', S.glow+'px');
+      st.style.setProperty('--refl-op', S.reflection ? S.refl : 0);
+      st.style.setProperty('--refl-blur', S.rblur+'px');
+      st.style.setProperty('--idle', S.idle+'s');
+      st.style.setProperty('--flip', S.flip);
+      st.classList.toggle('pulse', S.pulse);
+      document.getElementById('stage-particles').style.display = S.particles ? 'block' : 'none';
+      document.getElementById('char-reflection').style.display = S.reflection ? 'block' : 'none';
+      document.getElementById('flip-btn').classList.toggle('on', S.flip === -1);
+      document.getElementById('t-part').classList.toggle('on', S.particles);
+      document.getElementById('t-refl').classList.toggle('on', S.reflection);
+      document.getElementById('t-pulse').classList.toggle('on', S.pulse);
+      // значения
+      document.getElementById('v-scale').textContent = (+S.scale).toFixed(2);
+      document.getElementById('v-aura').textContent = (+S.aura).toFixed(2);
+      document.getElementById('v-glow').textContent = S.glow;
+      document.getElementById('v-part').textContent = S.part;
+      document.getElementById('v-refl').textContent = (+S.refl).toFixed(2);
+      document.getElementById('v-rblur').textContent = S.rblur;
+      document.getElementById('v-idle').textContent = S.idle + 's';
+      // инпуты
+      document.getElementById('c-scale').value = S.scale;
+      document.getElementById('c-aura').value = S.aura;
+      document.getElementById('c-glow').value = S.glow;
+      document.getElementById('c-part').value = S.part;
+      document.getElementById('c-refl').value = S.refl;
+      document.getElementById('c-rblur').value = S.rblur;
+      document.getElementById('c-idle').value = S.idle;
+      saveScene();
+    }
+
+    function bindScene() {
+      const map = [['c-scale','scale',parseFloat],['c-aura','aura',parseFloat],['c-glow','glow',parseInt],
+                   ['c-part','part',parseInt],['c-refl','refl',parseFloat],['c-rblur','rblur',parseFloat],['c-idle','idle',parseFloat]];
+      map.forEach(([id,key,parse])=>{
+        document.getElementById(id).addEventListener('input', e=>{
+          S[key] = parse(e.target.value);
+          if (key==='part') spawnParticles(S.part);
+          applyScene();
+        });
+      });
+    }
+    function toggleScene(k){ S[k] = !S[k]; applyScene(); if (window.sound) window.sound.click(); }
+    function toggleFlip(){ S.flip = S.flip === 1 ? -1 : 1; applyScene(); if (window.sound) window.sound.click(); }
+    function resetScene(){ S = Object.assign({}, SCENE_DEFAULT); spawnParticles(S.part); applyScene(); toast('Сцена сброшена', 'warning', '↺'); }
+    function randomScene(){
+      S.scale = +(0.85 + Math.random()*0.4).toFixed(2);
+      S.aura = +(0.3 + Math.random()*0.7).toFixed(2);
+      S.glow = Math.floor(Math.random()*24);
+      S.part = Math.floor(Math.random()*24);
+      S.refl = +(Math.random()*0.5).toFixed(2);
+      S.rblur = +(Math.random()*4).toFixed(1);
+      S.idle = +(2 + Math.random()*6).toFixed(1);
+      S.flip = Math.random() < .5 ? 1 : -1;
+      spawnParticles(S.part); applyScene();
+      if (window.sound) window.sound.click();
+      toast('Сцена рандомизирована', 'success', '🎲');
+    }
+    function exportLoadout(){
+      const payload = { operator: '{{ display_name }}', level: {{ lvl.level }}, equipped: equippedFull, scene: S };
+      const txt = JSON.stringify(payload, null, 2);
+      const done = ()=> toast('Лук скопирован в буфер', 'success', '📋');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt, done));
+      else fallbackCopy(txt, done);
+    }
+    function fallbackCopy(txt, done){
+      const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta);
+      ta.select(); try { document.execCommand('copy'); done(); } catch(e){ toast('Не удалось скопировать', 'danger', '⚠️'); }
+      ta.remove();
+    }
+
+    /* ===== АУРА ПО РЕДКОСТИ ===== */
+    function updateAura() {
+      let best = null;
+      Object.values(equippedFull).forEach(it=>{ if (it && (!best || RARITY_RANK[it.rarity] > RARITY_RANK[best.rarity])) best = it; });
+      const color = best ? (RARITY_GLOW[best.rarity] || '#00f2fe') : getComputedStyle(document.documentElement).getPropertyValue('--accent-cyan').trim() || '#00f2fe';
+      document.getElementById('stage').style.setProperty('--aura', color);
     }
 
     /* ===== ЭКИПИРОВКА ===== */
+    function syncReflection(){ document.getElementById('ref-inner').innerHTML = document.getElementById('char-stack').innerHTML; }
+
     async function loadEquipped() {
       const r = await fetch('/api/get_equipped');
       const d = await r.json();
+      equippedFull = d.equipped || {};
       const slots = ['weapon','gloves','torso','legs','headgear'];
       const names = { weapon:'Оружие', gloves:'Перчатки', torso:'Торс', legs:'Ноги', headgear:'Голова' };
       const info = document.getElementById('equipped-info');
       info.innerHTML = '';
       equippedIds = new Set();
-      slots.forEach(slot => {
-        const item = d.equipped[slot];
+      slots.forEach(slot=>{
+        const item = equippedFull[slot];
         const layer = document.getElementById('char-' + slot);
         if (item) {
           equippedIds.add(item.id);
           layer.src = overlaySrc(item);
           layer.style.display = 'block';
-          layer.style.filter = 'drop-shadow(0 0 6px ' + (RARITY_GLOW[item.rarity] || '#00f2fe') + '66)';
-          info.innerHTML += '<div class="equipped-slot filled" id="slot-row-' + slot + '">' +
+          layer.style.filter = 'drop-shadow(0 0 6px ' + (RARITY_GLOW[item.rarity]||'#00f2fe') + '66)';
+          info.innerHTML += '<div class="equipped-slot filled" id="slot-row-' + slot + '" style="--slot-color:' + (RARITY_GLOW[item.rarity]||'#00f2fe') + '">' +
             '<img src="' + item.image + '" alt="">' +
             '<div class="grow"><div class="slot-name">' + names[slot] + '</div><div class="item-name">' + item.name + '</div></div>' +
             '<button class="unequip-btn" onclick="unequipItem(\'' + slot + '\')">Снять</button></div>';
         } else {
           layer.style.display = 'none';
-          info.innerHTML += '<div class="equipped-slot" id="slot-row-' + slot + '">' +
-            '<div class="grow"><div class="slot-name">' + names[slot] + '</div><div class="item-name" style="color:var(--text-muted)">Пусто</div></div></div>';
+          info.innerHTML += '<div class="equipped-slot empty-slot" id="slot-row-' + slot + '">' +
+            '<div class="grow"><div class="slot-name">' + names[slot] + '</div><div class="item-name" style="color:var(--text-muted)">＋ перетащи / надень</div></div></div>';
         }
       });
+      syncReflection();
+      updateAura();
       markEquippedCards();
     }
 
     function markEquippedCards() {
-      document.querySelectorAll('.item-card').forEach(card => {
+      document.querySelectorAll('.item-card').forEach(card=>{
         const id = parseInt(card.dataset.itemId);
         const on = equippedIds.has(id);
         card.classList.toggle('is-equipped', on);
         let tag = card.querySelector('.equipped-tag');
-        if (on && !tag) { tag = document.createElement('span'); tag.className = 'equipped-tag'; tag.textContent = 'НАДЕТО'; card.appendChild(tag); }
+        if (on && !tag) { tag = document.createElement('span'); tag.className='equipped-tag'; tag.textContent='НАДЕТО'; card.appendChild(tag); }
         if (!on && tag) tag.remove();
         const sellBtn = card.querySelectorAll('.item-actions button')[1];
         if (sellBtn) { sellBtn.disabled = on; sellBtn.title = on ? 'Сначала снимите предмет' : ''; }
@@ -295,19 +512,17 @@
           const img = card ? card.querySelector('img').src : '';
           await loadEquipped();
           const row = document.getElementById('slot-row-' + d.slot);
-          flyClone(card, row, img, () => { if (row) { row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 650); } });
+          flyClone(card, row, img, ()=>{ if (row){ row.classList.add('flash'); setTimeout(()=>row.classList.remove('flash'),650); } });
           toast('Предмет надет', 'success', '🛡️');
         } else { toast(d.message, 'danger', '⚠️'); if (window.sound) window.sound.error(); }
-      } catch (e) { toast('Ошибка соединения', 'danger', '⚠️'); }
+      } catch(e){ toast('Ошибка соединения', 'danger', '⚠️'); }
     }
-
     async function unequipItem(slot) {
       const r = await fetch('/api/unequip', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({slot}) });
       const d = await r.json();
       if (d.success) { if (window.sound) window.sound.unequip(); await loadEquipped(); toast('Предмет снят', 'warning', '📤'); }
       else toast(d.message, 'danger', '⚠️');
     }
-
     async function sellItem(itemId) {
       if (!confirm('Продать предмет?')) return;
       const card = document.querySelector('[data-item-id="' + itemId + '"]');
@@ -317,13 +532,12 @@
         if (window.sound) window.sound.sell();
         const img = card ? card.querySelector('img').src : '';
         flyClone(card, document.getElementById('pf-balance-val'), img);
-        if (card) { card.classList.add('selling'); setTimeout(() => { card.remove(); document.getElementById('inv-count').textContent = document.querySelectorAll('.item-card').length; }, 360); }
+        if (card) { card.classList.add('selling'); setTimeout(()=>{ card.remove(); document.getElementById('inv-count').textContent = document.querySelectorAll('.item-card').length; }, 360); }
         countUp(d.balance);
         toast('Продано за ' + fmt(d.price) + ' ₽', 'gold', '💰');
       } else toast(d.message, 'danger', '⚠️');
     }
 
-    /* ===== ПОПОЛНЕНИЕ ===== */
     function openDeposit(){ document.getElementById('deposit-modal').classList.add('open'); }
     function closeDeposit(){ document.getElementById('deposit-modal').classList.remove('open'); }
     function setDep(v){ document.getElementById('dep-amount').value = v; }
@@ -336,14 +550,16 @@
       else toast(d.message, 'danger', '⚠️');
     }
 
-    /* ===== INIT ===== */
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', function(){
       const btn = document.getElementById('sound-toggle');
       if (btn && window.sound) { btn.textContent = window.sound.muted ? '🔇' : '🔊'; btn.classList.toggle('muted', window.sound.muted); }
+      bindScene();
+      spawnParticles(S.part);
+      applyScene();
       loadEquipped();
       const fill = document.getElementById('xp-fill');
       const target = parseFloat(fill.dataset.progress) || 0;
-      requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = target + '%'; }));
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{ fill.style.width = target + '%'; }));
     });
   </script>
 </body>
