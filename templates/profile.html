@@ -34,16 +34,19 @@
     @keyframes breathe { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
     .char-stack { position: absolute; inset: 0; transform: scaleX(var(--flip)) scale(var(--scale)); transform-origin: 50% 100%; transition: transform .5s cubic-bezier(.34,1.4,.4,1); filter: drop-shadow(0 0 var(--glow) var(--aura)); }
 
-    /* Слои: якорная геометрия по частям тела, пропорции сохраняются */
+    /* Слои: якорная геометрия + явные z-index + контраст поверх базы */
     .char-stack img, .char-reflection .ref-inner img {
       position: absolute; pointer-events: none; object-fit: contain;
     }
-    .char-base { left: 0; top: 0; width: 100%; height: 100%; }
-    #char-headgear { left: 31%; top: 0%;  width: 38%; height: 14%; }
-    #char-torso    { left: 20%; top: 13%; width: 60%; height: 30%; }
-    #char-weapon   { left: 38%; top: 47%; width: 60%; height: 14%; transform: rotate(-8deg); }
-    #char-gloves   { left: 10%; top: 47%; width: 24%; height: 12%; }
-    #char-legs     { left: 27%; top: 52%; width: 46%; height: 38%; }
+    .char-base { left: 0; top: 0; width: 100%; height: 100%; z-index: 1; }
+    #char-torso    { left: 15%; top: 10%; width: 70%; height: 34%; z-index: 2; }
+    #char-legs     { left: 22%; top: 48%; width: 56%; height: 42%; z-index: 2; }
+    #char-gloves   { left: 6%;  top: 44%; width: 30%; height: 15%; z-index: 3; }
+    #char-weapon   { left: 24%; top: 44%; width: 66%; height: 18%; z-index: 4; transform: rotate(-10deg); }
+    #char-headgear { left: 27%; top: -2%; width: 46%; height: 17%; z-index: 5; }
+    #char-torso, #char-legs, #char-gloves, #char-weapon, #char-headgear {
+      filter: saturate(1.35) brightness(1.18) drop-shadow(0 0 6px rgba(0, 242, 254, 0.35));
+    }
 
     .char-reflection { height: 120px; overflow: hidden; pointer-events: none; opacity: var(--refl-op); filter: blur(var(--refl-blur)); -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.65), transparent 85%); mask-image: linear-gradient(to bottom, rgba(0,0,0,.65), transparent 85%); }
     .char-reflection .ref-inner { height: 430px; position: relative; transform-origin: top center; transition: transform .5s cubic-bezier(.34,1.4,.4,1); transform: translateY(calc(430px * var(--scale))) scaleY(-1) scaleX(var(--flip)) scale(var(--scale)); }
@@ -777,9 +780,9 @@
         const item=equippedFull[slot]; const layer=document.getElementById('char-'+slot);
         if (item){
           equippedIds.add(item.id);
-          layer.src = item.image;   // иконка предмета в якорном боксе слота — верный масштаб
+          layer.src = item.image;
           layer.style.display='block';
-          layer.style.filter='drop-shadow(0 0 6px '+(RARITY_GLOW[item.rarity]||'#00f2fe')+'66)';
+          layer.style.filter='saturate(1.35) brightness(1.2) drop-shadow(0 0 8px '+(RARITY_GLOW[item.rarity]||'#00f2fe')+'99)';
           info.innerHTML+='<div class="equipped-slot filled" id="slot-row-'+slot+'" style="--slot-color:'+(RARITY_GLOW[item.rarity]||'#00f2fe')+'"><img src="'+item.image+'" alt=""><div class="grow"><div class="slot-name">'+names[slot]+'</div><div class="item-name">'+item.name+'</div></div><button class="unequip-btn" onclick="unequipItem(\''+slot+'\')">Снять</button></div>';
         } else {
           layer.style.display='none';
