@@ -8,6 +8,7 @@ class SoundSystem {
     this.muted = localStorage.getItem('sound_muted') === 'true';
     this.volume = parseFloat(localStorage.getItem('sound_volume') || '0.5');
     this.initialized = false;
+    this._lastTick = 0;  // для дросселя тиков
   }
 
   // Инициализация AudioContext по первому взаимодействию
@@ -64,7 +65,6 @@ class SoundSystem {
 
     // ADSR: быстрый attack, плавный decay
     const attack = 0.005;
-    const decay = duration;
     gain.gain.setValueAtTime(0, this.ctx.currentTime + delay);
     gain.gain.linearRampToValueAtTime(
       this.volume * volume,
@@ -72,14 +72,14 @@ class SoundSystem {
     );
     gain.gain.exponentialRampToValueAtTime(
       0.001,
-      this.ctx.currentTime + delay + attack + decay
+      this.ctx.currentTime + delay + attack + duration
     );
 
     osc.connect(gain);
     gain.connect(this.ctx.destination);
 
     osc.start(this.ctx.currentTime + delay);
-    osc.stop(this.ctx.currentTime + delay + attack + decay + 0.01);
+    osc.stop(this.ctx.currentTime + delay + attack + duration + 0.01);
   }
 
   // Синтез шума (для whoosh, взрывов)
@@ -116,7 +116,7 @@ class SoundSystem {
 
   // ===== КОНКРЕТНЫЕ ЗВУКИ =====
 
-   // Тик рулетки: дроссель от «пулемёта» на старте спина
+  // Тик рулетки — с дросселем от «пулемёта» на старте спина
   tick(minGap = 55) {
     const now = (typeof performance !== 'undefined') ? performance.now() : Date.now();
     if (this._lastTick !== undefined && now - this._lastTick < minGap) return;
@@ -198,14 +198,12 @@ class SoundSystem {
     osc.stop(this.ctx.currentTime + 0.6);
   }
 
-  // Победа в баттле (фанфара G-C-E-G)
+  // Победа в баттле (фанфара G-C-E-G-C)
   battleWin() {
-    const notes = [392, 523.25, 659.25, 783.99];
+    const notes = [392, 523.25, 659.25, 783.99, 1046.50];
     notes.forEach((freq, i) => {
       this.playTone(freq, 0.35, 'triangle', 0.45, i * 0.12);
     });
-    // Финальный аккорд
-    this.playTone(1046.50, 0.5, 'sine', 0.4, 0.5);
   }
 
   // Проигрыш в баттле (нисходящий тон)
@@ -239,7 +237,6 @@ class SoundSystem {
 
   // Получение ачивки (торжественный звук)
   achievement() {
-    // Фанфара C-E-G-C
     const notes = [523.25, 659.25, 783.99, 1046.50];
     notes.forEach((freq, i) => {
       this.playTone(freq, 0.3, 'triangle', 0.4, i * 0.1);
@@ -266,8 +263,6 @@ window.sound = new SoundSystem();
 
 // ===== АВТОИНИЦИАЛИЗАЦИЯ =====
 // Браузеры блокируют звук до первого пользовательского действия
-// Инициализируем по первому клику или нажатию клавиши
-
 const initSound = () => {
   window.sound.init();
   document.removeEventListener('click', initSound);
