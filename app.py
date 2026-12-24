@@ -88,8 +88,7 @@ def update_online_status():
 # ===== ИКОНКИ =====
 def get_icon(weapon_type, color_hex, rarity="common"):
     accent = color_hex
-    glow_on = rarity in ("epic", "legendary", "mythic")
-    flt = ' filter="url(#g)"' if glow_on else ''
+    flt = ' filter="url(#g)"' if rarity in ("epic", "legendary", "mythic") else ''
 
     defs = f'''<defs>
       <linearGradient id="b" x1="0" y1="0" x2="0" y2="1">
@@ -113,34 +112,27 @@ def get_icon(weapon_type, color_hex, rarity="common"):
     B = 'fill="url(#b)" stroke="#0b0b16" stroke-width="1.6" stroke-linejoin="round"'
 
     if weapon_type == "Пистолет":
-        body = f'''
-        <path d="M30 32 h52 q4 0 4 4 v10 q0 4 -4 4 h-30 l-5 20 q-1 4 -5 4 h-10 q-4 0 -3 -4 l5 -20 h-4 q-4 0 -4 -4 v-10 q0 -4 4 -4z" {B}/>
+        body = f'''<path d="M30 32 h52 q4 0 4 4 v10 q0 4 -4 4 h-30 l-5 20 q-1 4 -5 4 h-10 q-4 0 -3 -4 l5 -20 h-4 q-4 0 -4 -4 v-10 q0 -4 4 -4z" {B}/>
         <rect x="80" y="27" width="5" height="5" rx="1.5" fill="{accent}"/>
         <rect x="34" y="35" width="44" height="4" rx="2" fill="url(#a)" opacity=".9"{flt}/>
         <path d="M56 50 q1 9 -9 9" fill="none" stroke="{accent}" stroke-width="2" opacity=".8"/>'''
     elif weapon_type == "Пистолет-пулемёт":
-        body = f'''
-        <rect x="32" y="34" width="46" height="16" rx="4" {B}/>
+        body = f'''<rect x="32" y="34" width="46" height="16" rx="4" {B}/>
         <rect x="78" y="38" width="18" height="7" rx="2.5" {B}/>
-        <path d="M50 50 h12 l-3 22 h-11z" {B}/>
-        <path d="M38 50 h9 l-2 14 h-9z" {B}/>
+        <path d="M50 50 h12 l-3 22 h-11z" {B}/><path d="M38 50 h9 l-2 14 h-9z" {B}/>
         <path d="M32 40 h-12 q-4 0 -4 4 v8" fill="none" stroke="#2a2a48" stroke-width="4" stroke-linecap="round"/>
         <rect x="86" y="26" width="4" height="8" rx="1.5" fill="{accent}"{flt}/>
         <rect x="36" y="30" width="30" height="4" rx="2" fill="url(#a)" opacity=".9"{flt}/>'''
     elif weapon_type == "Дробовик":
-        body = f'''
-        <rect x="26" y="36" width="68" height="9" rx="3" {B}/>
+        body = f'''<rect x="26" y="36" width="68" height="9" rx="3" {B}/>
         <rect x="26" y="47" width="40" height="8" rx="3" {B}/>
         <rect x="60" y="47" width="20" height="9" rx="3" fill="#20203a" stroke="#0b0b16" stroke-width="1.4"/>
         <path d="M64 49 v5 M70 49 v5 M76 49 v5" stroke="#0b0b16" stroke-width="1.4"/>
-        <path d="M26 36 l-12 3 v14 l12 3z" {B}/>
-        <path d="M40 55 h10 l-3 14 h-9z" {B}/>
+        <path d="M26 36 l-12 3 v14 l12 3z" {B}/><path d="M40 55 h10 l-3 14 h-9z" {B}/>
         <rect x="30" y="38" width="58" height="2.5" fill="url(#a)" opacity=".9"{flt}/>'''
     elif weapon_type in ("Винтовка", "Штурмовая винтовка"):
-        body = f'''
-        <path d="M14 34 h16 v20 h-13 q-3 0 -3 -3z" {B}/>
-        <rect x="30" y="32" width="42" height="18" rx="4" {B}/>
-        <path d="M46 50 h14 l-4 22 -12 -3z" {B}/>
+        body = f'''<path d="M14 34 h16 v20 h-13 q-3 0 -3 -3z" {B}/>
+        <rect x="30" y="32" width="42" height="18" rx="4" {B}/><path d="M46 50 h14 l-4 22 -12 -3z" {B}/>
         <rect x="72" y="34" width="24" height="12" rx="3" {B}/>
         <path d="M76 37 v6 M82 37 v6 M88 37 v6" stroke="#0b0b16" stroke-width="1.5"/>
         <rect x="96" y="37" width="16" height="6" rx="2" {B}/>
@@ -148,8 +140,7 @@ def get_icon(weapon_type, color_hex, rarity="common"):
         <circle cx="59" cy="26.5" r="3" fill="{accent}"{flt}/>
         <rect x="34" y="35" width="34" height="3" fill="url(#a)" opacity=".9"{flt}/>'''
     elif weapon_type == "Снайперская":
-        body = f'''
-        <path d="M10 32 h18 v22 h-14 q-4 0 -4 -4z" {B}/>
+        body = f'''<path d="M10 32 h18 v22 h-14 q-4 0 -4 -4z" {B}/>
         <rect x="14" y="25" width="12" height="7" rx="2" {B}/>
         <rect x="28" y="34" width="40" height="16" rx="4" {B}/>
         <rect x="68" y="38" width="42" height="6" rx="2.5" {B}/>
@@ -160,8 +151,7 @@ def get_icon(weapon_type, color_hex, rarity="common"):
         <path d="M40 50 h12 l-2 14 h-10z" {B}/>
         <rect x="32" y="37" width="32" height="2.5" fill="url(#a)" opacity=".9"{flt}/>'''
     elif weapon_type == "Нож":
-        body = f'''
-        <path d="M64 14 L76 20 L60 54 L50 48 Z" {B}/>
+        body = f'''<path d="M64 14 L76 20 L60 54 L50 48 Z" {B}/>
         <path d="M66 18 L58 50" stroke="#ffffff" stroke-width="1.2" opacity=".7"/>
         <path d="M64 14 L76 20 L60 54" fill="none" stroke="{accent}" stroke-width="1.4"{flt}/>
         <path d="M46 46 l16 8 -3 7 -16 -8z" fill="#20203a" stroke="#0b0b16" stroke-width="1.4"/>
@@ -169,8 +159,7 @@ def get_icon(weapon_type, color_hex, rarity="common"):
         <path d="M46 58 l10 5 M44 63 l10 5" stroke="{accent}" stroke-width="1" opacity=".6"/>
         <circle cx="40" cy="74" r="3" fill="{accent}"{flt}/>'''
     elif weapon_type == "Перчатки":
-        body = f'''
-        <path d="M46 26 h26 q7 0 7 7 v24 q0 7 -7 7 h-26 q-7 0 -7 -7 v-24 q0 -7 7 -7z" {B}/>
+        body = f'''<path d="M46 26 h26 q7 0 7 7 v24 q0 7 -7 7 h-26 q-7 0 -7 -7 v-24 q0 -7 7 -7z" {B}/>
         <path d="M39 34 q-9 2 -9 11 q0 7 9 7" {B}/>
         <rect x="44" y="64" width="34" height="10" rx="3" fill="#101024" stroke="#0b0b16" stroke-width="1.4"/>
         <circle cx="52" cy="33" r="2.4" fill="{accent}"{flt}/>
@@ -179,8 +168,7 @@ def get_icon(weapon_type, color_hex, rarity="common"):
         <path d="M50 46 h22 M50 52 h22" stroke="#0b0b16" stroke-width="1.5"/>
         <rect x="46" y="28" width="30" height="3" fill="url(#a)" opacity=".9"{flt}/>'''
     elif weapon_type == "Торс":
-        body = f'''
-        <path d="M42 20 l10 -6 h16 l10 6 8 8 -5 40 q-1 6 -8 6 h-26 q-7 0 -8 -6 l-5 -40z" {B}/>
+        body = f'''<path d="M42 20 l10 -6 h16 l10 6 8 8 -5 40 q-1 6 -8 6 h-26 q-7 0 -8 -6 l-5 -40z" {B}/>
         <path d="M44 22 l8 10 M76 22 l-8 10" stroke="#0b0b16" stroke-width="3"/>
         <path d="M60 16 v58" stroke="{accent}" stroke-width="1.4" opacity=".85"{flt}/>
         <rect x="46" y="34" width="12" height="10" rx="2" fill="#20203a" stroke="#0b0b16" stroke-width="1.3"/>
@@ -188,17 +176,14 @@ def get_icon(weapon_type, color_hex, rarity="common"):
         <rect x="46" y="50" width="12" height="10" rx="2" fill="#20203a" stroke="#0b0b16" stroke-width="1.3"/>
         <rect x="62" y="50" width="12" height="10" rx="2" fill="#20203a" stroke="#0b0b16" stroke-width="1.3"/>'''
     elif weapon_type == "Ноги":
-        body = f'''
-        <rect x="44" y="14" width="32" height="12" rx="3" {B}/>
-        <path d="M46 26 h13 l-2 48 h-13z" {B}/>
-        <path d="M61 26 h13 l2 48 h-13z" {B}/>
+        body = f'''<rect x="44" y="14" width="32" height="12" rx="3" {B}/>
+        <path d="M46 26 h13 l-2 48 h-13z" {B}/><path d="M61 26 h13 l2 48 h-13z" {B}/>
         <rect x="56" y="16" width="8" height="6" rx="1.5" fill="{accent}"{flt}/>
         <rect x="48" y="34" width="8" height="10" rx="2" fill="#20203a" stroke="#0b0b16" stroke-width="1.3"/>
         <rect x="64" y="34" width="8" height="10" rx="2" fill="#20203a" stroke="#0b0b16" stroke-width="1.3"/>
         <path d="M50 58 h8 M63 58 h8" stroke="{accent}" stroke-width="1.2" opacity=".7"/>'''
     elif weapon_type == "Голова":
-        body = f'''
-        <path d="M36 46 q0 -28 24 -28 q24 0 24 28 v6 q0 12 -14 12 h-20 q-14 0 -14 -12z" {B}/>
+        body = f'''<path d="M36 46 q0 -28 24 -28 q24 0 24 28 v6 q0 12 -14 12 h-20 q-14 0 -14 -12z" {B}/>
         <path d="M40 42 q20 -7 40 0 v10 q-20 7 -40 0z" fill="#080812" stroke="#0b0b16" stroke-width="1.4"/>
         <path d="M43 44 q17 -5 34 0 v6 q-17 5 -34 0z" fill="url(#a)" opacity=".9"{flt}/>
         <path d="M60 18 v-6" stroke="#20203a" stroke-width="3"/>
