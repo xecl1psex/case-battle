@@ -4,149 +4,75 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Профиль — CaseBattle</title>
+  <!-- Ранняя инициализация темы: до первой отрисовки, без мигания -->
+  <script>
+    (function(){try{var t=localStorage.getItem('cb_theme');if(t==='midnight'||t==='neon')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+  </script>
   <link rel="stylesheet" href="/static/css/main.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
-    .profile-container { max-width: 1400px; margin: 0 auto; padding: 32px 24px; }
-    
-    .profile-header { text-align: center; margin-bottom: 40px; }
-    .profile-header h1 {
-      font-size: 32px; font-weight: 800;
-      background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      background-clip: text; margin-bottom: 8px;
-    }
-    .profile-header .balance { font-size: 20px; color: var(--text-secondary); }
-    .profile-header .balance span { color: var(--accent-cyan); font-weight: 700; }
-    
-    .profile-grid {
-      display: grid; grid-template-columns: 350px 1fr;
-      gap: 32px; margin-bottom: 40px;
-    }
-    
-    .character-section {
-      background: var(--bg-card); border: 1px solid var(--border-color);
-      border-radius: 20px; padding: 24px; text-align: center;
-    }
-    .character-section h2 {
-      font-size: 18px; font-weight: 700; margin-bottom: 20px;
-      text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-cyan);
-    }
-    
-    .character-preview {
-      position: relative; width: 280px; height: 420px; margin: 0 auto 20px;
-      background: radial-gradient(circle at center, rgba(0, 242, 254, 0.08) 0%, transparent 70%);
-      border-radius: 16px;
-    }
-    .char-layer {
-      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-      pointer-events: none;
-    }
-    .char-base { z-index: 1; }
-    .char-torso { z-index: 2; }
-    .char-legs { z-index: 2; }
-    .char-gloves { z-index: 3; }
-    .char-weapon { z-index: 4; }
-    .char-headgear { z-index: 5; }
-    
-    .equipped-info { display: grid; gap: 12px; text-align: left; }
+    .profile-wrap { max-width: 1400px; margin: 0 auto; padding: 28px 24px; }
+
+    .pf-online { color: var(--success); font-weight: 700; }
+    .pf-online::before { content: '●'; margin-right: 5px; animation: glow 2s ease-in-out infinite; }
+
+    /* Сцена персонажа */
+    .stage-card { display: flex; flex-direction: column; gap: 18px; }
+    .character-preview { width: 100%; max-width: 300px; height: 430px; }
+    .char-idle { animation: float 4s ease-in-out infinite; }
+
+    /* Слоты экипировки */
+    .equipped-list { display: flex; flex-direction: column; gap: 10px; }
     .equipped-slot {
-      background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-color);
-      border-radius: 10px; padding: 12px; display: flex; align-items: center; gap: 12px;
+      display: flex; align-items: center; gap: 12px;
+      background: rgba(0,0,0,0.3); border: 1px solid var(--border-color);
+      border-radius: 12px; padding: 10px 14px; transition: border-color .3s, box-shadow .3s;
     }
-    .equipped-slot img {
-      width: 50px; height: 50px; object-fit: contain; border-radius: 8px;
+    .equipped-slot.filled { border-color: var(--border-glow); }
+    .equipped-slot.flash { animation: slotFlash .6s ease; }
+    @keyframes slotFlash { 0% { box-shadow: 0 0 0 rgba(0,242,254,0); } 40% { box-shadow: 0 0 26px rgba(0,242,254,.55); } 100% { box-shadow: 0 0 0 rgba(0,242,254,0); } }
+    .equipped-slot img { width: 40px; height: 40px; object-fit: contain; }
+    .equipped-slot .slot-name { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .08em; }
+    .equipped-slot .item-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+    .equipped-slot .grow { flex: 1; min-width: 0; }
+    .unequip-btn {
+      background: rgba(239,68,68,.15); color: var(--danger); border: 1px solid rgba(239,68,68,.4);
+      padding: 5px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;
     }
-    .equipped-slot .slot-name {
-      font-size: 11px; color: var(--text-muted);
-      text-transform: uppercase; letter-spacing: 0.05em;
+    .unequip-btn:hover { background: rgba(239,68,68,.3); }
+
+    /* Инвентарь */
+    .inv-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .item-card.is-equipped { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+    .equipped-tag {
+      position: absolute; top: 6px; left: 6px; font-size: 9px; font-weight: 800;
+      background: var(--gradient-primary); color: var(--ink-on-cyan);
+      padding: 2px 8px; border-radius: 6px; letter-spacing: .06em;
     }
-    .equipped-slot .item-name {
-      font-size: 13px; font-weight: 600; color: var(--text-primary);
+    .item-card.selling { transform: scale(.6); opacity: 0; transition: all .35s ease; }
+
+    /* Полёт предмета */
+    .fly-clone {
+      position: fixed; z-index: 1500; pointer-events: none;
+      width: 64px; height: 64px; object-fit: contain;
+      filter: drop-shadow(0 0 14px rgba(0,242,254,.7));
+      transition: transform .45s cubic-bezier(.5,-0.1,.3,1), opacity .45s ease;
     }
-    .equipped-slot .unequip-btn {
-      margin-left: auto; background: rgba(239, 68, 68, 0.2);
-      border: 1px solid rgba(239, 68, 68, 0.4); color: #ef4444;
-      padding: 6px 12px; border-radius: 6px; font-size: 11px;
-      cursor: pointer; transition: all 0.3s ease;
+
+    /* Модалка пополнения */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 1400; display: none;
+      align-items: center; justify-content: center; background: var(--bg-overlay);
+      backdrop-filter: blur(8px);
     }
-    .equipped-slot .unequip-btn:hover { background: rgba(239, 68, 68, 0.3); }
-    
-    .inventory-section {
-      background: var(--bg-card); border: 1px solid var(--border-color);
-      border-radius: 20px; padding: 24px;
-    }
-    .inventory-section h2 {
-      font-size: 18px; font-weight: 700; margin-bottom: 20px;
-      text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-cyan);
-    }
-    .inventory-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-      gap: 16px;
-    }
-    .item-card {
-      background: rgba(0, 0, 0, 0.3); border: 2px solid var(--border-color);
-      border-radius: 12px; padding: 12px; text-align: center;
-      transition: all 0.3s ease; cursor: pointer;
-    }
-    .item-card:hover {
-      transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-    }
-    .item-card.rarity-common { border-color: var(--rarity-common); }
-    .item-card.rarity-uncommon { border-color: var(--rarity-uncommon); }
-    .item-card.rarity-rare { border-color: var(--rarity-rare); }
-    .item-card.rarity-epic { border-color: var(--rarity-epic); }
-    .item-card.rarity-legendary { border-color: var(--rarity-legendary); }
-    .item-card.rarity-mythic { border-color: var(--rarity-mythic); box-shadow: 0 0 20px rgba(239, 68, 68, 0.3); }
-    .item-card img { width: 100%; height: 70px; object-fit: contain; margin-bottom: 8px; }
-    .item-card .item-name {
-      font-size: 11px; font-weight: 600; margin-bottom: 4px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .item-card .item-price {
-      color: var(--accent-cyan); font-size: 12px; font-weight: 700; margin-bottom: 8px;
-    }
-    .item-card .item-actions { display: flex; gap: 6px; }
-    .item-card .item-actions button {
-      flex: 1; padding: 6px; font-size: 10px; border-radius: 6px;
-      border: none; cursor: pointer; font-weight: 600; transition: all 0.3s ease;
-    }
-    .btn-equip { background: var(--gradient-primary); color: #fff; }
-    .btn-equip:hover { box-shadow: 0 0 12px rgba(0, 242, 254, 0.5); }
-    .btn-sell { background: rgba(255, 255, 255, 0.1); color: var(--text-primary); }
-    .btn-sell:hover { background: rgba(255, 255, 255, 0.15); }
-    
-    .stats-section {
-      background: var(--bg-card); border: 1px solid var(--border-color);
-      border-radius: 20px; padding: 24px; margin-bottom: 40px;
-    }
-    .stats-section h2 {
-      font-size: 18px; font-weight: 700; margin-bottom: 20px;
-      text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-cyan);
-    }
-    .stats-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 16px;
-    }
-    .stat-box {
-      background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-color);
-      border-radius: 12px; padding: 16px; text-align: center;
-    }
-    .stat-value {
-      font-size: 24px; font-weight: 800;
-      background: var(--gradient-primary);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-    .stat-label {
-      font-size: 11px; color: var(--text-secondary);
-      text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px;
-    }
-    
-    @media (max-width: 968px) {
-      .profile-grid { grid-template-columns: 1fr; }
-      .character-preview { width: 240px; height: 360px; }
-    }
+    .modal-overlay.open { display: flex; }
+    .modal-box { width: 92%; max-width: 400px; background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: 18px; padding: 26px; box-shadow: var(--shadow-lg); }
+    .modal-box h3 { font-size: 18px; font-weight: 800; margin-bottom: 16px; }
+    .dep-quick { display: flex; gap: 8px; margin: 12px 0; }
+    .dep-quick button { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(255,255,255,.05); color: var(--text-secondary); cursor: pointer; font-weight: 700; font-size: 12px; }
+    .dep-quick button:hover { border-color: var(--border-glow); color: var(--text-primary); }
+    .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+    .modal-actions .btn { flex: 1; }
   </style>
 </head>
 <body>
@@ -160,176 +86,265 @@
     <a href="/achievements">Достижения</a>
     <a href="/profile" class="active">Профиль</a>
     <a href="/logout">Выйти</a>
+    <button id="sound-toggle" class="sound-btn" onclick="toggleSound()">🔊</button>
   </nav>
-  
-  <div class="profile-container">
-    <div class="profile-header">
-      <h1>{{ display_name }}</h1>
-      <div class="balance">Баланс: <span>{{ balance|thousands }}</span> монет</div>
-    </div>
-    
-    <div class="profile-grid">
-      <!-- ПЕРСОНАЖ -->
-      <div class="character-section">
-        <h2>🎮 Персонаж</h2>
-        
-        <div class="character-preview">
-          <img src="/static/character/body_base.svg" class="char-layer char-base" alt="Base">
-          <img id="char-torso" src="" class="char-layer char-torso" style="display:none">
-          <img id="char-legs" src="" class="char-layer char-legs" style="display:none">
-          <img id="char-gloves" src="" class="char-layer char-gloves" style="display:none">
-          <img id="char-weapon" src="" class="char-layer char-weapon" style="display:none">
-          <img id="char-headgear" src="" class="char-layer char-headgear" style="display:none">
+
+  <div class="profile-wrap">
+    <!-- ===== БАННЕР ОПЕРАТОРА ===== -->
+    {% set tier = 1 if lvl.level < 5 else (2 if lvl.level < 10 else (3 if lvl.level < 20 else 4)) %}
+    <div class="pf-banner">
+      <div class="pf-avatar tier-{{ tier }}">{{ display_name[0]|upper }}</div>
+      <div class="pf-id">
+        <h1>{{ display_name }}</h1>
+        <div class="pf-meta">
+          <span class="pf-level-chip">УР. {{ lvl.level }}</span>
+          <span class="pf-online">в игре</span>
+          <span>ID #{{ session['user_id'] }}</span>
         </div>
-        
-        <div class="equipped-info" id="equipped-info">
-          <!-- Заполняется JS -->
+        <div class="pf-badges" style="margin-top:10px">
+          <span class="pf-badge">📦 {{ stats.opened }} кейсов</span>
+          <span class="pf-badge">⬆️ {{ stats.upgrades }} апгрейдов</span>
+          <span class="pf-badge">🔄 {{ stats.contracts }} контрактов</span>
+          <span class="pf-badge">🏆 {{ stats.won|thousands }} ₽ выиграно</span>
         </div>
       </div>
-      
-      <!-- ИНВЕНТАРЬ -->
-      <div class="inventory-section">
-        <h2>🎒 Инвентарь ({{ inventory|length }})</h2>
-        <div class="inventory-grid" id="inventory-grid">
+      <div class="pf-balance">
+        <div class="lbl">Баланс</div>
+        <div class="val" id="pf-balance-val">{{ balance|thousands }} ₽</div>
+        <button class="btn btn-accent" style="margin-top:10px;padding:8px 18px;font-size:12px" onclick="openDeposit()">Пополнить</button>
+      </div>
+      <div class="pf-xp">
+        <div class="xp-meta">
+          <span>Опыт: <b>{{ lvl.xp }} XP</b></span>
+          <span>до ур. {{ lvl.level + 1 }}: <b>{{ lvl.to_next }} XP</b></span>
+        </div>
+        <div class="xp-bar"><div class="xp-fill" id="xp-fill" data-progress="{{ lvl.progress }}"></div></div>
+      </div>
+    </div>
+
+    <div class="profile-layout" style="padding:0">
+      <!-- ===== СЦЕНА + СЛОТЫ ===== -->
+      <div class="card stage-card">
+        <div class="card-header">🎮 Персонаж</div>
+        <div class="character-preview">
+          <img src="/static/character/body_base.svg" class="char-layer char-base char-idle" alt="">
+          <img id="char-torso" class="char-layer char-torso" style="display:none" alt="">
+          <img id="char-legs" class="char-layer char-legs" style="display:none" alt="">
+          <img id="char-gloves" class="char-layer char-gloves" style="display:none" alt="">
+          <img id="char-weapon" class="char-layer char-weapon" style="display:none" alt="">
+          <img id="char-headgear" class="char-layer char-headgear" style="display:none" alt="">
+        </div>
+        <div class="equipped-list" id="equipped-info"></div>
+      </div>
+
+      <!-- ===== ИНВЕНТАРЬ ===== -->
+      <div class="card">
+        <div class="inv-head">
+          <div class="card-header" style="margin:0">🎒 Инвентарь (<span id="inv-count">{{ inventory|length }}</span>)</div>
+        </div>
+        <div class="inventory-grid" style="padding:0">
           {% for item in inventory %}
           <div class="item-card rarity-{{ item.rarity }}" data-item-id="{{ item.id }}">
             <img src="{{ item.image }}" alt="{{ item.name }}">
             <div class="item-name" title="{{ item.name }}">{{ item.name }}</div>
             <div class="item-price">{{ item.price|thousands }} ₽</div>
             <div class="item-actions">
-              <button class="btn-equip" onclick="equipItem({{ item.id }})">Надеть</button>
-              <button class="btn-sell" onclick="sellItem({{ item.id }})">Продать</button>
+              <button class="btn" style="padding:6px;font-size:11px" onclick="equipItem({{ item.id }})">Надеть</button>
+              <button class="btn btn-secondary" style="padding:6px;font-size:11px" onclick="sellItem({{ item.id }})">Продать</button>
             </div>
           </div>
           {% endfor %}
         </div>
       </div>
     </div>
-    
-    <!-- СТАТИСТИКА -->
-    <div class="stats-section">
-      <h2>📊 Статистика</h2>
-      <div class="stats-grid">
-        <div class="stat-box">
-          <div class="stat-value">{{ stats.opened }}</div>
-          <div class="stat-label">Кейсов открыто</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-value">{{ stats.spent|thousands }}</div>
-          <div class="stat-label">Потрачено</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-value">{{ stats.won|thousands }}</div>
-          <div class="stat-label">Выиграно</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-value">{{ stats.upgrades }}</div>
-          <div class="stat-label">Апгрейдов</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-value">{{ stats.contracts }}</div>
-          <div class="stat-label">Контрактов</div>
-        </div>
+  </div>
+
+  <!-- ===== МОДАЛКА ПОПОЛНЕНИЯ ===== -->
+  <div id="deposit-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>💳 Пополнение баланса</h3>
+      <input type="number" id="dep-amount" min="1" max="1000000" placeholder="Сумма в ₽">
+      <div class="dep-quick">
+        <button onclick="setDep(1000)">1 000</button>
+        <button onclick="setDep(10000)">10 000</button>
+        <button onclick="setDep(100000)">100 000</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeDeposit()">Отмена</button>
+        <button class="btn" onclick="doDeposit()">Пополнить</button>
       </div>
     </div>
   </div>
-  
+
+  <div class="toast-stack" id="toast-stack"></div>
+
+  <script src="/static/js/sound.js"></script>
   <script>
-  const fmt = n => Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' ');
+    const fmt = n => Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' ');
+    let currentBalance = {{ balance }};
+    let equippedIds = new Set();
 
-  const RARITY_GLOW = {
-    common: '#cbd5e1', uncommon: '#10b981', rare: '#3b82f6',
-    epic: '#a855f7', legendary: '#f59e0b', mythic: '#ef4444'
-  };
-
-  const OVERLAY_BY_PREFIX = [
-    ['Штурмовая винтовка', 'weapon_rifle'],
-    ['Пистолет-пулемёт', 'weapon_smg'],
-    ['Снайперская', 'weapon_sniper'],
-    ['Дробовик', 'weapon_shotgun'],
-    ['Винтовка', 'weapon_rifle'],
-    ['Пистолет', 'weapon_pistol'],
-    ['Нож', 'weapon_knife'],
-    ['Перчатки', 'gloves_neon']
-  ];
-
-  function overlaySrc(item) {
-    for (const [prefix, file] of OVERLAY_BY_PREFIX) {
-      if (item.name.startsWith(prefix)) return '/static/character/' + file + '.svg';
+    const RARITY_GLOW = {
+      common:'#cbd5e1', uncommon:'#10b981', rare:'#3b82f6',
+      epic:'#a855f7', legendary:'#f59e0b', mythic:'#ef4444'
+    };
+    const OVERLAY_BY_PREFIX = [
+      ['Штурмовая винтовка','weapon_rifle'], ['Пистолет-пулемёт','weapon_smg'],
+      ['Снайперская','weapon_sniper'], ['Дробовик','weapon_shotgun'],
+      ['Винтовка','weapon_rifle'], ['Пистолет','weapon_pistol'],
+      ['Нож','weapon_knife'], ['Перчатки','gloves_neon']
+    ];
+    function overlaySrc(item) {
+      for (const [p, f] of OVERLAY_BY_PREFIX) if (item.name.startsWith(p)) return '/static/character/' + f + '.svg';
+      return item.image;
     }
-    return item.image;
-  }
 
-  async function loadEquipped() {
-    const r = await fetch('/api/get_equipped');
-    const d = await r.json();
-    const slots = ['weapon', 'gloves', 'torso', 'legs', 'headgear'];
-    const slotNames = { weapon: 'Оружие', gloves: 'Перчатки', torso: 'Торс', legs: 'Ноги', headgear: 'Голова' };
-    const infoDiv = document.getElementById('equipped-info');
-    infoDiv.innerHTML = '';
+    /* ===== ТОСТЫ ===== */
+    function toast(msg, type = 'success', icon = '✅') {
+      const stack = document.getElementById('toast-stack');
+      const el = document.createElement('div');
+      el.className = 'toast ' + type;
+      el.innerHTML = '<span class="toast-icon">' + icon + '</span><span>' + msg + '</span>';
+      stack.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .4s'; setTimeout(() => el.remove(), 400); }, 3000);
+    }
 
-    slots.forEach(slot => {
-      const item = d.equipped[slot];
-      const layer = document.getElementById('char-' + slot);
-      if (item) {
-        layer.src = overlaySrc(item);
-        layer.style.display = 'block';
-        layer.style.filter = `drop-shadow(0 0 6px ${RARITY_GLOW[item.rarity] || '#00f2fe'}66)`;
-        layer.title = item.name;
-        infoDiv.innerHTML += `<div class="equipped-slot"><img src="${item.image}" alt="${item.name}"><div><div class="slot-name">${slotNames[slot]}</div><div class="item-name">${item.name}</div></div><button class="unequip-btn" onclick="unequipItem('${slot}')">Снять</button></div>`;
-      } else {
-        layer.style.display = 'none';
-        infoDiv.innerHTML += `<div class="equipped-slot"><div><div class="slot-name">${slotNames[slot]}</div><div class="item-name" style="color: var(--text-muted)">Пусто</div></div></div>`;
+    /* ===== ПОЛЁТ ПРЕДМЕТА ===== */
+    function flyClone(fromEl, toEl, imgSrc, onDone) {
+      if (!fromEl || !toEl) { if (onDone) onDone(); return; }
+      const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+      const img = document.createElement('img');
+      img.src = imgSrc; img.className = 'fly-clone';
+      img.style.left = (a.left + a.width / 2 - 32) + 'px';
+      img.style.top = (a.top + a.height / 2 - 32) + 'px';
+      document.body.appendChild(img);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const dx = (b.left + b.width / 2) - (a.left + a.width / 2);
+        const dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+        img.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.35)';
+        img.style.opacity = '0.15';
+      }));
+      setTimeout(() => { img.remove(); if (onDone) onDone(); }, 480);
+    }
+
+    /* ===== COUNT-UP БАЛАНСА ===== */
+    function countUp(to) {
+      const el = document.getElementById('pf-balance-val');
+      const from = currentBalance; currentBalance = to;
+      const t0 = performance.now(), dur = 600;
+      function frame(now) {
+        const t = Math.min((now - t0) / dur, 1);
+        const e = 1 - Math.pow(1 - t, 3);
+        el.textContent = fmt(from + (to - from) * e) + ' ₽';
+        if (t < 1) requestAnimationFrame(frame);
       }
-    });
-  }
+      requestAnimationFrame(frame);
+    }
 
-  async function    async function equipItem(itemId) {
-      try {
-        const r = await fetch('/api/equip', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({item_id: itemId})
-        });
-        if (!r.ok) {
-          alert('Ошибка сервера: ' + r.status);
-          if (window.sound) window.sound.error();
-          return;
+    /* ===== ЭКИПИРОВКА ===== */
+    async function loadEquipped() {
+      const r = await fetch('/api/get_equipped');
+      const d = await r.json();
+      const slots = ['weapon','gloves','torso','legs','headgear'];
+      const names = { weapon:'Оружие', gloves:'Перчатки', torso:'Торс', legs:'Ноги', headgear:'Голова' };
+      const info = document.getElementById('equipped-info');
+      info.innerHTML = '';
+      equippedIds = new Set();
+      slots.forEach(slot => {
+        const item = d.equipped[slot];
+        const layer = document.getElementById('char-' + slot);
+        if (item) {
+          equippedIds.add(item.id);
+          layer.src = overlaySrc(item);
+          layer.style.display = 'block';
+          layer.style.filter = 'drop-shadow(0 0 6px ' + (RARITY_GLOW[item.rarity] || '#00f2fe') + '66)';
+          info.innerHTML += '<div class="equipped-slot filled" id="slot-row-' + slot + '">' +
+            '<img src="' + item.image + '" alt="">' +
+            '<div class="grow"><div class="slot-name">' + names[slot] + '</div><div class="item-name">' + item.name + '</div></div>' +
+            '<button class="unequip-btn" onclick="unequipItem(\'' + slot + '\')">Снять</button></div>';
+        } else {
+          layer.style.display = 'none';
+          info.innerHTML += '<div class="equipped-slot" id="slot-row-' + slot + '">' +
+            '<div class="grow"><div class="slot-name">' + names[slot] + '</div><div class="item-name" style="color:var(--text-muted)">Пусто</div></div></div>';
         }
+      });
+      markEquippedCards();
+    }
+
+    function markEquippedCards() {
+      document.querySelectorAll('.item-card').forEach(card => {
+        const id = parseInt(card.dataset.itemId);
+        const on = equippedIds.has(id);
+        card.classList.toggle('is-equipped', on);
+        let tag = card.querySelector('.equipped-tag');
+        if (on && !tag) { tag = document.createElement('span'); tag.className = 'equipped-tag'; tag.textContent = 'НАДЕТО'; card.appendChild(tag); }
+        if (!on && tag) tag.remove();
+        const sellBtn = card.querySelectorAll('.item-actions button')[1];
+        if (sellBtn) { sellBtn.disabled = on; sellBtn.title = on ? 'Сначала снимите предмет' : ''; }
+      });
+    }
+
+    async function equipItem(itemId) {
+      const card = document.querySelector('[data-item-id="' + itemId + '"]');
+      try {
+        const r = await fetch('/api/equip', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({item_id: itemId}) });
+        if (!r.ok) { toast('Ошибка сервера: ' + r.status, 'danger', '⚠️'); return; }
         const d = await r.json();
         if (d.success) {
           if (window.sound) window.sound.equip();
+          const img = card ? card.querySelector('img').src : '';
           await loadEquipped();
-          const card = document.querySelector(`[data-item-id="${itemId}"]`);
-          if (card) {
-            card.style.boxShadow = '0 0 20px rgba(0, 242, 254, 0.6)';
-            setTimeout(() => card.style.boxShadow = '', 1000);
-          }
-        } else {
-          if (window.sound) window.sound.error();
-          alert(d.message);
-        }
-      } catch (e) {
-        alert('Ошибка соединения с сервером');
-      }
+          const row = document.getElementById('slot-row-' + d.slot);
+          flyClone(card, row, img, () => { if (row) { row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 650); } });
+          toast('Предмет надет', 'success', '🛡️');
+        } else { toast(d.message, 'danger', '⚠️'); if (window.sound) window.sound.error(); }
+      } catch (e) { toast('Ошибка соединения', 'danger', '⚠️'); }
     }
 
-  async function unequipItem(slot) {
-    const r = await fetch('/api/unequip', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({slot: slot}) });
-    const d = await r.json();
-    if (d.success) { if (window.sound) window.sound.unequip(); await loadEquipped(); }
-    else { if (window.sound) window.sound.error(); alert(d.message); }
-  }
+    async function unequipItem(slot) {
+      const r = await fetch('/api/unequip', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({slot}) });
+      const d = await r.json();
+      if (d.success) { if (window.sound) window.sound.unequip(); await loadEquipped(); toast('Предмет снят', 'warning', '📤'); }
+      else toast(d.message, 'danger', '⚠️');
+    }
 
-  async function sellItem(itemId) {
-    if (!confirm('Продать предмет?')) return;
-    const r = await fetch('/api/sell_item', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({item_id: itemId}) });
-    const d = await r.json();
-    if (d.success) { if (window.sound) window.sound.sell(); setTimeout(() => location.reload(), 500); }
-    else { if (window.sound) window.sound.error(); alert(d.message); }
-  }
+    async function sellItem(itemId) {
+      if (!confirm('Продать предмет?')) return;
+      const card = document.querySelector('[data-item-id="' + itemId + '"]');
+      const r = await fetch('/api/sell_item', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({item_id: itemId}) });
+      const d = await r.json();
+      if (d.success) {
+        if (window.sound) window.sound.sell();
+        const img = card ? card.querySelector('img').src : '';
+        flyClone(card, document.getElementById('pf-balance-val'), img);
+        if (card) { card.classList.add('selling'); setTimeout(() => { card.remove(); document.getElementById('inv-count').textContent = document.querySelectorAll('.item-card').length; }, 360); }
+        countUp(d.balance);
+        toast('Продано за ' + fmt(d.price) + ' ₽', 'gold', '💰');
+      } else toast(d.message, 'danger', '⚠️');
+    }
 
-  loadEquipped();
-</script>
+    /* ===== ПОПОЛНЕНИЕ ===== */
+    function openDeposit(){ document.getElementById('deposit-modal').classList.add('open'); }
+    function closeDeposit(){ document.getElementById('deposit-modal').classList.remove('open'); }
+    function setDep(v){ document.getElementById('dep-amount').value = v; }
+    async function doDeposit(){
+      const amt = parseInt(document.getElementById('dep-amount').value || '0');
+      if (amt <= 0) { toast('Введите сумму', 'warning', '⚠️'); return; }
+      const r = await fetch('/api/deposit', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({amount: amt}) });
+      const d = await r.json();
+      if (d.success) { countUp(d.balance); closeDeposit(); if (window.sound) window.sound.deposit(); toast('Баланс пополнен на ' + fmt(amt) + ' ₽', 'gold', '💳'); }
+      else toast(d.message, 'danger', '⚠️');
+    }
+
+    /* ===== INIT ===== */
+    document.addEventListener('DOMContentLoaded', function() {
+      const btn = document.getElementById('sound-toggle');
+      if (btn && window.sound) { btn.textContent = window.sound.muted ? '🔇' : '🔊'; btn.classList.toggle('muted', window.sound.muted); }
+      loadEquipped();
+      const fill = document.getElementById('xp-fill');
+      const target = parseFloat(fill.dataset.progress) || 0;
+      requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = target + '%'; }));
+    });
+  </script>
 </body>
 </html>
