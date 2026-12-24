@@ -5,10 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Баттлы — CaseBattle</title>
   <link rel="stylesheet" href="/static/css/main.css">
-  <link rel="stylesheet" href="/static/css/roulette.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
-    .battle-container { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+    .battle-container { max-width: 1300px; margin: 0 auto; padding: 32px 24px; }
     .battle-header { text-align: center; margin-bottom: 32px; }
     .battle-header h1 {
       font-size: 36px; font-weight: 800;
@@ -41,14 +40,15 @@
     .lobby-btn:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(0,242,254,0.5); }
     .join-input { text-transform: uppercase; letter-spacing: 0.3em; text-align: center; font-size: 20px !important; font-weight: 800; }
 
+    /* ===== КОМНАТА-АРЕНА ===== */
     .room-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; padding: 28px; }
     .room-top {
       display: flex; justify-content: space-between; align-items: center;
       flex-wrap: wrap; gap: 16px; margin-bottom: 24px;
       padding-bottom: 20px; border-bottom: 1px solid var(--border-color);
     }
-    .room-code { font-size: 32px; font-weight: 800; letter-spacing: 0.2em; color: var(--accent-cyan); text-shadow: 0 0 20px rgba(0,242,254,0.4); }
-    .room-meta { display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; color: var(--text-secondary); }
+    .room-code { font-size: 30px; font-weight: 800; letter-spacing: 0.2em; color: var(--accent-cyan); text-shadow: 0 0 20px rgba(0,242,254,0.4); }
+    .room-meta { display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; color: var(--text-secondary); margin-top: 6px; }
     .room-meta b { color: var(--text-primary); }
     .status-badge { padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
     .status-waiting { background: rgba(245,158,11,0.15); color: var(--warning); border: 1px solid rgba(245,158,11,0.4); }
@@ -56,24 +56,63 @@
     .status-finished { background: rgba(148,163,184,0.15); color: var(--text-secondary); border: 1px solid rgba(148,163,184,0.4); }
     @keyframes glowPulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
 
-    .players-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .players-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 24px; }
     .player-slot {
       background: rgba(0,0,0,0.35); border: 2px solid var(--border-color);
-      border-radius: 14px; padding: 18px; text-align: center;
-      min-height: 150px; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+      border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
     }
-    .player-slot.me { border-color: var(--accent-cyan); box-shadow: 0 0 16px rgba(0,242,254,0.25); }
+    .player-slot.me { border-color: var(--accent-cyan); box-shadow: 0 0 18px rgba(0,242,254,0.2); }
     .player-slot.bot { border-style: dashed; }
-    .player-slot.winner { border-color: var(--warning); box-shadow: 0 0 24px rgba(245,158,11,0.4); }
-    .player-slot.empty { border-style: dashed; opacity: 0.4; }
-    .p-name { font-weight: 700; font-size: 15px; }
-    .p-tag { font-size: 10px; color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 0.1em; }
+    .player-slot.winner { border-color: var(--warning); box-shadow: 0 0 26px rgba(245,158,11,0.4); }
+    .player-slot.empty { border-style: dashed; opacity: 0.35; justify-content: center; align-items: center; min-height: 220px; }
+    .p-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .p-name { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .p-tag { font-size: 10px; color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 0.1em; flex-shrink: 0; }
+    .p-mid { min-height: 22px; font-size: 12px; }
     .p-ready { font-size: 11px; font-weight: 700; padding: 3px 12px; border-radius: 10px; display: inline-block; }
     .p-ready.yes { background: rgba(16,185,129,0.2); color: var(--success); }
     .p-ready.no { background: rgba(148,163,184,0.15); color: var(--text-muted); }
-    .p-drop img { width: 64px; height: 64px; object-fit: contain; margin: 4px auto; display: block; }
-    .p-drop .dp { font-size: 13px; font-weight: 700; color: var(--accent-cyan); }
-    .p-score { font-size: 13px; color: var(--text-secondary); }
+
+    /* мини-рулетка внутри карточки */
+    .breel-window {
+      position: relative; height: 96px; overflow: hidden;
+      border-radius: 10px; background: rgba(0,0,0,0.5);
+      border: 1px solid var(--border-color);
+    }
+    .breel { display: flex; position: absolute; top: 0; left: 0; height: 100%; transition: none; will-change: transform; }
+    .bitem {
+      min-width: 84px; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border-right: 1px solid rgba(100,100,150,0.12);
+    }
+    .bitem img { width: 54px; height: 42px; object-fit: contain; }
+    .bitem .bp { font-size: 9px; color: var(--accent-cyan); font-weight: 700; margin-top: 2px; }
+    .bitem.rarity-common { border-bottom: 2px solid var(--rarity-common); }
+    .bitem.rarity-uncommon { border-bottom: 2px solid var(--rarity-uncommon); }
+    .bitem.rarity-rare { border-bottom: 2px solid var(--rarity-rare); }
+    .bitem.rarity-epic { border-bottom: 2px solid var(--rarity-epic); }
+    .bitem.rarity-legendary { border-bottom: 2px solid var(--rarity-legendary); }
+    .bitem.rarity-mythic { border-bottom: 2px solid var(--rarity-mythic); }
+    .bpointer {
+      position: absolute; left: 50%; top: 0; bottom: 0; width: 3px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #f107a3, #00f2fe);
+      box-shadow: 0 0 10px rgba(241,7,163,0.7); z-index: 5;
+    }
+
+    /* слот результата — хранит дроп раунда */
+    .bresult {
+      min-height: 92px; border-radius: 10px; padding: 8px;
+      background: rgba(0,0,0,0.3); border: 1px solid var(--border-color);
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+    }
+    .bresult.has { border-color: var(--border-glow); }
+    .bresult img { width: 62px; height: 52px; object-fit: contain; }
+    .bresult .rinfo { min-width: 0; text-align: left; }
+    .bresult .rname { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+    .bresult .rprice { font-size: 13px; font-weight: 800; color: var(--accent-cyan); }
+    .bplaceholder { color: var(--text-muted); font-size: 12px; }
+    .p-score { font-size: 13px; color: var(--text-secondary); text-align: center; }
     .p-score b { color: var(--text-primary); }
 
     .room-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
@@ -91,7 +130,7 @@
     .btn-leave { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.4) !important; }
 
     .winner-banner {
-      text-align: center; padding: 24px; margin-bottom: 24px;
+      text-align: center; padding: 22px; margin-bottom: 24px;
       background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(241,7,163,0.15));
       border: 1px solid rgba(245,158,11,0.4); border-radius: 16px;
       font-size: 24px; font-weight: 800; color: var(--warning);
@@ -99,7 +138,8 @@
 
     @media (max-width: 768px) {
       .lobby-grid { grid-template-columns: 1fr; }
-      .room-code { font-size: 24px; }
+      .room-code { font-size: 22px; }
+      .players-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -120,7 +160,7 @@
   <div class="battle-container">
     <div class="battle-header">
       <h1>⚔️ Баттлы</h1>
-      <p>Создай комнату, позови друзей кодом — или играй против ботов</p>
+      <p>Каждый игрок крутит свой кейс вживую — чей дроп дороже, тот забрал раунд</p>
     </div>
 
     <div class="lobby-grid" id="lobby">
@@ -189,41 +229,39 @@
     </div>
   </div>
 
-  <!-- РУЛЕТКА БАТТЛА -->
-  <div id="battle-roulette" class="roulette-overlay">
-    <div class="roulette-container">
-      <div class="roulette-title">Баттл · Раунд <span id="br-round">1</span></div>
-      <div class="roulette-window">
-        <div class="roulette-pointer"></div>
-        <div class="roulette-reel" id="br-reel"></div>
-      </div>
-      <div class="roulette-result" id="br-result">
-        <img id="br-image" src="" alt="">
-        <div class="result-name" id="br-name"></div>
-        <div class="result-price" id="br-price"></div>
-      </div>
-    </div>
-  </div>
-
   <script src="/static/js/sound.js"></script>
   <script>
     const MY_ID = {{ session['user_id'] }};
-    let roomCode = null;
-    let pollTimer = null;
-    let iAmReady = false;
-    let isSpinning = false;
+    const ITEM_W = 84;
+    let roomCode = null, pollTimer = null, iAmReady = false, isSpinning = false;
+    let currentRound = 0, currentCaseType = null;
+    let CASE_ITEMS = null;
+    let structSig = '';
+    const animatedDone = new Set();
+    const spinningNow = new Set();
 
     function fmt(n) { return Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' '); }
     function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+    function keyOf(round, uid) { return round + ':' + uid; }
 
     async function api(url, body) {
       const r = await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {}) });
       return r.json();
     }
 
+    async function ensureCaseItems(caseType) {
+      if (CASE_ITEMS) return;
+      try {
+        const r = await fetch('/api/case_items/' + caseType);
+        const d = await r.json();
+        CASE_ITEMS = d.items || [];
+      } catch (e) { CASE_ITEMS = []; }
+    }
+
     function showLobby() {
-      roomCode = null;
-      clearInterval(pollTimer);
+      roomCode = null; clearInterval(pollTimer);
+      CASE_ITEMS = null; structSig = '';
+      animatedDone.clear(); spinningNow.clear();
       document.getElementById('lobby').style.display = 'grid';
       document.getElementById('room').style.display = 'none';
     }
@@ -239,24 +277,16 @@
         max_players: +document.getElementById('maxSel').value,
         bots: document.getElementById('botsChk').checked
       });
-      if (d.success) {
-        roomCode = d.code;
-        showRoom();
-        startPoll();
-        if (window.sound) window.sound.click();
-      } else { alert(d.message); if (window.sound) window.sound.error(); }
+      if (d.success) { roomCode = d.code; showRoom(); startPoll(); if (window.sound) window.sound.click(); }
+      else { alert(d.message); if (window.sound) window.sound.error(); }
     }
 
     async function joinRoom() {
       const code = document.getElementById('codeInput').value.trim().toUpperCase();
       if (!code) { alert('Введи код комнаты'); return; }
       const d = await api('/api/battle/join', { code: code });
-      if (d.success) {
-        roomCode = code;
-        showRoom();
-        startPoll();
-        if (window.sound) window.sound.click();
-      } else { alert(d.message); if (window.sound) window.sound.error(); }
+      if (d.success) { roomCode = code; showRoom(); startPoll(); if (window.sound) window.sound.click(); }
+      else { alert(d.message); if (window.sound) window.sound.error(); }
     }
 
     async function addBot() {
@@ -264,116 +294,111 @@
       if (!d.success) alert(d.message);
       if (window.sound) window.sound.click();
     }
-
-    async function leaveRoom() {
-      await api('/api/battle/leave', { code: roomCode });
-      showLobby();
-    }
-
+    async function leaveRoom() { await api('/api/battle/leave', { code: roomCode }); showLobby(); }
     async function toggleReady() {
       const d = await api('/api/battle/ready', { code: roomCode, ready: !iAmReady });
       if (!d.success) alert(d.message);
       if (window.sound) window.sound.click();
     }
-
     async function startBattle() {
       const d = await api('/api/battle/start', { code: roomCode });
       if (d.success) { if (window.sound) window.sound.battleStart(); }
       else { alert(d.message); if (window.sound) window.sound.error(); }
     }
 
+    /* ===== МОЯ ПРОКРУТКА ===== */
     async function openMyCase() {
       if (isSpinning) return;
       isSpinning = true;
-      const overlay = document.getElementById('battle-roulette');
-      const reel = document.getElementById('br-reel');
-      const result = document.getElementById('br-result');
-      const roundLabel = document.getElementById('br-round');
-
-      result.classList.remove('show');
-      reel.style.transition = 'none';
-      reel.style.transform = 'translateX(0px)';
-      overlay.classList.add('active');
-
-      try {
-        const d = await api('/api/battle/open', { code: roomCode });
-        if (!d.success) {
-          alert(d.message);
-          overlay.classList.remove('active');
-          isSpinning = false;
-          return;
-        }
-
-        roundLabel.textContent = document.getElementById('rRound').textContent.replace('Раунд: ', '').split(' / ')[0];
-        reel.innerHTML = '';
-        d.reel.forEach(function(item) {
-          const div = document.createElement('div');
-          div.className = 'roulette-item rarity-' + item.rarity;
-          div.innerHTML = '<img src="' + item.image + '" alt="' + item.name + '">' +
-            '<div class="item-name">' + item.name + '</div>' +
-            '<div class="item-price">' + fmt(item.price) + ' ₽</div>';
-          reel.appendChild(div);
-        });
-
-        if (window.sound) window.sound.open();
-
-        const itemWidth = 140;
-        const win = document.querySelector('.roulette-window');
-        const windowWidth = win ? win.offsetWidth : 900;
-        const centerOffset = windowWidth / 2 - itemWidth / 2;
-        const randomOffset = (Math.random() - 0.5) * 60;
-        const targetPx = (45 * itemWidth) - centerOffset + randomOffset;
-
-        setTimeout(function() {
-          spinReel(reel, targetPx, 4000, function() {
-            setTimeout(function() {
-              document.getElementById('br-image').src = d.item.image;
-              document.getElementById('br-name').textContent = d.item.name;
-              document.getElementById('br-price').textContent = fmt(d.item.price) + ' ₽';
-              result.classList.add('show');
-              if (window.sound) window.sound.win(d.item.rarity);
-              setTimeout(function() {
-                overlay.classList.remove('active');
-                isSpinning = false;
-              }, 2000);
-            }, 250);
-          });
-        }, 150);
-      } catch (e) {
-        alert('Ошибка соединения');
-        overlay.classList.remove('active');
-        isSpinning = false;
+      spinningNow.add(MY_ID);
+      renderActionsPending();
+      const d = await api('/api/battle/open', { code: roomCode });
+      if (!d.success) {
+        alert(d.message);
+        isSpinning = false; spinningNow.delete(MY_ID);
+        if (window.sound) window.sound.error();
+        return;
       }
+      if (window.sound) window.sound.open();
+      spinCard(MY_ID, d.reel, d.win_pos, d.item, 3800, function() {
+        animatedDone.add(keyOf(currentRound, MY_ID));
+        spinningNow.delete(MY_ID);
+        isSpinning = false;
+        showResult(MY_ID, d.item);
+        if (window.sound) window.sound.win(d.item.rarity);
+      });
     }
 
-    function spinReel(reel, targetPx, durationMs, onDone) {
-      const startTime = performance.now();
-      let lastIndex = -1;
-      function easeOutQuart(t) { return 1 - Math.pow(1 - t, 4); }
+    /* ===== ПРОКРУТКА ЛЮБОГО ИГРОКА (боты и догоняющие) ===== */
+    function startAutoSpin(uid, drop) {
+      if (!CASE_ITEMS || !CASE_ITEMS.length) return;
+      spinningNow.add(uid);
+      let winIdx = -1;
+      for (let i = 0; i < CASE_ITEMS.length; i++) {
+        if (CASE_ITEMS[i].name === drop.name && CASE_ITEMS[i].price === drop.price) { winIdx = i; break; }
+      }
+      if (winIdx < 0) winIdx = 0;
+      const idxs = [];
+      for (let i = 0; i < 50; i++) idxs.push(Math.floor(Math.random() * CASE_ITEMS.length));
+      idxs[40] = winIdx;
+      spinCard(uid, idxs, 40, drop, 2600, function() {
+        animatedDone.add(keyOf(currentRound, uid));
+        spinningNow.delete(uid);
+        showResult(uid, drop);
+        if (window.sound) window.sound.tick();
+      });
+    }
+
+    /* ===== ДВИЖОК ЛЕНТЫ ===== */
+    function spinCard(uid, idxs, winPos, item, dur, cb) {
+      const reel = document.getElementById('reel-' + uid);
+      const winEl = document.getElementById('bwindow-' + uid);
+      if (!reel || !winEl || !CASE_ITEMS) { cb(); return; }
+      reel.style.transition = 'none';
+      reel.style.transform = 'translateX(0px)';
+      reel.innerHTML = '';
+      idxs.forEach(function(ix) {
+        const it = CASE_ITEMS[ix];
+        if (!it) return;
+        const div = document.createElement('div');
+        div.className = 'bitem rarity-' + it.rarity;
+        div.innerHTML = '<img src="' + it.image + '" alt=""><div class="bp">' + fmt(it.price) + '</div>';
+        reel.appendChild(div);
+      });
+      const windowWidth = winEl.offsetWidth || 300;
+      const centerOffset = windowWidth / 2 - ITEM_W / 2;
+      const targetPx = (winPos * ITEM_W) - centerOffset + (Math.random() - 0.5) * 40;
+      const t0 = performance.now();
+      let lastTick = -1;
+      function ease(t) { return 1 - Math.pow(1 - t, 4); }
       function frame(now) {
-        const t = Math.min((now - startTime) / durationMs, 1);
-        const x = targetPx * easeOutQuart(t);
+        const t = Math.min((now - t0) / dur, 1);
+        const x = targetPx * ease(t);
         reel.style.transform = 'translateX(-' + x + 'px)';
-        const idx = Math.floor(x / 140);
-        if (idx !== lastIndex) {
-          lastIndex = idx;
-          if (window.sound) window.sound.tick();
-        }
-        if (t < 1) {
-          requestAnimationFrame(frame);
-        } else {
-          onDone();
-        }
+        const ti = Math.floor(x / ITEM_W);
+        if (ti !== lastTick) { lastTick = ti; if (window.sound) window.sound.tick(); }
+        if (t < 1) requestAnimationFrame(frame);
+        else cb();
       }
       requestAnimationFrame(frame);
     }
 
-    function startPoll() {
-      clearInterval(pollTimer);
-      poll();
-      pollTimer = setInterval(poll, 1500);
+    function showResult(uid, item) {
+      const box = document.getElementById('result-' + uid);
+      if (!box) return;
+      box.classList.add('has');
+      box.innerHTML = '<img src="' + item.image + '" alt="">' +
+        '<div class="rinfo"><div class="rname" title="' + esc(item.name) + '">' + esc(item.name) + '</div>' +
+        '<div class="rprice">' + fmt(item.price) + ' ₽</div></div>';
     }
 
+    function renderActionsPending() {
+      const a = document.getElementById('actions');
+      if (a) a.innerHTML = '<div style="color:var(--text-secondary);font-size:14px">🎰 Кручу ленту...</div>';
+    }
+
+    /* ===== ПОЛЛИНГ ===== */
+    function startPoll() { clearInterval(pollTimer); poll(); pollTimer = setInterval(poll, 1500); }
     async function poll() {
       if (!roomCode) return;
       try {
@@ -385,14 +410,70 @@
       } catch (e) {}
     }
 
+    /* ===== ПОСТРОЕНИЕ КАРТОЧЕК (один раз на раунд) ===== */
+    function buildCards(s) {
+      const b = s.battle;
+      let html = '';
+      s.players.forEach(function(p) {
+        const isBot = p.user_id < 0;
+        html += '<div class="player-slot' + (p.user_id === MY_ID ? ' me' : '') + (isBot ? ' bot' : '') + '" id="slot-' + p.user_id + '">' +
+          '<div class="p-head"><span class="p-name">' + esc(p.name) + '</span>' +
+          '<span class="p-tag">' + (p.user_id === MY_ID ? 'ты' : (isBot ? 'бот' : 'игрок')) + '</span></div>' +
+          '<div class="p-mid" id="mid-' + p.user_id + '"></div>' +
+          '<div class="breel-window" id="bwindow-' + p.user_id + '"><div class="bpointer"></div><div class="breel" id="reel-' + p.user_id + '"></div></div>' +
+          '<div class="bresult" id="result-' + p.user_id + '"><div class="bplaceholder">ждём дроп...</div></div>' +
+          '<div class="p-score" id="score-' + p.user_id + '"></div>' +
+          '</div>';
+      });
+      for (let i = s.players.length; i < b.max_players; i++) {
+        html += '<div class="player-slot empty"><div class="p-name" style="color:var(--text-muted)">Слот свободен</div></div>';
+      }
+      document.getElementById('players').innerHTML = html;
+    }
+
+    /* ===== ТОЧЕЧНОЕ ОБНОВЛЕНИЕ (не ломает анимации) ===== */
+    function updateCards(s) {
+      const b = s.battle;
+      s.players.forEach(function(p) {
+        const mid = document.getElementById('mid-' + p.user_id);
+        const score = document.getElementById('score-' + p.user_id);
+        if (mid) {
+          mid.innerHTML = b.status === 'waiting'
+            ? '<span class="p-ready ' + (p.ready ? 'yes">готов' : 'no">ждёт') + '</span>'
+            : '';
+        }
+        if (score) {
+          score.innerHTML = b.status === 'waiting' ? '' : 'Σ <b>' + fmt(p.score) + '</b> · 🏆 ' + p.wins;
+        }
+        const slot = document.getElementById('slot-' + p.user_id);
+        if (slot) {
+          const isWin = b.status === 'finished' && p.score === Math.max.apply(null, s.players.map(x => x.score));
+          slot.classList.toggle('winner', !!isWin);
+        }
+        if (b.status !== 'active') return;
+        const drop = s.drops.find(function(d) { return d.round === b.current_round && d.user_id === p.user_id; });
+        const k = keyOf(b.current_round, p.user_id);
+        if (drop) {
+          if (animatedDone.has(k)) {
+            showResult(p.user_id, drop);
+          } else if (!spinningNow.has(p.user_id)) {
+            startAutoSpin(p.user_id, drop);
+          }
+        }
+      });
+    }
+
     function renderRoom(s) {
       const b = s.battle;
+      currentRound = b.current_round;
+      currentCaseType = b.case_type;
+      if (b.status === 'active') ensureCaseItems(b.case_type);
+
       document.getElementById('rCode').textContent = '#' + b.code;
       document.getElementById('rCase').textContent = s.case.name + ' (' + fmt(s.case.price) + ' ₽)';
       document.getElementById('rFee').textContent = fmt(s.entry_fee) + ' ₽';
       document.getElementById('rRound').innerHTML = b.status === 'active'
         ? 'Раунд: <b>' + b.current_round + ' / ' + b.rounds + '</b>' : '';
-
       const st = document.getElementById('rStatus');
       st.className = 'status-badge status-' + b.status;
       st.textContent = b.status === 'waiting' ? 'Ожидание' : (b.status === 'active' ? 'Идёт!' : 'Завершён');
@@ -400,32 +481,12 @@
       const me = s.players.find(p => p.user_id === MY_ID);
       iAmReady = me ? me.ready : false;
 
-      let html = '';
-      s.players.forEach(p => {
-        const isBot = p.user_id < 0;
-        const drop = b.status === 'active'
-          ? s.drops.find(d => d.round === b.current_round && d.user_id === p.user_id)
-          : null;
-        const isWinner = b.status === 'finished' &&
-          p.score === Math.max.apply(null, s.players.map(x => x.score));
-        html += '<div class="player-slot' + (p.user_id === MY_ID ? ' me' : '') + (isBot ? ' bot' : '') + (isWinner ? ' winner' : '') + '">';
-        html += '<div class="p-name">' + esc(p.name) + '</div>';
-        if (p.user_id === MY_ID) html += '<div class="p-tag">ты</div>';
-        if (b.status === 'waiting') {
-          html += '<div><span class="p-ready ' + (p.ready ? 'yes">готов' : 'no">ждёт') + '</span></div>';
-        }
-        if (drop) {
-          html += '<div class="p-drop"><img src="' + drop.image + '" alt=""><div class="dp">' + fmt(drop.price) + ' ₽</div></div>';
-        }
-        if (b.status !== 'waiting') {
-          html += '<div class="p-score">Σ <b>' + fmt(p.score) + '</b> · 🏆 ' + p.wins + '</div>';
-        }
-        html += '</div>';
-      });
-      for (let i = s.players.length; i < b.max_players; i++) {
-        html += '<div class="player-slot empty"><div class="p-name" style="color:var(--text-muted)">Слот свободен</div></div>';
+      const sig = b.status + '|' + b.current_round + '|' + s.players.map(p => p.user_id).join(',');
+      if (sig !== structSig) {
+        structSig = sig;
+        buildCards(s);
       }
-      document.getElementById('players').innerHTML = html;
+      updateCards(s);
 
       const wb = document.getElementById('winnerBox');
       if (b.status === 'finished' && s.players.length) {
@@ -435,10 +496,7 @@
           wb.dataset.shown = '1';
           if (window.sound) { (w.user_id === MY_ID) ? window.sound.battleWin() : window.sound.battleLose(); }
         }
-      } else {
-        wb.innerHTML = '';
-        wb.dataset.shown = '';
-      }
+      } else { wb.innerHTML = ''; wb.dataset.shown = ''; }
 
       let acts = '';
       if (!me) {
@@ -455,8 +513,8 @@
       } else if (b.status === 'active') {
         const myDrop = s.drops.find(d => d.round === b.current_round && d.user_id === MY_ID);
         if (!myDrop && !isSpinning) acts += '<button class="btn-open" onclick="openMyCase()">🎰 Открыть кейс!</button>';
-        else if (isSpinning) acts += '<div style="color:var(--text-secondary);font-size:14px">Открываю...</div>';
-        else acts += '<div style="color:var(--text-secondary);font-size:14px">Ждём остальных...</div>';
+        else if (isSpinning) acts += '<div style="color:var(--text-secondary);font-size:14px">🎰 Кручу ленту...</div>';
+        else acts += '<div style="color:var(--text-secondary);font-size:14px">Твой дроп в слоте — ждём остальных...</div>';
       } else {
         acts += '<button class="btn-ready" onclick="showLobby()">В лобби</button>';
       }
