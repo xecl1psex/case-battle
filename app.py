@@ -1002,19 +1002,33 @@ def battle_start():
 @app.route('/api/battle/open', methods=['POST'])
 def battle_open():
     if 'user_id' not in session:
-        return jsonify({"success": False})
+        return jsonify({"success": False, "message": "Не авторизован"})
     uid = session['user_id']
     b = database.get_battle_by_code((request.json.get('code') or '').upper())
     if not b or b['status'] != 'active':
         return jsonify({"success": False, "message": "Баттл не идёт"})
     rnd = b['current_round']
+    
+    # Определяем выигрыш СРАЗУ (сервер решает до анимации)
     item = roll_case_drop(b['case_type'])
+    
+    # Генерируем ленту для анимации (60 предметов, выигрышный на позиции 45)
+    reel = []
+    for i in range(60):
+        reel.append(item if i == 45 else random.choice(CASES[b['case_type']]['drop_list']))
+    
+    # Записываем дроп в БД (но показываем после анимации)
     if not database.record_battle_drop(b['id'], rnd, uid, item):
         return jsonify({"success": False, "message": "Ты уже открыл в этом раунде"})
+    
     ud = database.get_user_data(uid)
     database.add_drop_feed(uid, ud['display_name'], item['name'], item['price'], item.get('image', ''), f"Баттл #{b['code']}")
-    return jsonify({"success": True, "item": {"name": item['name'], "price": item['price'], "rarity": item['rarity'], "image": item['image']}})
-
+    
+    return jsonify({
+        "success": True,
+        "item": {"name": item['name'], "price": item['price'], "rarity": item['rarity'], "image": item['image']},
+        "reel": reel
+    })
 @app.route('/api/battle/state/<code>')
 def battle_state(code):
     b = database.get_battle_by_code(code.upper())
