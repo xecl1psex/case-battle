@@ -1,21 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" width="200" height="400">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450">
   <defs>
-    <linearGradient id="blade" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#e8f6ff"/><stop offset=".5" stop-color="#9fc8e8"/><stop offset="1" stop-color="#5a7a9a"/>
+    <linearGradient id="wk-m" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#23233c"/><stop offset="1" stop-color="#15152a"/>
     </linearGradient>
-    <filter id="gl" x="-80%" y="-80%" width="260%" height="260%">
-      <feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    <filter id="wk-g" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-  <!-- клинок -->
-  <path d="M146 236 L150 192 L154 186 L158 196 L156 236 Z" fill="url(#blade)" stroke="#0a0a16" stroke-width="1.4"/>
-  <path d="M151 196 L150 232" stroke="#ffffff" stroke-width="1.2" opacity=".8"/>
-  <path d="M146 236 L150 192 L154 186" fill="none" stroke="#00f2fe" stroke-width="1.4" opacity=".9" filter="url(#gl)"/>
+  <!-- рукоять в хвате -->
+  <rect x="202" y="216" width="12" height="20" rx="2" fill="#20203a" stroke="#0b0b16" stroke-width="1.4"/>
   <!-- гарда -->
-  <rect x="138" y="234" width="26" height="6" rx="2.5" fill="#20203a" stroke="#0a0a16" stroke-width="1.5"/>
-  <path d="M141 237 h20" stroke="#f107a3" stroke-width="1.2" opacity=".85" filter="url(#gl)"/>
-  <!-- рукоять -->
-  <rect x="143" y="240" width="14" height="24" rx="4" fill="#14142a" stroke="#0a0a16" stroke-width="1.6"/>
-  <path d="M145 246 h10 M145 252 h10 M145 258 h10" stroke="#00f2fe" stroke-width="1" opacity=".55"/>
-  <circle cx="150" cy="266" r="3" fill="#f107a3" filter="url(#gl)"/>
+  <rect x="196" y="234" width="24" height="4" rx="2" fill="#20203a" stroke="#0b0b16" stroke-width="1.2"/>
+  <!-- клинок вниз -->
+  <path d="M204 238 L212 238 L210 290 L208 298 L206 298 L204 290 Z" fill="url(#wk-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <!-- светящаяся кромка -->
+  <path d="M208 240 V294" stroke="#00f2fe" stroke-width="1.6" filter="url(#wk-g)"/>
+  <!-- навершие -->
+  <circle cx="208" cy="212" r="3" fill="#f107a3" filter="url(#wk-g)"/>
 </svg>
