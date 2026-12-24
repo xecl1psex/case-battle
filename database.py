@@ -19,23 +19,19 @@ def get_connection():
         raise ValueError("Переменная окружения DATABASE_URL не задана!")
     return psycopg2.connect(DATABASE_URL)
 
-# ===== БЕЗОПАСНОСТЬ: bcrypt =====
+# ===== БЕЗОПАСНОСТЬ =====
 
 def hash_password(password):
-    """Хеширует пароль через werkzeug (pbkdf2/scrypt с солью)."""
     return generate_password_hash(str(password).strip())
 
 def is_werkzeug_hash(stored_hash):
-    """Распознаёт ЛЮБОЙ werkzeug-формат: pbkdf2, scrypt, argon2."""
     if not stored_hash:
         return False
-    # Старый sha256 = ровно 64 hex-символа, без ':'
     if len(stored_hash) == 64 and ':' not in stored_hash:
         return False
     return True
 
 def verify_password(stored_hash, password):
-    """Проверяет пароль: werkzeug (scrypt/pbkdf2) + legacy sha256."""
     password = str(password).strip()
     if is_werkzeug_hash(stored_hash):
         try:
@@ -46,6 +42,44 @@ def verify_password(stored_hash, password):
 
 def needs_rehash(stored_hash):
     return not is_werkzeug_hash(stored_hash)
+
+# ===== УРОВНИ / XP =====
+
+def level_of(xp):
+    """level = floor(sqrt(xp/100)) + 1"""
+    xp = max(0, int(xp or 0))
+    return int((xp / 100.0) ** 0.5) + 1
+
+def xp_bounds(level):
+    """XP-границы уровня: [start, next)"""
+    start = 100 * (level - 1) ** 2
+    nxt = 100 * level ** 2
+    return start, nxt
+
+def level_info(xp):
+    xp = max(0, int(xp or 0))
+    lvl = level_of(xp)
+    start, nxt = xp_bounds(lvl)
+    span = max(1, nxt - start)
+    into = xp - start
+    return {
+        "xp": xp,
+        "level": lvl,
+        "into": into,
+        "span": span,
+        "next": nxt,
+        "progress": round(min(100.0, into / span * 100.0), 1),
+        "to_next": max(0, nxt - xp),
+    }
+
+def add_xp(user_id, amount):
+    if not amount:
+        return
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute("UPDATE users SET xp = COALESCE(xp,0) + %s WHERE id = %s", (int(amount), user_id))
+    conn.commit()
+    conn.close()
 
 # ===== ИНИЦИАЛИЗАЦИЯ БД =====
 
@@ -60,6 +94,7 @@ def init_db():
         display_name TEXT,
         last_seen DOUBLE PRECISION DEFAULT 0,
         balance DOUBLE PRECISION DEFAULT 1000,
+        xp INTEGER DEFAULT 0,
         total_spent DOUBLE PRECISION DEFAULT 0,
         total_won DOUBLE PRECISION DEFAULT 0,
         spent_cases DOUBLE PRECISION DEFAULT 0,
@@ -88,6 +123,7 @@ def init_db():
         days_played INTEGER DEFAULT 0,
         last_login_date TEXT
     )''')
+    c.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS xp INTEGER DEFAULT 0")
 
     c.execute('''CREATE TABLE IF NOT EXISTS inventory (
         id SERIAL PRIMARY KEY,
@@ -156,7 +192,6 @@ def init_db():
         dropped_at DOUBLE PRECISION DEFAULT 0,
         UNIQUE (battle_id, round, user_id)
     )''')
-    # Миграция для старых БД: колонка времени дропа (нужна для grace-периода лент)
     c.execute("ALTER TABLE battle_drops ADD COLUMN IF NOT EXISTS dropped_at DOUBLE PRECISION DEFAULT 0")
 
     conn.commit()
@@ -251,19 +286,16 @@ def register_user(username, password, display_name):
     username = str(username).strip()
     password = str(password).strip()
     display_name = str(display_name).strip()
-
     if len(password) < 6:
         return {"success": False, "message": "Пароль должен быть не короче 6 символов!"}
     if len(username) < 3:
         return {"success": False, "message": "Логин должен быть не короче 3 символов!"}
     if not display_name:
         return {"success": False, "message": "Введите отображаемый ник!"}
-
     conn = get_connection()
     c = conn.cursor()
     try:
         hashed = hash_password(password)
-        print(f"✅ Регистрация: {username} -> хеш {hashed[:30]}...")
         c.execute("""INSERT INTO users (username, password_hash, display_name, balance)
                      VALUES (%s, %s, %s, %s) RETURNING id""",
                   (username, hashed, display_name, 1000))
@@ -275,7 +307,6 @@ def register_user(username, password, display_name):
         return {"success": False, "message": "Этот логин уже занят!"}
     except Exception as e:
         conn.rollback()
-        print(f"❌ Ошибка регистрации: {e}")
         return {"success": False, "message": f"Ошибка: {str(e)}"}
     finally:
         conn.close()
@@ -283,32 +314,21 @@ def register_user(username, password, display_name):
 def login_user(username, password):
     username = str(username).strip()
     password = str(password).strip()
-
     conn = get_connection()
     c = conn.cursor()
     c.execute("SELECT id, password_hash, balance, display_name FROM users WHERE username = %s", (username,))
     user = c.fetchone()
-
     if not user:
         conn.close()
-        print(f"❌ Пользователь '{username}' не найден")
         return {"success": False, "message": "Неверный логин или пароль!"}
-
     user_id, stored_hash, balance, display_name = user
-
-    ok = verify_password(stored_hash, password)
-    if not ok:
+    if not verify_password(stored_hash, password):
         conn.close()
         return {"success": False, "message": "Неверный логин или пароль!"}
-
-    # Миграция: если старый хеш — пересчитываем
     if needs_rehash(stored_hash):
-        new_hash = hash_password(password)
-        c.execute("UPDATE users SET password_hash = %s WHERE id = %s", (new_hash, user_id))
+        c.execute("UPDATE users SET password_hash = %s WHERE id = %s", (hash_password(password), user_id))
         conn.commit()
-
     conn.close()
-    print(f"✅ Успешный вход: {username} (id={user_id})")
     return {"success": True, "user_id": user_id, "balance": balance, "display_name": display_name}
 
 # ===== ПОЛЬЗОВАТЕЛЬ =====
@@ -318,7 +338,8 @@ def get_user_data(user_id):
     c = conn.cursor()
     c.execute('''SELECT balance, total_spent, total_won, cases_opened, display_name, last_seen,
                  total_upgrades, total_contracts,
-                 spent_cases, won_cases, spent_upgrades, won_upgrades, spent_contracts, won_contracts
+                 spent_cases, won_cases, spent_upgrades, won_upgrades, spent_contracts, won_contracts,
+                 COALESCE(xp,0)
                  FROM users WHERE id = %s''', (user_id,))
     data = c.fetchone()
     conn.close()
@@ -329,7 +350,8 @@ def get_user_data(user_id):
         "display_name": data[4], "last_seen": data[5], "upgrades": data[6], "contracts": data[7],
         "spent_cases": data[8], "won_cases": data[9],
         "spent_upgrades": data[10], "won_upgrades": data[11],
-        "spent_contracts": data[12], "won_contracts": data[13]
+        "spent_contracts": data[12], "won_contracts": data[13],
+        "xp": data[14]
     }
 
 def update_balance(user_id, amount):
@@ -544,21 +566,19 @@ def check_and_unlock_achievement(user_id, achievement_code, current_progress):
         if not row:
             return False
         ach_id, requirement, reward = row
-
         c.execute("SELECT 1 FROM user_achievements WHERE user_id=%s AND achievement_id=%s", (user_id, ach_id))
         if c.fetchone():
             return False
-
         c.execute("""INSERT INTO user_achievements (user_id, achievement_id, progress, unlocked_at)
                      VALUES (%s,%s,%s,%s)
                      ON CONFLICT (user_id, achievement_id) DO UPDATE SET progress = %s""",
                   (user_id, ach_id, current_progress, None, current_progress))
-
         if current_progress >= requirement:
             c.execute("UPDATE user_achievements SET unlocked_at = %s WHERE user_id=%s AND achievement_id=%s",
                       (time.time(), user_id, ach_id))
-            if reward > 0:
-                c.execute("UPDATE users SET balance = balance + %s WHERE id = %s", (reward, user_id))
+            # награда деньгами + XP за ачивку
+            c.execute("UPDATE users SET balance = balance + %s, xp = COALESCE(xp,0) + 100 WHERE id = %s",
+                      (reward, user_id))
             conn.commit()
             return True
         else:
@@ -607,7 +627,6 @@ def run_achievement_checks(user_id, event_type, event_data):
             check_and_unlock_achievement(user_id, 'case_manic', user['opened'])
             check_and_unlock_achievement(user_id, 'case_legend', user['opened'])
             check_and_unlock_achievement(user_id, 'big_spender', int(user['spent_cases'] or 0))
-
             rarity = event_data.get('rarity')
             rarity_map = {
                 'uncommon': 'uncommon_luck', 'rare': 'rare_find', 'epic': 'epic_moment',
@@ -616,13 +635,11 @@ def run_achievement_checks(user_id, event_type, event_data):
             if rarity in rarity_map:
                 if check_and_unlock_achievement(user_id, rarity_map[rarity], 1):
                     unlocked_new.append(rarity_map[rarity])
-
             item_price = event_data.get('item_price', 0)
             case_price = event_data.get('case_price', 1)
             if item_price >= case_price * 100:
                 if check_and_unlock_achievement(user_id, 'jackpot', 1):
                     unlocked_new.append('jackpot')
-
             if item_price > case_price:
                 c.execute("UPDATE users SET current_win_streak = current_win_streak + 1 WHERE id = %s", (user_id,))
             else:
@@ -688,6 +705,7 @@ def run_achievement_checks(user_id, event_type, event_data):
                 cbw += 1
                 if cbw > bbs:
                     bbs = cbw
+                c.execute("UPDATE users SET xp = COALESCE(xp,0) + 50 WHERE id = %s", (user_id,))
             else:
                 bl += 1
                 cbw = 0
@@ -859,7 +877,7 @@ def start_battle(battle_id, entry_fee):
         uids = [r[0] for r in c.fetchall()]
         if len(uids) < 2:
             return {"success": False, "message": "Нужно минимум 2 игрока"}
-        humans = [u for u in uids if u > 0]   # боты (id < 0) взнос не платят
+        humans = [u for u in uids if u > 0]
         if humans:
             c.execute("SELECT id FROM users WHERE id = ANY(%s) FOR UPDATE", (humans,))
         c.execute("""UPDATE battles SET status='active', current_round=1, round_started_at=%s
@@ -892,7 +910,6 @@ def record_battle_drop(battle_id, rnd, user_id, item):
         conn.close()
 
 def get_last_drop_time(battle_id, rnd):
-    """Время последнего дропа в раунде — для grace-периода перед резолвом."""
     conn = get_connection()
     c = conn.cursor()
     c.execute("SELECT MAX(dropped_at) FROM battle_drops WHERE battle_id=%s AND round=%s", (battle_id, rnd))
