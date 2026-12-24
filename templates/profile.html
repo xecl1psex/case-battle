@@ -33,21 +33,8 @@
     .stage-char { position: relative; height: 430px; animation: breathe var(--idle) ease-in-out infinite; }
     @keyframes breathe { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
     .char-stack { position: absolute; inset: 0; transform: scaleX(var(--flip)) scale(var(--scale)); transform-origin: 50% 100%; transition: transform .5s cubic-bezier(.34,1.4,.4,1); filter: drop-shadow(0 0 var(--glow) var(--aura)); }
-
-    /* Слои: якорная геометрия + явные z-index + контраст поверх базы */
-    .char-stack img, .char-reflection .ref-inner img {
-      position: absolute; pointer-events: none; object-fit: contain;
-    }
-    .char-base { left: 0; top: 0; width: 100%; height: 100%; z-index: 1; }
-    #char-torso    { left: 15%; top: 10%; width: 70%; height: 34%; z-index: 2; }
-    #char-legs     { left: 22%; top: 48%; width: 56%; height: 42%; z-index: 2; }
-    #char-gloves   { left: 6%;  top: 44%; width: 30%; height: 15%; z-index: 3; }
-    #char-weapon   { left: 24%; top: 44%; width: 66%; height: 18%; z-index: 4; transform: rotate(-10deg); }
-    #char-headgear { left: 27%; top: -2%; width: 46%; height: 17%; z-index: 5; }
-    #char-torso, #char-legs, #char-gloves, #char-weapon, #char-headgear {
-      filter: saturate(1.35) brightness(1.18) drop-shadow(0 0 6px rgba(0, 242, 254, 0.35));
-    }
-
+    .char-stack img, .char-reflection .ref-inner img { position: absolute; pointer-events: none; object-fit: contain; }
+    .char-base { left: 0; top: 0; width: 100%; height: 100%; }
     .char-reflection { height: 120px; overflow: hidden; pointer-events: none; opacity: var(--refl-op); filter: blur(var(--refl-blur)); -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.65), transparent 85%); mask-image: linear-gradient(to bottom, rgba(0,0,0,.65), transparent 85%); }
     .char-reflection .ref-inner { height: 430px; position: relative; transform-origin: top center; transition: transform .5s cubic-bezier(.34,1.4,.4,1); transform: translateY(calc(430px * var(--scale))) scaleY(-1) scaleX(var(--flip)) scale(var(--scale)); }
     .stage-tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 8px; z-index: 6; }
@@ -71,10 +58,10 @@
     .sa-rand { background: var(--gradient-accent); color: #fff; }
     .sa-export { background: var(--gradient-primary); color: var(--ink-on-cyan); }
 
-    /* ===== СЛОТЫ ===== */
+    /* ===== СЛОТЫ ЭКИПИРОВКИ ===== */
     .equipped-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
     .equipped-slot { display: flex; align-items: center; gap: 12px; background: rgba(0,0,0,.3); border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 14px; }
-    .equipped-slot.filled { border-color: var(--slot-color, var(--border-glow)); }
+    .equipped-slot.filled { border-color: var(--slot-color, var(--border-glow)); box-shadow: 0 0 12px color-mix(in srgb, var(--slot-color, #00f2fe) 22%, transparent); }
     .equipped-slot.empty-slot { border-style: dashed; opacity: .6; }
     .equipped-slot.flash { animation: slotFlash .6s ease; }
     @keyframes slotFlash { 0%{box-shadow:0 0 0 rgba(0,242,254,0)} 40%{box-shadow:0 0 26px rgba(0,242,254,.55)} 100%{box-shadow:0 0 0 rgba(0,242,254,0)} }
@@ -83,6 +70,7 @@
     .equipped-slot .item-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
     .equipped-slot .grow { flex: 1; min-width: 0; }
     .unequip-btn { background: rgba(239,68,68,.15); color: var(--danger); border: 1px solid rgba(239,68,68,.4); padding: 5px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .unequip-btn:hover { background: rgba(239,68,68,.3); }
 
     /* ===== ТАБЫ ===== */
     .tabs-bar { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -278,11 +266,6 @@
             <div class="stage-char">
               <div class="char-stack" id="char-stack">
                 <img src="/static/character/body_base.svg" class="char-base" alt="">
-                <img id="char-torso" style="display:none" alt="">
-                <img id="char-legs" style="display:none" alt="">
-                <img id="char-gloves" style="display:none" alt="">
-                <img id="char-weapon" style="display:none" alt="">
-                <img id="char-headgear" style="display:none" alt="">
               </div>
             </div>
             <div class="char-reflection" id="char-reflection"><div class="ref-inner" id="ref-inner"></div></div>
@@ -769,7 +752,7 @@
     }
     function syncReflection(){ document.getElementById('ref-inner').innerHTML=document.getElementById('char-stack').innerHTML; }
 
-    /* ===== ЭКИПИРОВКА ===== */
+    /* ===== ЭКИПИРОВКА (без визуальных слоёв на теле) ===== */
     async function loadEquipped(){
       const r=await fetch('/api/get_equipped'); const d=await r.json();
       equippedFull=d.equipped||{};
@@ -777,15 +760,11 @@
       const names={weapon:'Оружие',gloves:'Перчатки',torso:'Торс',legs:'Ноги',headgear:'Голова'};
       const info=document.getElementById('equipped-info'); info.innerHTML=''; equippedIds=new Set();
       slots.forEach(slot=>{
-        const item=equippedFull[slot]; const layer=document.getElementById('char-'+slot);
+        const item=equippedFull[slot];
         if (item){
           equippedIds.add(item.id);
-          layer.src = item.image;
-          layer.style.display='block';
-          layer.style.filter='saturate(1.35) brightness(1.2) drop-shadow(0 0 8px '+(RARITY_GLOW[item.rarity]||'#00f2fe')+'99)';
           info.innerHTML+='<div class="equipped-slot filled" id="slot-row-'+slot+'" style="--slot-color:'+(RARITY_GLOW[item.rarity]||'#00f2fe')+'"><img src="'+item.image+'" alt=""><div class="grow"><div class="slot-name">'+names[slot]+'</div><div class="item-name">'+item.name+'</div></div><button class="unequip-btn" onclick="unequipItem(\''+slot+'\')">Снять</button></div>';
         } else {
-          layer.style.display='none';
           info.innerHTML+='<div class="equipped-slot empty-slot" id="slot-row-'+slot+'"><div class="grow"><div class="slot-name">'+names[slot]+'</div><div class="item-name" style="color:var(--text-muted)">＋ надень предмет</div></div></div>';
         }
       });
