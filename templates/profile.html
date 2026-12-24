@@ -843,8 +843,10 @@
           layer.style.filter='drop-shadow(0 0 8px '+(RARITY_GLOW[item.rarity]||'#00f2fe')+'99)';
           info.innerHTML+='<div class="equipped-slot filled" id="slot-row-'+slot+'" style="--slot-color:'+(RARITY_GLOW[item.rarity]||'#00f2fe')+'"><img src="'+item.image+'" alt=""><div class="grow"><div class="slot-name">'+names[slot]+'</div><div class="item-name">'+item.name+'</div></div><button class="unequip-btn" onclick="unequipItem(\''+slot+'\')">Снять</button></div>';
         } else {
-          layer.style.display='none';
+                    layer.style.display='none';
           layer.removeAttribute('src');
+          layer.dataset.fb='';
+          clearFallback(layer);
           info.innerHTML+='<div class="equipped-slot empty-slot" id="slot-row-'+slot+'"><div class="grow"><div class="slot-name">'+names[slot]+'</div><div class="item-name" style="color:var(--text-muted)">＋ надень предмет</div></div></div>';
         }
       });
