@@ -385,6 +385,7 @@ CASES = {
 }
 
 AUTO_OPEN_AFTER = 45
+SPIN_GRACE = 6.0   # секунды на анимацию лент перед завершением раунда
 
 def roll_case_drop(case_type):
     case = CASES[case_type]
@@ -1078,8 +1079,12 @@ def battle_state(code):
         rnd = b['current_round']
         missing = database.get_players_without_drop(b['id'], rnd)
         if not missing:
-            database.resolve_and_advance(b['id'], rnd, b['rounds'])
+            # Все дропы записаны — даём лентам докрутиться (grace) перед резолвом
+            last = database.get_last_drop_time(b['id'], rnd) or 0
+            if time.time() - last > SPIN_GRACE:
+                database.resolve_and_advance(b['id'], rnd, b['rounds'])
         elif time.time() - (b['round_started_at'] or 0) > AUTO_OPEN_AFTER:
+            # Авто-открытие за молчунов; резолв произойдёт на следующем поллинге после grace
             for p_uid in missing:
                 item = roll_case_drop(b['case_type'])
                 if database.record_battle_drop(b['id'], rnd, p_uid, item):
@@ -1088,7 +1093,6 @@ def battle_state(code):
                         ud = database.get_user_data(p_uid)
                         database.add_drop_feed(p_uid, ud['display_name'], item['name'], item['price'],
                                                item.get('image', ''), f"Баттл #{b['code']} (авто)")
-            database.resolve_and_advance(b['id'], rnd, b['rounds'])
     st = database.get_battle_state(b['id'])
     c = CASES[b['case_type']]
     st['case'] = {"name": c['name'], "price": c['price']}
