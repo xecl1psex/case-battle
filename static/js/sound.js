@@ -1,10 +1,10 @@
-// ===== CASEBATTLE: ЗВУК + ТЕМЫ =====
+// ===== CASEBATTLE: ЗВУК + ТЕМЫ + МОБИЛЬНЫЙ FAB-КЛАСТЕР =====
 // Звуки синтезируются Web Audio API (файлы не нужны).
 // Темы: Neon / Midnight через data-theme на <html> + localStorage.
+// На мобильных кнопки звука и темы уезжают в плавающий FAB-кластер.
 
 /* ================= ТЕМЫ ================= */
 (function themeBootstrap() {
-  // Применяем тему как можно раньше (скрипт парсится до первой отрисовки body)
   let saved = 'neon';
   try { saved = localStorage.getItem('cb_theme') || 'neon'; } catch (e) {}
   if (saved !== 'neon' && saved !== 'midnight') saved = 'neon';
@@ -12,9 +12,7 @@
 })();
 
 window.CBTheme = {
-  get() {
-    return document.documentElement.getAttribute('data-theme') || 'neon';
-  },
+  get() { return document.documentElement.getAttribute('data-theme') || 'neon'; },
   set(name) {
     if (name !== 'neon' && name !== 'midnight') name = 'neon';
     document.documentElement.setAttribute('data-theme', name);
@@ -23,9 +21,7 @@ window.CBTheme = {
     updateThemeButton();
     return name;
   },
-  toggle() {
-    return this.set(this.get() === 'neon' ? 'midnight' : 'neon');
-  }
+  toggle() { return this.set(this.get() === 'neon' ? 'midnight' : 'neon'); }
 };
 
 window.toggleTheme = function() {
@@ -50,18 +46,38 @@ function injectThemeButton() {
   btn.id = 'theme-toggle';
   btn.className = 'theme-btn';
   btn.type = 'button';
-  // базовые стили на случай, если main.css ещё не обновлён
   btn.style.cssText = 'margin-left:auto;background:transparent;border:1px solid rgba(100,100,150,0.2);' +
     'color:#94a3b8;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:16px;line-height:1;';
   btn.onclick = window.toggleTheme;
   const soundBtn = document.getElementById('sound-toggle');
-  if (soundBtn) {
-    soundBtn.style.marginLeft = '8px';
-    nav.insertBefore(btn, soundBtn);
-  } else {
-    nav.appendChild(btn);
-  }
+  if (soundBtn) { soundBtn.style.marginLeft = '8px'; nav.insertBefore(btn, soundBtn); }
+  else nav.appendChild(btn);
   updateThemeButton();
+}
+
+/* ================= FAB-КЛАСТЕР (мобильные) ================= */
+function manageFab() {
+  const mq = window.matchMedia('(max-width: 768px)');
+  function apply() {
+    const theme = document.getElementById('theme-toggle');
+    const sound = document.getElementById('sound-toggle');
+    let cluster = document.getElementById('fab-cluster');
+    if (mq.matches) {
+      if (!cluster) { cluster = document.createElement('div'); cluster.id = 'fab-cluster'; document.body.appendChild(cluster); }
+      if (theme && theme.parentElement !== cluster) cluster.appendChild(theme);
+      if (sound && sound.parentElement !== cluster) cluster.appendChild(sound);
+    } else {
+      const nav = document.querySelector('.top-nav');
+      if (nav) {
+        if (theme && theme.parentElement !== nav) nav.insertBefore(theme, sound || null);
+        if (sound && sound.parentElement !== nav) nav.appendChild(sound);
+      }
+      if (cluster && !cluster.children.length) cluster.remove();
+    }
+  }
+  apply();
+  if (mq.addEventListener) mq.addEventListener('change', apply);
+  else if (mq.addListener) mq.addListener(apply);
 }
 
 /* ================= ЗВУК ================= */
@@ -81,29 +97,14 @@ class SoundSystem {
       if (!AudioContext) return;
       this.ctx = new AudioContext();
       this.initialized = true;
-    } catch (e) {
-      console.warn('Не удалось инициализировать звук:', e);
-    }
+    } catch (e) { console.warn('Не удалось инициализировать звук:', e); }
   }
 
-  resume() {
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-  }
+  resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
 
-  setMuted(muted) {
-    this.muted = muted;
-    localStorage.setItem('sound_muted', muted);
-  }
-
-  setVolume(vol) {
-    this.volume = Math.max(0, Math.min(1, vol));
-    localStorage.setItem('sound_volume', this.volume);
-  }
-
-  toggleMute() {
-    this.setMuted(!this.muted);
-    return this.muted;
-  }
+  setMuted(muted) { this.muted = muted; localStorage.setItem('sound_muted', muted); }
+  setVolume(vol) { this.volume = Math.max(0, Math.min(1, vol)); localStorage.setItem('sound_volume', this.volume); }
+  toggleMute() { this.setMuted(!this.muted); return this.muted; }
 
   playTone(freq, duration, type = 'sine', volume = 1, delay = 0) {
     if (this.muted || !this.initialized) return;
@@ -116,8 +117,7 @@ class SoundSystem {
     gain.gain.setValueAtTime(0, this.ctx.currentTime + delay);
     gain.gain.linearRampToValueAtTime(this.volume * volume, this.ctx.currentTime + delay + attack);
     gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + attack + duration);
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    osc.connect(gain); gain.connect(this.ctx.destination);
     osc.start(this.ctx.currentTime + delay);
     osc.stop(this.ctx.currentTime + delay + attack + duration + 0.01);
   }
@@ -132,20 +132,14 @@ class SoundSystem {
     const noise = this.ctx.createBufferSource();
     noise.buffer = buffer;
     const filter = this.ctx.createBiquadFilter();
-    filter.type = filterType;
-    filter.frequency.value = filterFreq;
-    filter.Q.value = 1;
+    filter.type = filterType; filter.frequency.value = filterFreq; filter.Q.value = 1;
     const gain = this.ctx.createGain();
     gain.gain.setValueAtTime(this.volume * volume, this.ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.ctx.destination);
-    noise.start();
-    noise.stop(this.ctx.currentTime + duration);
+    noise.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+    noise.start(); noise.stop(this.ctx.currentTime + duration);
   }
 
-  // Тик рулетки с дросселем от «пулемёта»
   tick(minGap = 55) {
     const now = (typeof performance !== 'undefined') ? performance.now() : Date.now();
     if (this._lastTick && now - this._lastTick < minGap) return;
@@ -178,15 +172,8 @@ class SoundSystem {
     this.playTone(1568, 0.12, 'sine', 0.3, 0.16);
   }
 
-  equip() {
-    this.playTone(1500, 0.04, 'square', 0.3, 0);
-    this.playTone(2000, 0.04, 'square', 0.3, 0.05);
-  }
-
-  unequip() {
-    this.playTone(800, 0.08, 'triangle', 0.25);
-    this.playTone(600, 0.08, 'triangle', 0.2, 0.06);
-  }
+  equip() { this.playTone(1500, 0.04, 'square', 0.3, 0); this.playTone(2000, 0.04, 'square', 0.3, 0.05); }
+  unequip() { this.playTone(800, 0.08, 'triangle', 0.25); this.playTone(600, 0.08, 'triangle', 0.2, 0.06); }
 
   battleStart() {
     if (this.muted || !this.initialized) return;
@@ -202,9 +189,7 @@ class SoundSystem {
     osc.start(); osc.stop(this.ctx.currentTime + 0.6);
   }
 
-  battleWin() {
-    [392, 523.25, 659.25, 783.99, 1046.50].forEach((f, i) => this.playTone(f, 0.35, 'triangle', 0.45, i * 0.12));
-  }
+  battleWin() { [392, 523.25, 659.25, 783.99, 1046.50].forEach((f, i) => this.playTone(f, 0.35, 'triangle', 0.45, i * 0.12)); }
 
   battleLose() {
     if (this.muted || !this.initialized) return;
@@ -221,28 +206,13 @@ class SoundSystem {
   }
 
   click() { this.playTone(1000, 0.03, 'square', 0.2); }
-
-  error() {
-    this.playTone(200, 0.12, 'sawtooth', 0.3);
-    this.playTone(150, 0.12, 'sawtooth', 0.25, 0.1);
-  }
-
+  error() { this.playTone(200, 0.12, 'sawtooth', 0.3); this.playTone(150, 0.12, 'sawtooth', 0.25, 0.1); }
   achievement() {
     [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => this.playTone(f, 0.3, 'triangle', 0.4, i * 0.1));
     this.playNoise(0.2, 0.15, 3000, 'highpass');
   }
-
-  deposit() {
-    this.playTone(880, 0.1, 'sine', 0.35, 0);
-    this.playTone(1108.73, 0.15, 'sine', 0.35, 0.08);
-  }
-
-  dailyReward() {
-    this.playTone(659.25, 0.15, 'sine', 0.3, 0);
-    this.playTone(783.99, 0.15, 'sine', 0.3, 0.1);
-    this.playTone(987.77, 0.2, 'sine', 0.35, 0.2);
-  }
-
+  deposit() { this.playTone(880, 0.1, 'sine', 0.35, 0); this.playTone(1108.73, 0.15, 'sine', 0.35, 0.08); }
+  dailyReward() { this.playTone(659.25, 0.15, 'sine', 0.3, 0); this.playTone(783.99, 0.15, 'sine', 0.3, 0.1); this.playTone(987.77, 0.2, 'sine', 0.35, 0.2); }
   levelUp() {
     [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((f, i) => this.playTone(f, 0.25, 'triangle', 0.4, i * 0.09));
     this.playNoise(0.25, 0.18, 2500, 'highpass');
@@ -261,6 +231,21 @@ const initSound = () => {
 document.addEventListener('click', initSound);
 document.addEventListener('keydown', initSound);
 document.addEventListener('touchstart', initSound);
+
+/* Экономия батареи: suspend контекста когда вкладка скрыта */
+document.addEventListener('visibilitychange', () => {
+  if (!window.sound || !window.sound.ctx) return;
+  if (document.hidden) window.sound.ctx.suspend();
+  else window.sound.ctx.resume();
+});
+
+/* ================= ГОРЯЧИЕ КЛАВИШИ ================= */
+document.addEventListener('keydown', (e) => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'm' || e.key === 'M' || e.key === 'ь') window.toggleSound();
+  if (e.key === 't' || e.key === 'T' || e.key === 'е') window.toggleTheme();
+});
 
 /* ================= ГЛОБАЛЬНЫЕ УТИЛИТЫ ================= */
 window.toggleSound = function() {
@@ -282,11 +267,12 @@ window.adjustVolume = function(step = 0.25) {
   return clamped;
 };
 
-/* ================= КНОПКА ТЕМЫ В НАВБАРЕ (все страницы) ================= */
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', injectThemeButton);
-} else {
+/* ================= СТАРТ ================= */
+function boot() {
   injectThemeButton();
+  manageFab();
 }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
 
-console.log('🔊 SoundSystem + 🎨 CBTheme загружены.');
+console.log('🔊 SoundSystem + 🎨 CBTheme + 📱 FAB загружены. Клавиши: M — звук, T — тема.');
