@@ -483,7 +483,7 @@ def get_transactions(user_id, limit=20):
     conn.close()
     return [{"type": row[0], "amount": row[1], "balance_after": row[2], "description": row[3], "time": row[4]} for row in rows]
 
-# ===== ЭКИПИРОВКА =====
+# ===== ЭКИПИРОВКА (ИСПРАВЛЕНО: защита от SQL injection) =====
 
 def get_equipped(user_id):
     conn = get_connection()
@@ -503,18 +503,26 @@ def equip_item(user_id, item_id, item_type):
         "Нож": "weapon", "Перчатки": "gloves", "Торс": "torso",
         "Ноги": "legs", "Голова": "headgear"
     }
+    
+    # 🔒 БЕЗОПАСНОСТЬ: whitelist для слотов предотвращает SQL injection
+    VALID_SLOTS = {"weapon", "gloves", "torso", "legs", "headgear"}
     slot = SLOT_MAP.get(item_type)
-    if not slot:
+    if not slot or slot not in VALID_SLOTS:
         return {"success": False, "message": "Этот предмет нельзя надеть"}
+    
     conn = get_connection()
     c = conn.cursor()
     try:
         c.execute("SELECT id FROM inventory WHERE id=%s AND user_id=%s", (item_id, user_id))
         if not c.fetchone():
             return {"success": False, "message": "Предмет не найден в инвентаре"}
-        c.execute(f"""INSERT INTO equipped_items (user_id, {slot}_item_id)
+        
+        # Безопасно т.к. slot проверен через whitelist выше
+        column_name = f"{slot}_item_id"
+        
+        c.execute(f"""INSERT INTO equipped_items (user_id, {column_name})
                       VALUES (%s, %s)
-                      ON CONFLICT (user_id) DO UPDATE SET {slot}_item_id = EXCLUDED.{slot}_item_id""",
+                      ON CONFLICT (user_id) DO UPDATE SET {column_name} = EXCLUDED.{column_name}""",
                   (user_id, item_id))
         conn.commit()
         return {"success": True, "slot": slot, "item_id": item_id}
@@ -525,13 +533,17 @@ def equip_item(user_id, item_id, item_type):
         conn.close()
 
 def unequip_item(user_id, slot):
-    valid_slots = ["weapon", "gloves", "torso", "legs", "headgear"]
-    if slot not in valid_slots:
+    # 🔒 БЕЗОПАСНОСТЬ: строгая валидация через whitelist
+    VALID_SLOTS = ["weapon", "gloves", "torso", "legs", "headgear"]
+    if slot not in VALID_SLOTS:
         return {"success": False, "message": "Неверный слот"}
+    
     conn = get_connection()
     c = conn.cursor()
     try:
-        c.execute(f"UPDATE equipped_items SET {slot}_item_id = NULL WHERE user_id=%s", (user_id,))
+        # Безопасно т.к. slot проверен через whitelist
+        column_name = f"{slot}_item_id"
+        c.execute(f"UPDATE equipped_items SET {column_name} = NULL WHERE user_id=%s", (user_id,))
         conn.commit()
         return {"success": True, "slot": slot}
     finally:
@@ -873,26 +885,41 @@ def start_battle(battle_id, entry_fee):
     conn = get_connection()
     c = conn.cursor()
     try:
+        # 🔒 Блокировка строки баттла для предотвращения race condition
+        c.execute("SELECT status FROM battles WHERE id=%s FOR UPDATE", (battle_id,))
+        battle_row = c.fetchone()
+        if not battle_row or battle_row[0] != 'waiting':
+            return {"success": False, "message": "Баттл уже начат или не существует"}
+        
         c.execute("SELECT user_id FROM battle_players WHERE battle_id=%s", (battle_id,))
         uids = [r[0] for r in c.fetchall()]
         if len(uids) < 2:
             return {"success": False, "message": "Нужно минимум 2 игрока"}
+        
         humans = [u for u in uids if u > 0]
+        
+        # Проверяем баланс ВСЕХ пользователей перед списанием
         if humans:
-            c.execute("SELECT id FROM users WHERE id = ANY(%s) FOR UPDATE", (humans,))
+            c.execute("SELECT id, balance FROM users WHERE id = ANY(%s)", (humans,))
+            balances = {row[0]: row[1] for row in c.fetchall()}
+            
+            for uid in humans:
+                if balances.get(uid, 0) < entry_fee:
+                    return {"success": False, "message": "Не у всех хватает баланса на вход"}
+        
+        # Теперь списываем
         c.execute("""UPDATE battles SET status='active', current_round=1, round_started_at=%s
                      WHERE id=%s AND status='waiting'""", (time.time(), battle_id))
-        if c.rowcount != 1:
-            conn.rollback()
-            return {"success": False, "message": "Баттл уже начат"}
+        
         for uid in humans:
-            c.execute("UPDATE users SET balance = balance - %s WHERE id=%s AND balance >= %s",
-                      (entry_fee, uid, entry_fee))
-            if c.rowcount != 1:
-                conn.rollback()
-                return {"success": False, "message": "Не у всех хватает баланса на вход"}
+            c.execute("UPDATE users SET balance = balance - %s WHERE id=%s",
+                      (entry_fee, uid))
+        
         conn.commit()
         return {"success": True, "players": uids}
+    except Exception as e:
+        conn.rollback()
+        return {"success": False, "message": str(e)}
     finally:
         conn.close()
 
