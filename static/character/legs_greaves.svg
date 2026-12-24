@@ -7,19 +7,19 @@
       <feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-  <!-- ремень опущен на таз базы -->
-  <rect x="118" y="226" width="64" height="14" rx="3" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
-  <rect x="145" y="229" width="10" height="8" rx="2" fill="#00f2fe" filter="url(#lg-g)"/>
-  <!-- бёдра -->
-  <rect x="122" y="242" width="24" height="62" rx="4" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
-  <rect x="154" y="242" width="24" height="62" rx="4" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
-  <path d="M134 248 V298 M166 248 V298" stroke="#00f2fe" stroke-width="1" opacity=".65"/>
-  <!-- колени -->
-  <circle cx="136" cy="310" r="8" fill="#20203a" stroke="#0b0b16" stroke-width="1.4"/>
-  <circle cx="164" cy="310" r="8" fill="#20203a" stroke="#0b0b16" stroke-width="1.4"/>
-  <path d="M130 306a8 8 0 0 1 12 0 M158 306a8 8 0 0 1 12 0" fill="none" stroke="#00f2fe" stroke-width="1.4" filter="url(#lg-g)"/>
-  <!-- голени (стопы базы остаются открыты) -->
-  <rect x="126" y="316" width="20" height="56" rx="4" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
-  <rect x="154" y="316" width="20" height="56" rx="4" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
-  <path d="M130 324h12 M130 332h12 M158 324h12 M158 332h12" stroke="#f107a3" stroke-width="1" opacity=".7"/>
+  <!-- ремень по тазу базы -->
+  <rect x="114" y="234" width="72" height="16" rx="4" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <rect x="143" y="238" width="14" height="10" rx="2" fill="#00f2fe" filter="url(#lg-g)"/>
+  <!-- бёдра длиннее и шире -->
+  <rect x="120" y="250" width="28" height="68" rx="5" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <rect x="152" y="250" width="28" height="68" rx="5" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <path d="M134 258 V312 M166 258 V312" stroke="#00f2fe" stroke-width="1.2" opacity=".7"/>
+  <!-- колени ниже -->
+  <circle cx="134" cy="318" r="10" fill="#20203a" stroke="#0b0b16" stroke-width="1.5"/>
+  <circle cx="166" cy="318" r="10" fill="#20203a" stroke="#0b0b16" stroke-width="1.5"/>
+  <path d="M128 314a10 10 0 0 1 12 0 M160 314a10 10 0 0 1 12 0" fill="none" stroke="#00f2fe" stroke-width="1.5" filter="url(#lg-g)"/>
+  <!-- голени длиннее, стопы базы открыты -->
+  <rect x="124" y="324" width="24" height="58" rx="5" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <rect x="152" y="324" width="24" height="58" rx="5" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <path d="M128 334h16 M128 344h16 M156 334h16 M156 344h16" stroke="#f107a3" stroke-width="1.2" opacity=".7"/>
 </svg>
