@@ -7,19 +7,19 @@
       <feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-  <!-- ремень на тазу базы -->
-  <rect x="114" y="222" width="72" height="16" rx="4" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
-  <rect x="143" y="225" width="14" height="10" rx="2" fill="#00f2fe" filter="url(#lg-g)"/>
+  <!-- ремень на тазу базы (y=242) -->
+  <rect x="114" y="242" width="72" height="16" rx="4" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <rect x="143" y="245" width="14" height="10" rx="2" fill="#00f2fe" filter="url(#lg-g)"/>
   <!-- бёдра -->
-  <rect x="120" y="236" width="28" height="68" rx="5" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
-  <rect x="152" y="236" width="28" height="68" rx="5" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
-  <path d="M134 244 V300 M166 244 V300" stroke="#00f2fe" stroke-width="1.2" opacity=".7"/>
+  <rect x="120" y="256" width="28" height="68" rx="5" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <rect x="152" y="256" width="28" height="68" rx="5" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <path d="M134 264 V320 M166 264 V320" stroke="#00f2fe" stroke-width="1.2" opacity=".7"/>
   <!-- колени -->
-  <circle cx="134" cy="304" r="10" fill="#20203a" stroke="#0b0b16" stroke-width="1.5"/>
-  <circle cx="166" cy="304" r="10" fill="#20203a" stroke="#0b0b16" stroke-width="1.5"/>
-  <path d="M128 300a10 10 0 0 1 12 0 M160 300a10 10 0 0 1 12 0" fill="none" stroke="#00f2fe" stroke-width="1.5" filter="url(#lg-g)"/>
+  <circle cx="134" cy="324" r="10" fill="#20203a" stroke="#0b0b16" stroke-width="1.5"/>
+  <circle cx="166" cy="324" r="10" fill="#20203a" stroke="#0b0b16" stroke-width="1.5"/>
+  <path d="M128 320a10 10 0 0 1 12 0 M160 320a10 10 0 0 1 12 0" fill="none" stroke="#00f2fe" stroke-width="1.5" filter="url(#lg-g)"/>
   <!-- голени, стопы базы открыты -->
-  <rect x="124" y="312" width="24" height="60" rx="5" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
-  <rect x="152" y="312" width="24" height="60" rx="5" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
-  <path d="M128 322h16 M128 332h16 M156 322h16 M156 332h16" stroke="#f107a3" stroke-width="1.2" opacity=".7"/>
+  <rect x="124" y="332" width="24" height="60" rx="5" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <rect x="152" y="332" width="24" height="60" rx="5" fill="url(#lg-m)" stroke="#0b0b16" stroke-width="1.5"/>
+  <path d="M128 342h16 M128 352h16 M156 342h16 M156 352h16" stroke="#f107a3" stroke-width="1.2" opacity=".7"/>
 </svg>
