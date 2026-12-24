@@ -5,6 +5,7 @@ import urllib.parse
 import random
 import os
 import time
+import secrets
 
 def install_and_import(package):
     try:
@@ -21,11 +22,18 @@ import database
 
 app = Flask(__name__)
 
+# 🔒 БЕЗОПАСНОСТЬ: улучшенная генерация secret_key
 secret_key = os.environ.get('SECRET_KEY')
-if not secret_key and os.environ.get('RENDER', '').lower() == 'true':
-    print("❌ CRITICAL: SECRET_KEY не задан на продакшене!", file=sys.stderr)
-    sys.exit(1)
-app.secret_key = secret_key or 'dev_fallback_key_only_for_local'
+if not secret_key:
+    if os.environ.get('RENDER', '').lower() == 'true':
+        print("❌ CRITICAL: SECRET_KEY не задан на продакшене!", file=sys.stderr)
+        sys.exit(1)
+    else:
+        # Для локальной разработки генерируем случайный ключ
+        app.secret_key = secrets.token_hex(32)
+        print("⚠️ Используем сгенерированный SECRET_KEY для локальной разработки")
+else:
+    app.secret_key = secret_key
 
 def format_thousands(value):
     try:
@@ -88,6 +96,33 @@ def check_rate_limit(user_id, action, max_requests=30, window_seconds=60):
         return False
     session[key].append(now)
     return True
+
+# 🔒 БЕЗОПАСНОСТЬ: Rate limiting для авторизации
+AUTH_RATE_LIMIT = {}
+AUTH_MAX_ATTEMPTS = 5
+AUTH_WINDOW = 300  # 5 минут
+
+def check_auth_rate_limit(ip_address):
+    now = time.time()
+    if ip_address not in AUTH_RATE_LIMIT:
+        AUTH_RATE_LIMIT[ip_address] = []
+    
+    # Очищаем старые попытки
+    AUTH_RATE_LIMIT[ip_address] = [t for t in AUTH_RATE_LIMIT[ip_address] if now - t < AUTH_WINDOW]
+    
+    if len(AUTH_RATE_LIMIT[ip_address]) >= AUTH_MAX_ATTEMPTS:
+        return False
+    
+    AUTH_RATE_LIMIT[ip_address].append(now)
+    return True
+
+@app.before_request
+def auth_rate_limit_check():
+    # Проверяем rate limit для авторизации
+    if request.endpoint in ['login', 'register']:
+        ip = request.remote_addr
+        if not check_auth_rate_limit(ip):
+            return jsonify({"success": False, "message": "Слишком много попыток. Подождите 5 минут."}), 429
 
 @app.before_request
 def update_online_status():
@@ -441,140 +476,102 @@ def bot_tick(battle_id):
             continue
         item = roll_case_drop(meta['case_type'])
         if database.record_battle_drop(battle_id, rnd, bid, item):
-            database.add_drop_feed(bid, bname, item['name'], item['price'],
-                                   item.get('image', ''), CASES[meta['case_type']]['name'])
+            ud = database.get_user_data(abs(bid))
+            if ud:
+                database.add_item(abs(bid), item['name'], item['price'], item['rarity'], item.get('image', ''))
+                database.add_drop_feed(abs(bid), bname, item['name'], item['price'], item.get('image', ''), f"Баттл #{meta['code']} (бот)")
 
-# ===== СТРАНИЦЫ =====
+# ===== РОУТЫ =====
+
 @app.route('/')
 def index():
     if 'user_id' not in session:
         return redirect(url_for('login_page'))
     user_data = database.get_user_data(session['user_id'])
     if not user_data:
+        session.clear()
         return redirect(url_for('login_page'))
-    return render_template('index.html', balance=user_data['balance'], feed=database.get_drop_feed(15),
-                           now=time.time(), online_users=database.get_online_users(),
-                           display_name=user_data['display_name'], page='home',
-                           lvl=database.level_info(user_data['xp']))
-
-@app.route('/login', methods=['GET', 'POST'])
-def login_page():
-    if request.method == 'POST':
-        result = database.login_user(request.form.get('username'), request.form.get('password'))
-        if result['success']:
-            session['user_id'] = result['user_id']
-            return redirect(url_for('index'))
-        return render_template('login.html', error=result['message'])
-    return render_template('login.html', error=None, page='login')
-
-@app.route('/register', methods=['POST'])
-def register_page():
-    result = database.register_user(request.form.get('username'), request.form.get('password'), request.form.get('display_name'))
-    if result['success']:
-        session['user_id'] = result['user_id']
-        return redirect(url_for('index'))
-    return render_template('login.html', error=result['message'], page='login')
-
-@app.route('/logout')
-def logout():
-    session.clear()
-    return redirect(url_for('login_page'))
+    return render_template('index.html', balance=user_data['balance'], display_name=user_data['display_name'],
+                           feed=database.get_drop_feed(15), now=time.time(), online_users=database.get_online_users(),
+                           page='home')
 
 @app.route('/cases')
 def cases():
     if 'user_id' not in session:
         return redirect(url_for('login_page'))
     user_data = database.get_user_data(session['user_id'])
-    if not user_data:
-        return redirect(url_for('login_page'))
-    return render_template('cases.html', cases=CASES, balance=user_data['balance'], feed=database.get_drop_feed(15),
-                           now=time.time(), online_users=database.get_online_users(), page='cases')
+    return render_template('cases.html', balance=user_data['balance'], display_name=user_data['display_name'],
+                           cases=CASES, feed=database.get_drop_feed(15), now=time.time(),
+                           online_users=database.get_online_users(), page='cases')
 
-@app.route('/case/<case_type>')
-def case_page(case_type):
+@app.route('/inventory')
+def inventory():
     if 'user_id' not in session:
         return redirect(url_for('login_page'))
-    case = CASES.get(case_type)
-    if not case:
-        return "Кейс не найден", 404
     user_data = database.get_user_data(session['user_id'])
-    if not user_data:
-        return redirect(url_for('login_page'))
-    return render_template('case_page.html', case=case, case_type=case_type, balance=user_data['balance'],
-                           RARITY_COLORS=RARITY_COLORS, RARITY_NAMES=RARITY_NAMES, feed=database.get_drop_feed(15),
-                           now=time.time(), online_users=database.get_online_users(), page='cases')
+    items = database.get_inventory(session['user_id'])
+    equipped = database.get_equipped_items_full(session['user_id'])
+    return render_template('inventory.html', balance=user_data['balance'], display_name=user_data['display_name'],
+                           items=items, equipped=equipped, feed=database.get_drop_feed(15), now=time.time(),
+                           online_users=database.get_online_users(), page='inventory')
 
 @app.route('/upgrade')
 def upgrade():
     if 'user_id' not in session:
         return redirect(url_for('login_page'))
     user_data = database.get_user_data(session['user_id'])
-    if not user_data:
-        return redirect(url_for('login_page'))
-    return render_template('upgrade.html', inventory=database.get_inventory(session['user_id']), all_skins=ALL_ITEMS,
-                           balance=user_data['balance'], RARITY_COLORS=RARITY_COLORS, RARITY_NAMES=RARITY_NAMES,
-                           feed=database.get_drop_feed(15), now=time.time(), online_users=database.get_online_users(), page='upgrade')
+    items = database.get_inventory(session['user_id'])
+    return render_template('upgrade.html', balance=user_data['balance'], display_name=user_data['display_name'],
+                           items=items, all_items=ALL_ITEMS, feed=database.get_drop_feed(15), now=time.time(),
+                           online_users=database.get_online_users(), page='upgrade')
 
 @app.route('/contracts')
 def contracts():
     if 'user_id' not in session:
         return redirect(url_for('login_page'))
     user_data = database.get_user_data(session['user_id'])
-    if not user_data:
+    items = database.get_inventory(session['user_id'])
+    return render_template('contracts.html', balance=user_data['balance'], display_name=user_data['display_name'],
+                           items=items, feed=database.get_drop_feed(15), now=time.time(),
+                           online_users=database.get_online_users(), page='contracts')
+
+@app.route('/battles')
+def battles():
+    if 'user_id' not in session:
         return redirect(url_for('login_page'))
-    return render_template('contracts.html', inventory=database.get_inventory(session['user_id']), all_skins=ALL_ITEMS,
-                           balance=user_data['balance'], RARITY_COLORS=RARITY_COLORS, RARITY_NAMES=RARITY_NAMES,
-                           feed=database.get_drop_feed(15), now=time.time(), online_users=database.get_online_users(), page='contracts')
+    user_data = database.get_user_data(session['user_id'])
+    return render_template('battles.html', balance=user_data['balance'], display_name=user_data['display_name'],
+                           cases=CASES, feed=database.get_drop_feed(15), now=time.time(),
+                           online_users=database.get_online_users(), page='battles')
+
+@app.route('/battle/<code>')
+def battle_room(code):
+    if 'user_id' not in session:
+        return redirect(url_for('login_page'))
+    user_data = database.get_user_data(session['user_id'])
+    b = database.get_battle_by_code(code.upper())
+    if not b:
+        return redirect(url_for('battles'))
+    return render_template('battle_room.html', balance=user_data['balance'], display_name=user_data['display_name'],
+                           battle_code=code.upper(), feed=database.get_drop_feed(15), now=time.time(),
+                           online_users=database.get_online_users(), page='battle')
 
 @app.route('/profile')
 def profile():
     if 'user_id' not in session:
         return redirect(url_for('login_page'))
     user_data = database.get_user_data(session['user_id'])
-    if not user_data:
-        return redirect(url_for('login_page'))
-    return render_template('profile.html', stats=user_data, inventory=database.get_inventory(session['user_id']),
-                           balance=user_data['balance'], feed=database.get_drop_feed(20),
-                           RARITY_COLORS=RARITY_COLORS, RARITY_NAMES=RARITY_NAMES, now=time.time(),
-                           online_users=database.get_online_users(), page='profile',
-                           display_name=user_data['display_name'],
-                           lvl=database.level_info(user_data['xp']))
-
-@app.route('/battle')
-def battle_lobby():
-    if 'user_id' not in session:
-        return redirect(url_for('login_page'))
-    user_data = database.get_user_data(session['user_id'])
-    if not user_data:
-        return redirect(url_for('login_page'))
-    return render_template('battle.html', cases=CASES, balance=user_data['balance'],
-                           display_name=user_data['display_name'], feed=database.get_drop_feed(15),
-                           now=time.time(), online_users=database.get_online_users(), page='battle')
-
-@app.route('/achievements')
-def achievements_page():
-    if 'user_id' not in session:
-        return redirect(url_for('login_page'))
-    user_data = database.get_user_data(session['user_id'])
-    if not user_data:
-        return redirect(url_for('login_page'))
+    transactions = database.get_transactions(session['user_id'], 20)
     achievements = database.get_user_achievements(session['user_id'])
     summary = database.get_achievements_summary(session['user_id'])
-    categories = {}
-    for a in achievements:
-        categories.setdefault(a['category'], []).append(a)
-    category_names = {
-        'cases': '📦 Кейсы', 'rarity': '✨ Редкость', 'money': '💰 Деньги',
-        'upgrade': '⬆️ Апгрейды', 'contract': '📜 Контракты',
-        'battle': '⚔️ Баттлы', 'other': '🎯 Прочее'
-    }
-    return render_template('achievements.html', categories=categories, category_names=category_names,
-                           summary=summary, balance=user_data['balance'], display_name=user_data['display_name'],
-                           feed=database.get_drop_feed(15), now=time.time(),
-                           online_users=database.get_online_users(), page='achievements')
+    lvl_info = database.level_info(user_data['xp'])
+    return render_template('profile.html', balance=user_data['balance'], display_name=user_data['display_name'],
+                           user_data=user_data, transactions=transactions, achievements=achievements,
+                           summary=summary, lvl=lvl_info, feed=database.get_drop_feed(15), now=time.time(),
+                           online_users=database.get_online_users(), page='profile')
 
 @app.route('/leaderboard')
-def leaderboard_page():
+def leaderboard():
     if 'user_id' not in session:
         return redirect(url_for('login_page'))
     user_data = database.get_user_data(session['user_id'])
@@ -595,6 +592,40 @@ def leaderboard_page():
                            cat_name=cat_names[category], cat_names=cat_names, balance=user_data['balance'],
                            display_name=user_data['display_name'], feed=database.get_drop_feed(15),
                            now=time.time(), online_users=database.get_online_users(), page='leaderboard')
+
+# ===== API: АВТОРИЗАЦИЯ =====
+
+@app.route('/api/register', methods=['POST'])
+def register():
+    data = request.json
+    username = data.get('username', '')
+    password = data.get('password', '')
+    display_name = data.get('display_name', '')
+    result = database.register_user(username, password, display_name)
+    if result['success']:
+        session['user_id'] = result['user_id']
+        session.permanent = True
+    return jsonify(result)
+
+@app.route('/api/login', methods=['POST'])
+def login():
+    data = request.json
+    username = data.get('username', '')
+    password = data.get('password', '')
+    result = database.login_user(username, password)
+    if result['success']:
+        session['user_id'] = result['user_id']
+        session.permanent = True
+    return jsonify(result)
+
+@app.route('/api/logout', methods=['POST'])
+def logout():
+    session.clear()
+    return jsonify({"success": True})
+
+@app.route('/login')
+def login_page():
+    return render_template('login.html')
 
 # ===== API: КЕЙСЫ =====
 @app.route('/api/open_case', methods=['POST'])
