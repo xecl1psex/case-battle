@@ -1050,11 +1050,11 @@ def api_get_equipped():
 
 @app.route('/api/battle/list', methods=['GET'])
 def battle_list():
-    """Публичные комнаты в статусе waiting."""
+    """Публичные живые комнаты; перед выдачей чистим призраков."""
     if 'user_id' not in session:
         return jsonify({"success": False, "message": "Не авторизован"})
+    database.cleanup_stale_battles()
     rooms = database.get_public_battles(limit=30)
-    # Добавляем информацию о кейсе для каждой комнаты
     for room in rooms:
         case = CASES.get(room['case_type'])
         if case:
