@@ -68,7 +68,9 @@ try:
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS current_win_streak INTEGER DEFAULT 0",
         "ALTER TABLE battles ADD COLUMN IF NOT EXISTS bots_enabled BOOLEAN DEFAULT TRUE",
         "ALTER TABLE battles ADD COLUMN IF NOT EXISTS is_private BOOLEAN DEFAULT FALSE",
+        "ALTER TABLE battles ADD COLUMN IF NOT EXISTS pending_bonus_case TEXT",
         "ALTER TABLE battle_drops ADD COLUMN IF NOT EXISTS dropped_at DOUBLE PRECISION DEFAULT 0",
+        "ALTER TABLE battle_drops ADD COLUMN IF NOT EXISTS inventory_id INTEGER",
     ]
     for sql in migrations:
         c.execute(sql)
@@ -1046,7 +1048,7 @@ def api_get_equipped():
         return jsonify({"equipped": {}})
     return jsonify({"equipped": database.get_equipped_items_full(session['user_id'])})
 
-# ===== API: БАТТЛЫ + ЛОББИ + ПРИЗОВОЙ ФОНД =====
+# ===== API: БАТТЛЫ + ЛОББИ =====
 
 @app.route('/api/battle/list', methods=['GET'])
 def battle_list():
@@ -1209,8 +1211,9 @@ def battle_open():
             reel[45] = win_idx
             database.record_battle_drop(b['id'], rnd, p['user_id'], won_item)
             if p['user_id'] > 0:
-                database.add_item(p['user_id'], won_item['name'], won_item['price'],
-                                  won_item['rarity'], won_item.get('image', ''))
+                new_inv_id = database.add_item(p['user_id'], won_item['name'], won_item['price'],
+                                               won_item['rarity'], won_item.get('image', ''))
+                database.set_drop_inventory(b['id'], rnd, p['user_id'], new_inv_id)
                 ud = database.get_user_data(p['user_id'])
                 database.add_drop_feed(p['user_id'], ud['display_name'], won_item['name'],
                                        won_item['price'], won_item.get('image', ''), f"Баттл #{b['code']}")
@@ -1247,7 +1250,8 @@ def battle_state(code):
                 item = roll_case_drop(b['case_type'])
                 if database.record_battle_drop(b['id'], rnd, p_uid, item):
                     if p_uid > 0:
-                        database.add_item(p_uid, item['name'], item['price'], item['rarity'], item.get('image', ''))
+                        auto_inv_id = database.add_item(p_uid, item['name'], item['price'], item['rarity'], item.get('image', ''))
+                        database.set_drop_inventory(b['id'], rnd, p_uid, auto_inv_id)
                         ud = database.get_user_data(p_uid)
                         database.add_drop_feed(p_uid, ud['display_name'], item['name'], item['price'],
                                                item.get('image', ''), f"Баттл #{b['code']} (авто)")
