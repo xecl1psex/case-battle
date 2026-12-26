@@ -67,11 +67,13 @@ try:
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS best_win_streak INTEGER DEFAULT 0",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS current_win_streak INTEGER DEFAULT 0",
         "ALTER TABLE battles ADD COLUMN IF NOT EXISTS bots_enabled BOOLEAN DEFAULT TRUE",
+        "ALTER TABLE battles ADD COLUMN IF NOT EXISTS is_private BOOLEAN DEFAULT FALSE",
         "ALTER TABLE battle_drops ADD COLUMN IF NOT EXISTS dropped_at DOUBLE PRECISION DEFAULT 0",
     ]
     for sql in migrations:
         c.execute(sql)
     c.execute("UPDATE battles SET bots_enabled = TRUE WHERE bots_enabled IS NULL")
+    c.execute("UPDATE battles SET is_private = FALSE WHERE is_private IS NULL")
     conn.commit()
     conn.close()
     print("✅ Миграции БД применены")
@@ -852,7 +854,7 @@ def contract():
                     "item": closest_item, "balance": database.get_user_data(user_id)['balance'],
                     "inventory": database.get_inventory(user_id)})
 
-# ===== API: ТРАНЗАКЦИИ (ЭТАП 5: offset + type + total) =====
+# ===== API: ТРАНЗАКЦИИ =====
 @app.route('/api/transactions', methods=['GET'])
 def get_transactions():
     if 'user_id' not in session:
@@ -1044,7 +1046,23 @@ def api_get_equipped():
         return jsonify({"equipped": {}})
     return jsonify({"equipped": database.get_equipped_items_full(session['user_id'])})
 
-# ===== API: БАТТЛЫ + БОТЫ =====
+# ===== API: БАТТЛЫ + ЛОББИ + ПРИЗОВОЙ ФОНД =====
+
+@app.route('/api/battle/list', methods=['GET'])
+def battle_list():
+    """Публичные комнаты в статусе waiting."""
+    if 'user_id' not in session:
+        return jsonify({"success": False, "message": "Не авторизован"})
+    rooms = database.get_public_battles(limit=30)
+    # Добавляем информацию о кейсе для каждой комнаты
+    for room in rooms:
+        case = CASES.get(room['case_type'])
+        if case:
+            room['case_name'] = case['name']
+            room['case_price'] = case['price']
+            room['entry_fee'] = case['price'] * room['rounds']
+    return jsonify({"success": True, "rooms": rooms})
+
 @app.route('/api/battle/create', methods=['POST'])
 def battle_create():
     if 'user_id' not in session:
@@ -1058,14 +1076,15 @@ def battle_create():
         return jsonify({"success": False, "message": "Некорректные настройки"})
     ud = database.get_user_data(uid)
     bots = bool(data.get('bots', True))
+    is_private = bool(data.get('is_private', False))
     try:
-        res = database.create_battle(uid, ud['display_name'], case_type, rounds, max_players, bots)
+        res = database.create_battle(uid, ud['display_name'], case_type, rounds, max_players, bots, is_private)
     except TypeError:
         res = database.create_battle(uid, ud['display_name'], case_type, rounds, max_players)
     if bots:
         for _ in range(max_players - 1):
             database.add_bot(res['id'])
-    return jsonify({"success": True, "code": res['code']})
+    return jsonify({"success": True, "code": res['code'], "is_private": is_private})
 
 @app.route('/api/battle/add_bot', methods=['POST'])
 def battle_add_bot():
