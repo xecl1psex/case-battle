@@ -62,7 +62,6 @@
     .room-code { font-size: 30px; font-weight: 800; letter-spacing: 0.2em; color: var(--accent-cyan); text-shadow: 0 0 20px rgba(0,242,254,0.4); }
     .room-meta { display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; color: var(--text-secondary); margin-top: 6px; }
     .room-meta b { color: var(--text-primary); }
-    .room-private-badge { display: inline-block; padding: 3px 10px; border-radius: 8px; font-size: 10px; font-weight: 800; background: rgba(241,7,163,.15); color: var(--accent-magenta); border: 1px solid rgba(241,7,163,.4); margin-left: 10px; text-transform: uppercase; letter-spacing: .08em; }
     .status-badge { padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
     .status-waiting { background: rgba(245,158,11,0.15); color: var(--warning); border: 1px solid rgba(245,158,11,0.4); }
     .status-active { background: rgba(16,185,129,0.15); color: var(--success); border: 1px solid rgba(16,185,129,0.4); animation: glowPulse 1.5s infinite; }
@@ -115,6 +114,7 @@
     .btn-leave { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.4) !important; }
 
     .winner-banner { text-align: center; padding: 22px; margin-bottom: 24px; background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(241,7,163,0.15)); border: 1px solid rgba(245,158,11,0.4); border-radius: 16px; font-size: 24px; font-weight: 800; color: var(--warning); }
+    .winner-banner.burn { background: linear-gradient(135deg, rgba(239,68,68,0.15), rgba(0,0,0,0.2)); border-color: rgba(239,68,68,0.45); color: var(--danger); }
     .prize-banner { text-align: center; padding: 16px; margin-bottom: 24px; background: rgba(0,242,254,.08); border: 1px solid var(--border-glow); border-radius: 14px; font-size: 18px; font-weight: 800; color: var(--accent-cyan); }
     .prize-banner small { display: block; font-size: 12px; color: var(--text-muted); font-weight: 600; margin-top: 4px; }
 
@@ -150,10 +150,10 @@
   <div class="battle-container">
     <div class="battle-header">
       <h1>⚔️ Баттлы</h1>
-      <p>Победитель забирает весь банк — сумму всех дропов всех участников за все раунды</p>
+      <p>Победитель забирает все скины — свои и соперников. Ничья = дополнительный раунд</p>
     </div>
 
-    <!-- ЛОББИ (табы) -->
+    <!-- ЛОББИ -->
     <div id="lobby">
       <div class="lobby-tabs">
         <button class="lobby-tab active" id="lt-list" onclick="switchLobby('list')">🌐 Публичные</button>
@@ -161,13 +161,11 @@
         <button class="lobby-tab" id="lt-join" onclick="switchLobby('join')">🔑 По коду</button>
       </div>
 
-      <!-- Публичные комнаты -->
       <div class="lobby-pane active" id="lp-list">
         <div class="rooms-refresh"><button onclick="loadRooms()">⟳ Обновить список</button></div>
         <div class="rooms-list" id="rooms-list"></div>
       </div>
 
-      <!-- Создать -->
       <div class="lobby-pane" id="lp-create">
         <div class="lobby-card" style="max-width:500px;margin:0 auto">
           <h2>➕ Создать комнату</h2>
@@ -210,7 +208,6 @@
         </div>
       </div>
 
-      <!-- По коду -->
       <div class="lobby-pane" id="lp-join">
         <div class="lobby-card" style="max-width:400px;margin:0 auto">
           <h2>🔑 Войти по коду</h2>
@@ -284,7 +281,6 @@
       else stopRoomsPoll();
       if (window.sound) window.sound.click();
     }
-
     function startRoomsPoll() { stopRoomsPoll(); roomsTimer = setInterval(loadRooms, 4000); }
     function stopRoomsPoll() { if (roomsTimer) { clearInterval(roomsTimer); roomsTimer = null; } }
 
@@ -535,7 +531,6 @@
       st.className = 'status-badge status-' + b.status;
       st.textContent = b.status === 'waiting' ? 'Ожидание' : (b.status === 'active' ? 'Идёт!' : 'Завершён');
 
-      // Приватная комната — показываем код создателю
       const pb = document.getElementById('privateBox');
       if (b.is_private && b.creator_id === MY_ID && b.status === 'waiting') {
         pb.innerHTML = '<div class="private-code-box"><div class="pc-label">🔒 Приватная комната — поделись кодом</div>' +
@@ -554,17 +549,21 @@
       }
       updateCards(s);
 
-      // Банк и победитель
       const wb = document.getElementById('winnerBox');
       const prb = document.getElementById('prizeBox');
       if (b.status === 'finished' && s.players.length) {
         const totalBank = s.drops.reduce((sum, d) => sum + d.price, 0);
         const w = s.players.reduce((a, p) => p.score > a.score ? p : a, s.players[0]);
-        prb.innerHTML = '<div class="prize-banner">💰 Банк баттла: ' + fmt(totalBank) + ' ₽<small>сумма всех дропов всех участников за ' + b.rounds + ' раунд(ов)</small></div>';
-        wb.innerHTML = '<div class="winner-banner">🏆 ' + esc(w.name) + ' забирает банк ' + fmt(totalBank) + ' ₽!</div>';
+        const botWon = w.user_id < 0;
+        prb.innerHTML = '<div class="prize-banner">🎁 Стоимость скинов в баттле: ' + fmt(totalBank) + ' ₽<small>приз — только скины, деньги не начисляются</small></div>';
+        if (botWon) {
+          wb.innerHTML = '<div class="winner-banner burn">🤖 Бот победил — все скины сгорели</div>';
+        } else {
+          wb.innerHTML = '<div class="winner-banner">🏆 ' + esc(w.name) + ' забирает все скины баттла!</div>';
+        }
         if (!wb.dataset.shown) {
           wb.dataset.shown = '1';
-          if (window.sound) { (w.user_id === MY_ID) ? window.sound.battleWin() : window.sound.battleLose(); }
+          if (window.sound) { (!botWon && w.user_id === MY_ID) ? window.sound.battleWin() : window.sound.battleLose(); }
         }
       } else { wb.innerHTML = ''; wb.dataset.shown = ''; prb.innerHTML = ''; }
 
