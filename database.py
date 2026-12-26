@@ -831,8 +831,8 @@ def get_battle_by_code(code):
     return {"id": r[0], "code": r[1], "creator_id": r[2], "case_type": r[3], "rounds": r[4],
             "max_players": r[5], "status": r[6], "current_round": r[7], "round_started_at": r[8], "is_private": r[9]}
 
-def get_public_battles(limit=20):
-    """Публичные комнаты в статусе waiting, отсортированные по новизне."""
+def get_public_battles(limit=20, max_age_seconds=3600):
+    """Публичные живые комнаты: создатель в комнате, есть люди, не старше часа."""
     conn = get_connection()
     c = conn.cursor()
     c.execute("""SELECT b.id, b.code, b.creator_id, u.display_name, b.case_type, b.rounds, b.max_players, b.created_at,
@@ -840,8 +840,11 @@ def get_public_battles(limit=20):
                  FROM battles b
                  JOIN users u ON u.id = b.creator_id
                  WHERE b.status = 'waiting' AND b.is_private = FALSE
+                   AND b.created_at > %s
+                   AND EXISTS (SELECT 1 FROM battle_players bp WHERE bp.battle_id = b.id AND bp.user_id = b.creator_id)
+                   AND EXISTS (SELECT 1 FROM battle_players bp WHERE bp.battle_id = b.id AND bp.user_id > 0)
                  ORDER BY b.created_at DESC
-                 LIMIT %s""", (limit,))
+                 LIMIT %s""", (time.time() - max_age_seconds, limit))
     rows = c.fetchall()
     conn.close()
     return [{
@@ -849,6 +852,31 @@ def get_public_battles(limit=20):
         "case_type": r[4], "rounds": r[5], "max_players": r[6], "created_at": r[7],
         "player_count": r[8]
     } for r in rows]
+
+def cleanup_stale_battles(max_age_seconds=3600):
+    """Удаляет заброшенные waiting-комнаты: старше часа, без людей, или создатель вышел."""
+    conn = get_connection()
+    c = conn.cursor()
+    try:
+        cutoff = time.time() - max_age_seconds
+        c.execute("SELECT id FROM battles WHERE status='waiting' AND created_at < %s", (cutoff,))
+        ids = [r[0] for r in c.fetchall()]
+        c.execute("""SELECT b.id FROM battles b WHERE b.status='waiting'
+                     AND (NOT EXISTS (SELECT 1 FROM battle_players bp WHERE bp.battle_id=b.id AND bp.user_id>0)
+                          OR NOT EXISTS (SELECT 1 FROM battle_players bp WHERE bp.battle_id=b.id AND bp.user_id=b.creator_id))""")
+        ids += [r[0] for r in c.fetchall()]
+        ids = list(set(ids))
+        for bid in ids:
+            c.execute("DELETE FROM battle_drops WHERE battle_id=%s", (bid,))
+            c.execute("DELETE FROM battle_players WHERE battle_id=%s", (bid,))
+            c.execute("DELETE FROM battles WHERE id=%s", (bid,))
+        conn.commit()
+        return len(ids)
+    except Exception:
+        conn.rollback()
+        return 0
+    finally:
+        conn.close()
 
 def join_battle(battle_id, user_id, display_name):
     conn = get_connection()
@@ -876,9 +904,26 @@ def join_battle(battle_id, user_id, display_name):
 def leave_battle(battle_id, user_id):
     conn = get_connection()
     c = conn.cursor()
-    c.execute("DELETE FROM battle_players WHERE battle_id=%s AND user_id=%s", (battle_id, user_id))
-    conn.commit()
-    conn.close()
+    try:
+        c.execute("DELETE FROM battle_players WHERE battle_id=%s AND user_id=%s", (battle_id, user_id))
+        c.execute("SELECT COUNT(*) FROM battle_players WHERE battle_id=%s AND user_id > 0", (battle_id,))
+        humans = c.fetchone()[0]
+        c.execute("SELECT creator_id FROM battles WHERE id=%s", (battle_id,))
+        row = c.fetchone()
+        creator = row[0] if row else None
+        if humans == 0:
+            # людей не осталось — комната умирает целиком (вместе с ботами и дропами)
+            c.execute("DELETE FROM battle_drops WHERE battle_id=%s", (battle_id,))
+            c.execute("DELETE FROM battle_players WHERE battle_id=%s", (battle_id,))
+            c.execute("DELETE FROM battles WHERE id=%s", (battle_id,))
+        elif creator == user_id:
+            # создатель ушёл, но люди остались — передаём комнату первому из них
+            c.execute("SELECT user_id FROM battle_players WHERE battle_id=%s AND user_id > 0 ORDER BY joined_at LIMIT 1", (battle_id,))
+            new_creator = c.fetchone()[0]
+            c.execute("UPDATE battles SET creator_id=%s WHERE id=%s", (new_creator, battle_id))
+        conn.commit()
+    finally:
+        conn.close()
 
 def set_ready(battle_id, user_id, ready):
     conn = get_connection()
@@ -960,37 +1005,35 @@ def resolve_and_advance(battle_id, rnd, total_rounds):
             if price == mx:
                 c.execute("UPDATE battle_players SET round_wins = round_wins + 1 WHERE battle_id=%s AND user_id=%s", (battle_id, uid))
         if rnd >= total_rounds:
-            # Баттл завершён — считаем общий банк (сумма всех дропов за все раунды)
+            # Баттл завершён — банк = сумма всех дропов всех участников за все раунды
             c.execute("SELECT COALESCE(SUM(item_price), 0) FROM battle_drops WHERE battle_id=%s", (battle_id,))
             total_prize = float(c.fetchone()[0])
-            
-            # Находим победителя
-            c.execute("""SELECT user_id, score FROM battle_players 
+
+            c.execute("""SELECT user_id, score FROM battle_players
                          WHERE battle_id=%s ORDER BY score DESC, round_wins DESC LIMIT 1""", (battle_id,))
             winner_row = c.fetchone()
-            
+
             if winner_row and total_prize > 0:
                 winner_id, winner_score = winner_row
-                
-                # Проверяем ничью
                 c.execute("SELECT COUNT(*) FROM battle_players WHERE battle_id=%s AND score=%s", (battle_id, winner_score))
                 tied_count = c.fetchone()[0]
-                
+
                 if tied_count > 1:
-                    # Ничья — делим поровну между людьми (ботам не начисляем)
+                    # ничья — делим банк между людьми-победителями
                     c.execute("SELECT user_id FROM battle_players WHERE battle_id=%s AND score=%s AND user_id > 0", (battle_id, winner_score))
                     tied_humans = [r[0] for r in c.fetchall()]
                     if tied_humans:
                         share = total_prize / len(tied_humans)
                         for uid in tied_humans:
                             c.execute("UPDATE users SET balance = balance + %s WHERE id=%s", (share, uid))
-                            add_transaction(uid, 'battle_prize', share, None, f"Приз баттла (ничья 1/{len(tied_humans)}, банк {int(total_prize)} ₽)")
+                            add_transaction(uid, 'battle_prize', share, None,
+                                            f"Приз баттла (ничья 1/{len(tied_humans)}, банк {int(total_prize)} ₽)")
                 else:
-                    # Один победитель
                     if winner_id > 0:
                         c.execute("UPDATE users SET balance = balance + %s WHERE id=%s", (total_prize, winner_id))
-                        add_transaction(winner_id, 'battle_prize', total_prize, None, f"Приз баттла (победа, банк {int(total_prize)} ₽)")
-            
+                        add_transaction(winner_id, 'battle_prize', total_prize, None,
+                                        f"Приз баттла (победа, банк {int(total_prize)} ₽)")
+
             c.execute("UPDATE battles SET status='finished' WHERE id=%s", (battle_id,))
             finished = True
         else:
