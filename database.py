@@ -165,9 +165,11 @@ def init_db():
         round_started_at DOUBLE PRECISION DEFAULT 0,
         created_at DOUBLE PRECISION,
         bots_enabled BOOLEAN DEFAULT TRUE,
-        is_private BOOLEAN DEFAULT FALSE
+        is_private BOOLEAN DEFAULT FALSE,
+        pending_bonus_case TEXT
     )''')
     c.execute("ALTER TABLE battles ADD COLUMN IF NOT EXISTS is_private BOOLEAN DEFAULT FALSE")
+    c.execute("ALTER TABLE battles ADD COLUMN IF NOT EXISTS pending_bonus_case TEXT")
 
     c.execute('''CREATE TABLE IF NOT EXISTS battle_players (
         battle_id INTEGER,
@@ -190,9 +192,11 @@ def init_db():
         item_image TEXT,
         rarity TEXT,
         dropped_at DOUBLE PRECISION DEFAULT 0,
+        inventory_id INTEGER,
         UNIQUE (battle_id, round, user_id)
     )''')
     c.execute("ALTER TABLE battle_drops ADD COLUMN IF NOT EXISTS dropped_at DOUBLE PRECISION DEFAULT 0")
+    c.execute("ALTER TABLE battle_drops ADD COLUMN IF NOT EXISTS inventory_id INTEGER")
 
     conn.commit()
     conn.close()
@@ -912,12 +916,10 @@ def leave_battle(battle_id, user_id):
         row = c.fetchone()
         creator = row[0] if row else None
         if humans == 0:
-            # людей не осталось — комната умирает целиком (вместе с ботами и дропами)
             c.execute("DELETE FROM battle_drops WHERE battle_id=%s", (battle_id,))
             c.execute("DELETE FROM battle_players WHERE battle_id=%s", (battle_id,))
             c.execute("DELETE FROM battles WHERE id=%s", (battle_id,))
         elif creator == user_id:
-            # создатель ушёл, но люди остались — передаём комнату первому из них
             c.execute("SELECT user_id FROM battle_players WHERE battle_id=%s AND user_id > 0 ORDER BY joined_at LIMIT 1", (battle_id,))
             new_creator = c.fetchone()[0]
             c.execute("UPDATE battles SET creator_id=%s WHERE id=%s", (new_creator, battle_id))
@@ -972,6 +974,15 @@ def record_battle_drop(battle_id, rnd, user_id, item):
     finally:
         conn.close()
 
+def set_drop_inventory(battle_id, rnd, user_id, inventory_id):
+    """Запоминает инвентарный id выданного предмета, чтобы потом передать его победителю."""
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute("UPDATE battle_drops SET inventory_id=%s WHERE battle_id=%s AND round=%s AND user_id=%s",
+              (inventory_id, battle_id, rnd, user_id))
+    conn.commit()
+    conn.close()
+
 def get_last_drop_time(battle_id, rnd):
     conn = get_connection()
     c = conn.cursor()
@@ -1004,8 +1015,8 @@ def resolve_and_advance(battle_id, rnd, total_rounds):
             c.execute("UPDATE battle_players SET score = score + %s WHERE battle_id=%s AND user_id=%s", (price, battle_id, uid))
             if price == mx:
                 c.execute("UPDATE battle_players SET round_wins = round_wins + 1 WHERE battle_id=%s AND user_id=%s", (battle_id, uid))
+
         if rnd >= total_rounds:
-            # Баттл завершён — банк = сумма всех дропов всех участников за все раунды
             c.execute("SELECT COALESCE(SUM(item_price), 0) FROM battle_drops WHERE battle_id=%s", (battle_id,))
             total_prize = float(c.fetchone()[0])
 
@@ -1013,29 +1024,47 @@ def resolve_and_advance(battle_id, rnd, total_rounds):
                          WHERE battle_id=%s ORDER BY score DESC, round_wins DESC LIMIT 1""", (battle_id,))
             winner_row = c.fetchone()
 
-            if winner_row and total_prize > 0:
+            tied_count = 1
+            if winner_row:
                 winner_id, winner_score = winner_row
                 c.execute("SELECT COUNT(*) FROM battle_players WHERE battle_id=%s AND score=%s", (battle_id, winner_score))
                 tied_count = c.fetchone()[0]
 
-                if tied_count > 1:
-                    # ничья — делим банк между людьми-победителями
-                    c.execute("SELECT user_id FROM battle_players WHERE battle_id=%s AND score=%s AND user_id > 0", (battle_id, winner_score))
-                    tied_humans = [r[0] for r in c.fetchall()]
-                    if tied_humans:
-                        share = total_prize / len(tied_humans)
-                        for uid in tied_humans:
-                            c.execute("UPDATE users SET balance = balance + %s WHERE id=%s", (share, uid))
-                            add_transaction(uid, 'battle_prize', share, None,
-                                            f"Приз баттла (ничья 1/{len(tied_humans)}, банк {int(total_prize)} ₽)")
-                else:
+            if tied_count > 1:
+                # НИЧЬЯ: добавляем ещё один раунд, баттл продолжается
+                c.execute("UPDATE battles SET rounds = rounds + 1, current_round=%s, round_started_at=%s WHERE id=%s",
+                          (rnd + 1, time.time(), battle_id))
+            else:
+                # Единоличный победитель — приз только скины
+                if winner_row:
+                    winner_id, winner_score = winner_row
                     if winner_id > 0:
-                        c.execute("UPDATE users SET balance = balance + %s WHERE id=%s", (total_prize, winner_id))
-                        add_transaction(winner_id, 'battle_prize', total_prize, None,
-                                        f"Приз баттла (победа, банк {int(total_prize)} ₽)")
-
-            c.execute("UPDATE battles SET status='finished' WHERE id=%s", (battle_id,))
-            finished = True
+                        c.execute("""SELECT user_id, item_name, item_price, item_image, rarity, inventory_id
+                                     FROM battle_drops WHERE battle_id=%s""", (battle_id,))
+                        loot = c.fetchall()
+                        taken = 0
+                        for duid, dname, dprice, dimage, drarity, dinv in loot:
+                            if duid == winner_id:
+                                continue
+                            if dinv:
+                                c.execute("UPDATE inventory SET user_id=%s WHERE id=%s AND user_id=%s",
+                                          (winner_id, dinv, duid))
+                            else:
+                                c.execute("INSERT INTO inventory (user_id, name, price, rarity, image) VALUES (%s,%s,%s,%s,%s)",
+                                          (winner_id, dname, dprice, drarity, dimage))
+                            taken += 1
+                        add_transaction(winner_id, 'battle_loot', 0, None,
+                                        f"Победа в баттле: забрал {taken} скинов соперников (стоимость {int(total_prize)} ₽)")
+                    else:
+                        # победил бот — скины людей сгорают
+                        c.execute("SELECT inventory_id FROM battle_drops WHERE battle_id=%s AND inventory_id IS NOT NULL", (battle_id,))
+                        for (inv_id,) in c.fetchall():
+                            c.execute("DELETE FROM inventory WHERE id=%s", (inv_id,))
+                        c.execute("SELECT user_id FROM battle_players WHERE battle_id=%s AND user_id > 0", (battle_id,))
+                        for (huid,) in c.fetchall():
+                            add_transaction(huid, 'battle_burn', 0, None, "Поражение от бота: скины сгорели")
+                c.execute("UPDATE battles SET status='finished' WHERE id=%s", (battle_id,))
+                finished = True
         else:
             c.execute("UPDATE battles SET current_round=%s, round_started_at=%s WHERE id=%s", (rnd + 1, time.time(), battle_id))
         conn.commit()
